@@ -524,7 +524,7 @@ const $ = id => document.getElementById(id);
  topExport?.addEventListener('click',()=>{activate('export',true);document.getElementById('export-heading')?.scrollIntoView({behavior:'smooth',block:'start'});});
  window.personalStudioNavigation={activate,showHome,openShortcut};
  showHome(false);
-;
+})();
 let files=[], urls=[], audioFile=null, musicFile=null, sfxTracks=[], current=0, keyframes=[], kfIndex=-1, applied=false;
 let replacementBackgroundImage=null, replacementBackgroundUrl=null, replacementBackgroundFileName=null;
 let backgroundRemovalPipelinePromise=null, backgroundRemovalBusy=false, cancelBackgroundRemoval=false;
