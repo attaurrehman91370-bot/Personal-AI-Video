@@ -389,7 +389,7 @@ const $ = id => document.getElementById(id);
  const keyframeDock=editToolbar.querySelector('.keyframe-dock');
  const previewPanel=pages.edit.querySelector('section[aria-labelledby="preview-heading"]');
  if(previewPanel&&keyframeDock)previewPanel.after(keyframeDock);
- editToolbar.querySelector('#openKeyframing').addEventListener('click',()=>{const panel=document.getElementById('keyframe-heading')?.closest('section');panel?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('addKeyframe')?.focus({preventScroll:true});announce('editorToolStatus','Keyframing controls opened at the bottom of the Edit workspace.');});
+ editToolbar.querySelector('#openKeyframing')?.addEventListener('click',()=>{const panel=document.getElementById('keyframe-heading')?.closest('section');panel?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('addKeyframe')?.focus({preventScroll:true});announce('editorToolStatus','Keyframing controls opened at the bottom of the Edit workspace.');});
  const toolTargets={edit:'preview-heading',adjust:'effects-heading',effects:'effects-heading',text:'titleText',audio:'audio-page-heading',background:'backgroundInfo',format:'exportSize',timeline:'timeline-heading'};
  editToolbar.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{
   const tool=btn.dataset.tool;editToolbar.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',x===btn?'true':'false'));
@@ -436,7 +436,7 @@ const $ = id => document.getElementById(id);
  function activate(id,shouldAnnounce){home.hidden=true;sectionGroups.forEach(g=>{pages[g.id].hidden=g.id!==id});selectNav(id);if(shouldAnnounce)status.textContent=sectionGroups.find(g=>g.id===id).label+' tools opened.';}
  function showHome(shouldAnnounce){sectionGroups.forEach(g=>pages[g.id].hidden=true);home.hidden=false;selectNav('home');if(shouldAnnounce)status.textContent='Home screen. New Project and seven shortcuts available.';}
  function openShortcut(pageId,focusId){activate(pageId,true);if(focusId){const target=document.getElementById(focusId);if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});target.scrollIntoView({behavior:'smooth',block:'start'})}}}
- home.querySelector('[data-home-action="new"]').addEventListener('click',()=>{
+ home.querySelector('[data-home-action="new"]')?.addEventListener('click',()=>{
   const hasWork=files.length>0||!!audioFile||!!musicFile||sfxTracks.length>0||scenePlan.length>0||subtitleCues.length>0||keyframes.length>0||!!$('transcript')?.value?.trim()||!!$('titleText')?.value?.trim()||aiCutoutCanvases.size>0||!!replacementBackgroundImage||$('chromaEnabled')?.checked||Number($('effectBrightness')?.value)!==100||Number($('effectContrast')?.value)!==100||Number($('effectSaturation')?.value)!==100||Number($('effectWarmth')?.value)!==0||Number($('effectBlur')?.value)!==0||Number($('effectVignette')?.value)!==0;
   if(hasWork&&!window.confirm('Current project mein kaam mojood hai. New Project shuru karne se unsaved changes khatam ho jayengi. Continue?'))return;
   if(hasWork){window.location.hash='new-project';window.location.reload();return;}
@@ -491,7 +491,7 @@ function interpolateFrame(a,b,t){const out={};['zoom','rotation','posX','posY','
 function stopKeyframePreview(announceStop=true){if(motionFrame!==null)cancelAnimationFrame(motionFrame);motionFrame=null;motionRun=null;motionPaused=false;if(announceStop)announce('keyframeStatus','Keyframe preview stopped.')}
 function playKeyframeSequence(){const seq=keyframes.map((k,i)=>({...k,_index:i})).filter(k=>Number(k.scene)===current);if(seq.length<2){announce('keyframeStatus','Add at least two keyframes to the current scene before playback.');return}stopKeyframePreview(false);motionRun={seq,segment:0,segmentStart:null,elapsedBefore:0};motionPaused=false;const first=frameValues(seq[0]);applyFrameValues(first);announce('keyframeStatus',`Playing ${seq.length} keyframes for scene ${current+1}.`);motionRun.raf= requestAnimationFrame(tickKeyframePreview)}
 function tickKeyframePreview(now){if(!motionRun||motionPaused)return;const run=motionRun;const a=run.seq[run.segment],b=run.seq[run.segment+1];if(!b){applyFrameValues(frameValues(run.seq[run.seq.length-1]));stopKeyframePreview(false);announce('keyframeStatus',`Keyframe preview complete for scene ${current+1}.`);return}if(run.segmentStart===null)run.segmentStart=now;const dur=Math.max(.2,Math.min(60,Number(a.duration)||5))*1000;const raw=Math.min(1,(now-run.segmentStart)/dur);const t=easeProgress(raw,a.easing||'ease');applyFrameValues(interpolateFrame(frameValues(a),frameValues(b),t));if(raw>=1){run.segment++;run.segmentStart=now;if(run.segment>=run.seq.length-1){applyFrameValues(frameValues(run.seq[run.seq.length-1]));stopKeyframePreview(false);announce('keyframeStatus',`Keyframe preview complete for scene ${current+1}.`);return}}motionFrame=requestAnimationFrame(tickKeyframePreview)}
-$('images').addEventListener('change',e=>{
+$('images')?.addEventListener('change',e=>{
  const oldNames=files.map(f=>f.name); const oldDesc={}; oldNames.forEach((n,i)=>oldDesc[n]=imageDescriptions[i]||'');
  revoke(); files=Array.from(e.target.files||[]).filter(f=>f.type.startsWith('image/'));
  imageDescriptions=files.map(f=>oldDesc[f.name] ?? (pendingImageNames.includes(f.name)?(loadedDescriptionByName[f.name]||''):''));
@@ -499,18 +499,18 @@ $('images').addEventListener('change',e=>{
  renderGallery();renderDescriptions();updateRestoreStatus();
 });
 let voiceObjectUrl=null;
-$('audio').addEventListener('change',e=>{const next=(e.target.files||[])[0]||null;if(voiceObjectUrl){URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=null;}audioFile=next;if(audioFile){voiceObjectUrl=URL.createObjectURL(audioFile);$('audioPlayer').src=voiceObjectUrl;$('audioPlayer').hidden=false;buildAudioWaveform(audioFile)}else{$('audioPlayer').pause();$('audioPlayer').removeAttribute('src');$('audioPlayer').hidden=true;}announce('mediaStatus',`${files.length} image(s) selected${audioFile?'; voiceover selected: '+audioFile.name:''}.`);updateRestoreStatus()});
-$('clearMedia').addEventListener('click',()=>{revoke();files=[];imageDescriptions=[];matchAssignments=[];scenePlan=[];keyframes=[];kfIndex=-1;aiCutoutCanvases.clear();audioFile=null;subtitleCues=[];selectedSubtitleCue=0;if(voiceObjectUrl){URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=null;}$('images').value='';$('audio').value='';$('audioPlayer').pause();$('audioPlayer').removeAttribute('src');$('audioPlayer').hidden=true;$('gallery').innerHTML='';updateKeyframeList();renderSubtitleList();announce('keyframeStatus','Media cleared. Keyframes reset.');showImage(0);announce('mediaStatus','Images, voiceover, scene plan, keyframes and subtitles cleared. Music and sound effects are managed separately in Audio Studio.')});
-$('previousImage').addEventListener('click',()=>showImage(current-1));$('nextImage').addEventListener('click',()=>showImage(current+1));
-$('addKeyframe').addEventListener('click',()=>{const k={scene:current,...readControls(),easing:$('keyframeEasing').value};keyframes.push(k);kfIndex=keyframes.length-1;updateKeyframeList();announce('keyframeStatus',`Keyframe ${kfIndex+1} added for scene ${current+1}.`)});
-$('prevKeyframe').addEventListener('click',()=>{if(kfIndex>0)selectKeyframe(kfIndex-1);else announce('keyframeStatus','There is no previous keyframe.')});
-$('nextKeyframe').addEventListener('click',()=>{if(kfIndex<keyframes.length-1)selectKeyframe(kfIndex+1);else announce('keyframeStatus','There is no next keyframe.')});
-$('deleteKeyframe').addEventListener('click',()=>{if(kfIndex<0||!keyframes.length){announce('keyframeStatus','No keyframe selected.');return}keyframes.splice(kfIndex,1);kfIndex=Math.min(kfIndex,keyframes.length-1);updateKeyframeList();announce('keyframeStatus',keyframes.length?`Keyframe deleted. ${keyframes.length} remain.`:'Keyframe deleted. No keyframes remain.')});
-$('playKeyframes').addEventListener('click',playKeyframeSequence);
-$('pauseKeyframes').addEventListener('click',()=>{if(!motionRun){announce('keyframeStatus','No keyframe preview is running.');return}if(motionFrame!==null)cancelAnimationFrame(motionFrame);motionFrame=null;motionPaused=true;announce('keyframeStatus','Keyframe preview paused. Press Play keyframe sequence to restart from the beginning.')});
-$('stopKeyframes').addEventListener('click',()=>stopKeyframePreview(true));
-$('applyMotion').addEventListener('click',()=>{const im=$('previewImage');if(!im){announce('appStatus','Upload and select an image first.');return}const z=Number($('zoom').value),x=Number($('posX').value),y=Number($('posY').value),r=Number($('rotation').value),o=Number($('opacity').value)/100;im.style.transition=`transform ${Math.max(.2,Number($('duration').value))}s ease-in-out,opacity .3s`;im.style.transform=`translate(${x/3}px,${y/3}px) scale(${z/100}) rotate(${r}deg)`;im.style.opacity=o;applied=true;announce('appStatus',`${$('motion').selectedOptions[0].text} preview applied to scene ${current+1}.`)});
-$('resetMotion').addEventListener('click',()=>{const im=$('previewImage');if(im){im.style.transform='none';im.style.opacity='1'}announce('appStatus','Preview motion reset.')});
+$('audio')?.addEventListener('change',e=>{const next=(e.target.files||[])[0]||null;if(voiceObjectUrl){URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=null;}audioFile=next;if(audioFile){voiceObjectUrl=URL.createObjectURL(audioFile);$('audioPlayer').src=voiceObjectUrl;$('audioPlayer').hidden=false;buildAudioWaveform(audioFile)}else{$('audioPlayer').pause();$('audioPlayer').removeAttribute('src');$('audioPlayer').hidden=true;}announce('mediaStatus',`${files.length} image(s) selected${audioFile?'; voiceover selected: '+audioFile.name:''}.`);updateRestoreStatus()});
+$('clearMedia')?.addEventListener('click',()=>{revoke();files=[];imageDescriptions=[];matchAssignments=[];scenePlan=[];keyframes=[];kfIndex=-1;aiCutoutCanvases.clear();audioFile=null;subtitleCues=[];selectedSubtitleCue=0;if(voiceObjectUrl){URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=null;}$('images').value='';$('audio').value='';$('audioPlayer').pause();$('audioPlayer').removeAttribute('src');$('audioPlayer').hidden=true;$('gallery').innerHTML='';updateKeyframeList();renderSubtitleList();announce('keyframeStatus','Media cleared. Keyframes reset.');showImage(0);announce('mediaStatus','Images, voiceover, scene plan, keyframes and subtitles cleared. Music and sound effects are managed separately in Audio Studio.')});
+$('previousImage')?.addEventListener('click',()=>showImage(current-1));$('nextImage')?.addEventListener('click',()=>showImage(current+1));
+$('addKeyframe')?.addEventListener('click',()=>{const k={scene:current,...readControls(),easing:$('keyframeEasing').value};keyframes.push(k);kfIndex=keyframes.length-1;updateKeyframeList();announce('keyframeStatus',`Keyframe ${kfIndex+1} added for scene ${current+1}.`)});
+$('prevKeyframe')?.addEventListener('click',()=>{if(kfIndex>0)selectKeyframe(kfIndex-1);else announce('keyframeStatus','There is no previous keyframe.')});
+$('nextKeyframe')?.addEventListener('click',()=>{if(kfIndex<keyframes.length-1)selectKeyframe(kfIndex+1);else announce('keyframeStatus','There is no next keyframe.')});
+$('deleteKeyframe')?.addEventListener('click',()=>{if(kfIndex<0||!keyframes.length){announce('keyframeStatus','No keyframe selected.');return}keyframes.splice(kfIndex,1);kfIndex=Math.min(kfIndex,keyframes.length-1);updateKeyframeList();announce('keyframeStatus',keyframes.length?`Keyframe deleted. ${keyframes.length} remain.`:'Keyframe deleted. No keyframes remain.')});
+$('playKeyframes')?.addEventListener('click',playKeyframeSequence);
+$('pauseKeyframes')?.addEventListener('click',()=>{if(!motionRun){announce('keyframeStatus','No keyframe preview is running.');return}if(motionFrame!==null)cancelAnimationFrame(motionFrame);motionFrame=null;motionPaused=true;announce('keyframeStatus','Keyframe preview paused. Press Play keyframe sequence to restart from the beginning.')});
+$('stopKeyframes')?.addEventListener('click',()=>stopKeyframePreview(true));
+$('applyMotion')?.addEventListener('click',()=>{const im=$('previewImage');if(!im){announce('appStatus','Upload and select an image first.');return}const z=Number($('zoom').value),x=Number($('posX').value),y=Number($('posY').value),r=Number($('rotation').value),o=Number($('opacity').value)/100;im.style.transition=`transform ${Math.max(.2,Number($('duration').value))}s ease-in-out,opacity .3s`;im.style.transform=`translate(${x/3}px,${y/3}px) scale(${z/100}) rotate(${r}deg)`;im.style.opacity=o;applied=true;announce('appStatus',`${$('motion').selectedOptions[0].text} preview applied to scene ${current+1}.`)});
+$('resetMotion')?.addEventListener('click',()=>{const im=$('previewImage');if(im){im.style.transform='none';im.style.opacity='1'}announce('appStatus','Preview motion reset.')});
 function projectData(){const names=files.length?files.map(f=>f.name):pendingImageNames;const manifest=names.map((name,i)=>{const idx=files.findIndex(f=>f.name===name);return {name,type:idx>=0?(files[idx].type||'image/*'):'image/*',size:idx>=0?(files[idx].size||0):0,description:idx>=0?(imageDescriptions[idx]||''):(loadedDescriptionByName[name]||'')}});return {app:'Personal AI Video Studio',schemaVersion:18,build:'23',created:new Date().toISOString(),updated:new Date().toISOString(),mediaManifest:{images:manifest,audio:audioFile?{name:audioFile.name,type:audioFile.type||'audio/*',size:audioFile.size||0}:pendingAudioName?{name:pendingAudioName,type:'audio/*',size:0}:null,music:musicFile?{name:musicFile.name,type:musicFile.type||'audio/*',size:musicFile.size||0}:pendingMusicName?{name:pendingMusicName,type:'audio/*',size:0}:null,sfx:sfxTracks.length?sfxTracks.map(t=>({name:t.file.name,type:t.file.type||'audio/*',size:t.file.size||0,start:t.start,volume:t.volume})):pendingSfxNames},imageNames:names,audioName:audioFile?.name||pendingAudioName||null,currentScene:current,settings:{motion:$('motion').value,transition:$('transition').value,sceneSeconds:$('sceneSeconds').value,exportSize:$('exportSize').value,aspectRatio:$('aspectRatio')?.value||'16:9',exportFps:$('exportFps').value,voiceVolume:$('voiceVolume').value,musicVolume:$('musicVolume').value,musicFadeIn:$('musicFadeIn').value,musicFadeOut:$('musicFadeOut').value,duckingAmount:$('duckingAmount').value,duckingThreshold:$('duckingThreshold').value,effectBrightness:$('effectBrightness').value,effectContrast:$('effectContrast').value,effectSaturation:$('effectSaturation').value,effectWarmth:$('effectWarmth').value,effectBlur:$('effectBlur').value,effectVignette:$('effectVignette').value,titleText:$('titleText').value,titleStart:$('titleStart').value,titleEnd:$('titleEnd').value,titleSize:$('titleSize').value,titlePosition:$('titlePosition').value,titleStyle:$('titleStyle').value,chromaEnabled:$('chromaEnabled')?.checked||false,chromaColor:$('chromaColor')?.value||'#00ff00',chromaTolerance:$('chromaTolerance')?.value||65,aiCutoutNames:[...aiCutoutCanvases.keys()].map(f=>f.name),replacementBackgroundName:replacementBackgroundFileName||null},transcript:$('transcript').value,imageDescriptions:files.length?imageDescriptions:manifest.map(x=>x.description),matchAssignments,keyframes,subtitleCues,subtitleStyle:$('subtitleStyle').value,selectedTimelineScene,scenePlan:scenePlan.map(sc=>({...sc,imageName:sc.imageName||files[sc.imageIndex]?.name||null}))}}
 function splitCaptionText(text,maxChars=72){
  const clean=String(text||'').replace(/\s+/g,' ').trim(); if(!clean)return [];
@@ -565,7 +565,7 @@ function makeTimestampedCues(result,duration){
  }
  return cues;
 }
-$('autoTranscribe').addEventListener('click',async()=>{
+$('autoTranscribe')?.addEventListener('click',async()=>{
  if(asrBusy)return;
  if(!audioFile){announce('autoSubtitleStatus','Pehle voiceover audio file upload karein.');return;}
  asrBusy=true;$('autoTranscribe').disabled=true;
@@ -642,14 +642,14 @@ async function buildAudioWaveform(file){
 }
 function playSelectedCue(){const cue=subtitleCues[selectedSubtitleCue];const player=$('audioPlayer');if(!cue||!audioFile){announce('waveformStatus','Select a subtitle and upload voiceover audio first.');return}player.currentTime=Math.max(0,Number(cue.start)||0);player.play().catch(()=>announce('waveformStatus','Tap the audio player Play control to start playback.'));announce('waveformStatus',`Playing subtitle ${selectedSubtitleCue+1} from ${Number(cue.start).toFixed(1)} seconds.`)}
 function setSelectedCueTime(which){const cue=subtitleCues[selectedSubtitleCue];const t=Number($('audioPlayer').currentTime)||0;if(!cue){announce('waveformStatus','Select or add a subtitle cue first.');return}if(which==='start'){if(t>=Number(cue.end)){announce('waveformStatus','Start time must be earlier than the subtitle end time.');return}cue.start=t}else{if(t<=Number(cue.start)){announce('waveformStatus','End time must be later than the subtitle start time.');return}cue.end=t}renderSubtitleList();announce('waveformStatus',`Subtitle ${selectedSubtitleCue+1} ${which} set to ${t.toFixed(1)} seconds.`)}
-$('previousCue').addEventListener('click',()=>selectSubtitleCue(selectedSubtitleCue-1));
-$('nextCue').addEventListener('click',()=>selectSubtitleCue(selectedSubtitleCue+1));
-$('playCue').addEventListener('click',playSelectedCue);
-$('setCueStart').addEventListener('click',()=>setSelectedCueTime('start'));
-$('setCueEnd').addEventListener('click',()=>setSelectedCueTime('end'));
-$('audioPlayer').addEventListener('timeupdate',drawWaveform);
-$('audioPlayer').addEventListener('seeked',drawWaveform);
-$('audioPlayer').addEventListener('loadedmetadata',()=>{if(audioFile)buildAudioWaveform(audioFile)});
+$('previousCue')?.addEventListener('click',()=>selectSubtitleCue(selectedSubtitleCue-1));
+$('nextCue')?.addEventListener('click',()=>selectSubtitleCue(selectedSubtitleCue+1));
+$('playCue')?.addEventListener('click',playSelectedCue);
+$('setCueStart')?.addEventListener('click',()=>setSelectedCueTime('start'));
+$('setCueEnd')?.addEventListener('click',()=>setSelectedCueTime('end'));
+$('audioPlayer')?.addEventListener('timeupdate',drawWaveform);
+$('audioPlayer')?.addEventListener('seeked',drawWaveform);
+$('audioPlayer')?.addEventListener('loadedmetadata',()=>{if(audioFile)buildAudioWaveform(audioFile)});
 
 function generateSubtitles(){
  const paragraphs=$('transcript').value.split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean);
@@ -669,9 +669,9 @@ function drawSubtitleOverlay(ctx,elapsed,width,height,cues){
  if(!minimal){ctx.fillStyle=style==='large'?'rgba(0,0,0,.88)':'rgba(0,0,0,.72)';const boxW=Math.min(width*.94,Math.max(...lines.map(x=>ctx.measureText(x).width))+pad*2);ctx.fillRect((width-boxW)/2,y,boxW,totalH)}
  ctx.fillStyle='#fff';ctx.shadowColor=minimal?'rgba(0,0,0,.95)':'transparent';ctx.shadowBlur=minimal?5:0;lines.forEach((line,i)=>ctx.fillText(line,width/2,y+pad+lineHeight*(i+.5),maxWidth));ctx.restore();
 }
-$('generateSubtitles').addEventListener('click',generateSubtitles);
-$('addSubtitle').addEventListener('click',()=>{const end=subtitleTotalDuration()||Number($('audioPlayer').duration)||5;subtitleCues.push({start:Math.max(0,end-1),end,text:''});renderSubtitleList();announce('subtitleStatus',`New subtitle cue added. ${subtitleCues.length} total.`)});
-$('clearSubtitles').addEventListener('click',()=>{subtitleCues=[];renderSubtitleList();announce('subtitleStatus','All subtitle cues cleared.')});
+$('generateSubtitles')?.addEventListener('click',generateSubtitles);
+$('addSubtitle')?.addEventListener('click',()=>{const end=subtitleTotalDuration()||Number($('audioPlayer').duration)||5;subtitleCues.push({start:Math.max(0,end-1),end,text:''});renderSubtitleList();announce('subtitleStatus',`New subtitle cue added. ${subtitleCues.length} total.`)});
+$('clearSubtitles')?.addEventListener('click',()=>{subtitleCues=[];renderSubtitleList();announce('subtitleStatus','All subtitle cues cleared.')});
 function parseSrtTimestamp(value){
  const m=String(value).trim().match(/^(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})$/);
  if(!m)throw new Error(`Invalid SRT timestamp: ${value}`);
@@ -705,8 +705,8 @@ function srtTimestamp(seconds){
  const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000),mill=ms%1000;
  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')},${String(mill).padStart(3,'0')}`;
 }
-$('importSrt').addEventListener('click',()=>$('srtFile').click());
-$('srtFile').addEventListener('change',async e=>{
+$('importSrt')?.addEventListener('click',()=>$('srtFile').click());
+$('srtFile')?.addEventListener('change',async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  try{
   const parsed=parseSrt(await file.text());subtitleCues=parsed.cues;renderSubtitleList();
@@ -716,7 +716,7 @@ $('srtFile').addEventListener('change',async e=>{
  }catch(err){announce('srtStatus',`SRT import failed: ${err.message||'Invalid file'}`)}
  e.target.value='';
 });
-$('exportSrt').addEventListener('click',()=>{
+$('exportSrt')?.addEventListener('click',()=>{
  const valid=subtitleCues.map(c=>({start:Number(c.start),end:Number(c.end),text:String(c.text||'').trim()})).filter(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.start>=0&&c.end>c.start&&c.text).sort((a,b)=>a.start-b.start);
  if(!valid.length){announce('srtStatus','There are no valid subtitle cues to export. Generate or import subtitles first.');return}
  const content=valid.map((c,i)=>`${i+1}\n${srtTimestamp(c.start)} --> ${srtTimestamp(c.end)}\n${c.text.replace(/\r\n?/g,'\n')}`).join('\n\n')+'\n';
@@ -736,10 +736,10 @@ function renderSfxTracks(){
   const remove=document.createElement('button');remove.type='button';remove.textContent=`Remove sound effect ${i+1}`;remove.addEventListener('click',()=>{URL.revokeObjectURL(track.url);sfxTracks.splice(i,1);renderSfxTracks();announce('audioStudioStatus',`Sound effect removed. ${sfxTracks.length} effect(s) remain.`)});row.append(remove);host.append(row);
  });
 }
-$('musicFile').addEventListener('change',e=>{const f=e.target.files?.[0]||null;if(musicFile&&$('musicPlayer').src)URL.revokeObjectURL($('musicPlayer').src);musicFile=f;if(f){$('musicPlayer').src=URL.createObjectURL(f);$('musicPlayer').hidden=false;announce('audioStudioStatus',`Background music selected: ${f.name}.`)}else{$('musicPlayer').removeAttribute('src');$('musicPlayer').hidden=true;announce('audioStudioStatus','Background music cleared.')}updateRestoreStatus()});
-$('sfxFiles').addEventListener('change',e=>{const added=Array.from(e.target.files||[]);added.forEach(file=>{const saved=pendingSfxNames.find(x=>x.name===file.name);sfxTracks.push({file,url:URL.createObjectURL(file),start:Number(saved?.start)||0,volume:saved?.volume===undefined?100:Number(saved.volume)});pendingSfxNames=pendingSfxNames.filter(x=>x.name!==file.name)});renderSfxTracks();announce('audioStudioStatus',`${added.length} sound effect(s) added. ${sfxTracks.length} total. Set each start time and volume.`);updateRestoreStatus();e.target.value=''});
-$('clearMedia').addEventListener('click',()=>{if($('musicPlayer').src)URL.revokeObjectURL($('musicPlayer').src);musicFile=null;sfxTracks.forEach(t=>URL.revokeObjectURL(t.url));sfxTracks=[];$('musicFile').value='';$('sfxFiles').value='';$('musicPlayer').removeAttribute('src');$('musicPlayer').hidden=true;renderSfxTracks();announce('audioStudioStatus','Music and sound effects cleared.');});
-$('subtitleStyle').addEventListener('change',()=>announce('subtitleStatus',`Subtitle appearance changed to ${$('subtitleStyle').selectedOptions[0].text}.`));
+$('musicFile')?.addEventListener('change',e=>{const f=e.target.files?.[0]||null;if(musicFile&&$('musicPlayer').src)URL.revokeObjectURL($('musicPlayer').src);musicFile=f;if(f){$('musicPlayer').src=URL.createObjectURL(f);$('musicPlayer').hidden=false;announce('audioStudioStatus',`Background music selected: ${f.name}.`)}else{$('musicPlayer').removeAttribute('src');$('musicPlayer').hidden=true;announce('audioStudioStatus','Background music cleared.')}updateRestoreStatus()});
+$('sfxFiles')?.addEventListener('change',e=>{const added=Array.from(e.target.files||[]);added.forEach(file=>{const saved=pendingSfxNames.find(x=>x.name===file.name);sfxTracks.push({file,url:URL.createObjectURL(file),start:Number(saved?.start)||0,volume:saved?.volume===undefined?100:Number(saved.volume)});pendingSfxNames=pendingSfxNames.filter(x=>x.name!==file.name)});renderSfxTracks();announce('audioStudioStatus',`${added.length} sound effect(s) added. ${sfxTracks.length} total. Set each start time and volume.`);updateRestoreStatus();e.target.value=''});
+$('clearMedia')?.addEventListener('click',()=>{if($('musicPlayer').src)URL.revokeObjectURL($('musicPlayer').src);musicFile=null;sfxTracks.forEach(t=>URL.revokeObjectURL(t.url));sfxTracks=[];$('musicFile').value='';$('sfxFiles').value='';$('musicPlayer').removeAttribute('src');$('musicPlayer').hidden=true;renderSfxTracks();announce('audioStudioStatus','Music and sound effects cleared.');});
+$('subtitleStyle')?.addEventListener('change',()=>announce('subtitleStatus',`Subtitle appearance changed to ${$('subtitleStyle').selectedOptions[0].text}.`));
 // Real-time canvas export. MP4 is used only when MediaRecorder reports support.
 let exportCancelled=false, exportObjectUrl=null, audioContext=null, audioSourceNode=null, voiceGainNode=null, voiceAnalyser=null, musicSourceNode=null, musicGainNode=null, sfxNodes=[];
 function chooseRecorderMime(){
@@ -785,8 +785,8 @@ function readVisualEffects(){return {brightness:clampFx('effectBrightness',100),
 function clampFx(id,fallback){const el=$(id);const n=Number(el?.value);return Number.isFinite(n)?n:fallback}
 function applyEffectsPreview(){const im=$('previewImage');if(!im)return;const host=$('preview');host.style.position='relative';const f=readVisualEffects();im.style.filter=`brightness(${f.brightness}%) contrast(${f.contrast}%) saturate(${f.saturation}%) blur(${f.blur}px)`;let old=$('previewTitle');if(old)old.remove();const txt=$('titleText')?.value?.trim();if(txt){const badge=document.createElement('div');badge.id='previewTitle';badge.textContent=txt;badge.setAttribute('aria-label',`Title preview: ${txt}`);const style=$('titleStyle').value;badge.style.cssText='position:absolute;left:5%;right:5%;z-index:2;color:white;text-align:center;font-weight:800;text-shadow:0 2px 5px #000;pointer-events:none;';badge.style.fontSize=`${Math.max(14,Math.round(host.clientHeight*(Number($('titleSize').value)||5)/100))}px`;badge.style.top=`${Math.max(10,Math.min(90,Number($('titlePosition').value)||78))}%`;if(style==='lower'){badge.style.background='rgba(0,0,0,.68)';badge.style.padding='8px 12px';badge.style.borderRadius='6px'}else if(style==='center'){badge.style.top='42%';badge.style.fontSize=`${Math.max(18,Math.round(host.clientHeight*(Number($('titleSize').value)||5)*1.3/100))}px`}host.append(badge)} }
 ['effectBrightness','effectContrast','effectSaturation','effectWarmth','effectBlur','effectVignette','titleText','titleStart','titleEnd','titleSize','titlePosition','titleStyle','chromaColor','chromaTolerance'].forEach(id=>$(id).addEventListener('input',()=>{applyEffectsPreview();announce('effectsStatus','Visual effect preview updated. Export to render these settings into the video.')}));
-$('resetEffects').addEventListener('click',()=>{Object.entries({effectBrightness:100,effectContrast:100,effectSaturation:100,effectWarmth:0,effectBlur:0,effectVignette:0}).forEach(([id,v])=>$(id).value=v);applyEffectsPreview();announce('effectsStatus','Visual effects reset to defaults.')});
-$('clearTitle').addEventListener('click',()=>{$('titleText').value='';applyEffectsPreview();announce('effectsStatus','Title text cleared.')});
+$('resetEffects')?.addEventListener('click',()=>{Object.entries({effectBrightness:100,effectContrast:100,effectSaturation:100,effectWarmth:0,effectBlur:0,effectVignette:0}).forEach(([id,v])=>$(id).value=v);applyEffectsPreview();announce('effectsStatus','Visual effects reset to defaults.')});
+$('clearTitle')?.addEventListener('click',()=>{$('titleText').value='';applyEffectsPreview();announce('effectsStatus','Title text cleared.')});
 function drawTitleOverlay(ctx,elapsed,width,height){const text=$('titleText').value.trim(),start=Math.max(0,Number($('titleStart').value)||0),end=Math.max(start,Number($('titleEnd').value)||0);if(!text||elapsed<start||elapsed>end)return;const style=$('titleStyle').value,size=Math.max(2,Math.min(12,Number($('titleSize').value)||5))*height/100,y=height*Math.max(.1,Math.min(.9,Number($('titlePosition').value)||78))/100;ctx.save();ctx.font=`800 ${size}px system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction=/[\u0600-\u06FF]/.test(text)?'rtl':'inherit';const maxW=width*.88;let lines=[],line='';for(const word of text.split(/\s+/)){const next=line?line+' '+word:word;if(ctx.measureText(next).width>maxW&&line){lines.push(line);line=word}else line=next}if(line)lines.push(line);const lh=size*1.2,boxW=Math.min(maxW,Math.max(...lines.map(x=>ctx.measureText(x).width))+size);const top=y-lh*lines.length/2;if(style==='lower'){ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect((width-boxW)/2-size/2,top-size*.35,boxW+size,lh*lines.length+size*.7)}ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=style==='plain'?7:3;lines.forEach((line,i)=>ctx.fillText(line,width/2,top+lh*(i+.5),maxW));ctx.restore()}
 
 async function runVideoExport(){
@@ -866,11 +866,11 @@ async function runVideoExport(){
  finally{stream.getTracks().forEach(t=>t.stop());if(audioStream)audioStream.getTracks().forEach(t=>t.stop());if(musicGainNode)musicGainNode.gain.value=0;$('exportVideo').disabled=false;$('cancelExport').disabled=true;}
 }
 renderSubtitleList();
-$('exportVideo').addEventListener('click',runVideoExport);
-$('cancelExport').addEventListener('click',()=>{exportCancelled=true;announce('exportProgress','Cancelling export. Please wait.');});
+$('exportVideo')?.addEventListener('click',runVideoExport);
+$('cancelExport')?.addEventListener('click',()=>{exportCancelled=true;announce('exportProgress','Cancelling export. Please wait.');});
 
-$('saveProject').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(projectData(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='personal-ai-video-studio-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);announce('appStatus','Project timeline, scene order, audio mix settings, transcript, subtitles, keyframes and media manifests saved. Reselect original media files after loading. Keep the original media files separately; reselect them when loading.')});
-$('loadProject').addEventListener('click',()=>$('projectFile').click());
+$('saveProject')?.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(projectData(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='personal-ai-video-studio-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);announce('appStatus','Project timeline, scene order, audio mix settings, transcript, subtitles, keyframes and media manifests saved. Reselect original media files after loading. Keep the original media files separately; reselect them when loading.')});
+$('loadProject')?.addEventListener('click',()=>$('projectFile').click());
 let loadedDescriptionByName = {};
 function updateRestoreStatus(){
  if(!projectLoaded)return;
@@ -882,7 +882,7 @@ function updateRestoreStatus(){
  if(!missing.length&&audioOk&&(!pendingMusicName||(musicFile&&musicFile.name===pendingMusicName)))msg+=' Saved image, voiceover and music filenames are matched. Sound effects may still need relinking.';
  announce('restoreStatus',msg);
 }
-$('projectFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{
+$('projectFile')?.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{
  const p=JSON.parse(await f.text());
  stopKeyframePreview(false);
  keyframes=Array.isArray(p.keyframes)?p.keyframes.map(k=>({...k,easing:k.easing||'ease'})):[];
@@ -948,12 +948,12 @@ function recalculateStarts(){
  announce('timelineSummary',`${scenePlan.length} scenes. Timeline duration ${formatTime(total)}. Voiceover duration ${formatTime($('audioPlayer').duration)}.`);
 }
 function selectedSceneAction(){if(!scenePlan.length){announce('timelineSummary','Create a timeline first.');return -1}return Math.max(0,Math.min(scenePlan.length-1,selectedTimelineScene))}
-$('moveSceneUp').addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;if(i===0){announce('timelineSummary','The first scene cannot move further up.');return}[scenePlan[i-1],scenePlan[i]]=[scenePlan[i],scenePlan[i-1]];selectedTimelineScene=i-1;recalculateStarts();announce('timelineSummary',`Scene moved up to position ${i}.`)});
-$('moveSceneDown').addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;if(i>=scenePlan.length-1){announce('timelineSummary','The last scene cannot move further down.');return}[scenePlan[i+1],scenePlan[i]]=[scenePlan[i],scenePlan[i+1]];selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene moved down to position ${i+2}.`)});
-$('duplicateScene').addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;const copy={...scenePlan[i],start:0};scenePlan.splice(i+1,0,copy);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene duplicated. ${scenePlan.length} scenes total. New copy is selected.`)});
-$('deleteScene').addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;const removed=scenePlan.splice(i,1)[0];selectedTimelineScene=Math.min(i,scenePlan.length-1);recalculateStarts();announce('timelineSummary',`Scene ${i+1} deleted. ${scenePlan.length} scenes remain. Image ${removed.imageName||'unknown'} remains in your media library.`)});
-$('splitScene').addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;const scene=scenePlan[i];if(Number(scene.duration)<1){announce('timelineSummary','Scene must be at least 1 second long to split into two scenes.');return}const half=Number(scene.duration)/2;scene.duration=half;const second={...scene,duration:half,start:0};scenePlan.splice(i+1,0,second);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene split into two ${half.toFixed(1)} second scenes using the same image. You can replace either image separately.`)});
-$('buildTimeline').addEventListener('click',()=>{
+$('moveSceneUp')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;if(i===0){announce('timelineSummary','The first scene cannot move further up.');return}[scenePlan[i-1],scenePlan[i]]=[scenePlan[i],scenePlan[i-1]];selectedTimelineScene=i-1;recalculateStarts();announce('timelineSummary',`Scene moved up to position ${i}.`)});
+$('moveSceneDown')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;if(i>=scenePlan.length-1){announce('timelineSummary','The last scene cannot move further down.');return}[scenePlan[i+1],scenePlan[i]]=[scenePlan[i],scenePlan[i+1]];selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene moved down to position ${i+2}.`)});
+$('duplicateScene')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;const copy={...scenePlan[i],start:0};scenePlan.splice(i+1,0,copy);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene duplicated. ${scenePlan.length} scenes total. New copy is selected.`)});
+$('deleteScene')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;const removed=scenePlan.splice(i,1)[0];selectedTimelineScene=Math.min(i,scenePlan.length-1);recalculateStarts();announce('timelineSummary',`Scene ${i+1} deleted. ${scenePlan.length} scenes remain. Image ${removed.imageName||'unknown'} remains in your media library.`)});
+$('splitScene')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;const scene=scenePlan[i];if(Number(scene.duration)<1){announce('timelineSummary','Scene must be at least 1 second long to split into two scenes.');return}const half=Number(scene.duration)/2;scene.duration=half;const second={...scene,duration:half,start:0};scenePlan.splice(i+1,0,second);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene split into two ${half.toFixed(1)} second scenes using the same image. You can replace either image separately.`)});
+$('buildTimeline')?.addEventListener('click',()=>{
   if(!files.length){announce('timelineSummary','Please upload images first.');return}
   const duration=$('audioPlayer').duration;
   if(audioFile&&Number.isFinite(duration)&&duration>0){
@@ -963,8 +963,8 @@ $('buildTimeline').addEventListener('click',()=>{
    const each=Math.max(1,Number($('sceneSeconds').value)||5);scenePlan=files.map((f,i)=>({imageIndex:i,imageName:f.name,duration:each,start:i*each}));selectedTimelineScene=0;renderScenePlan();announce('timelineSummary',`Created ${scenePlan.length} photo-only scenes. Each image is set to ${each} seconds. You can change every duration before export.`);
   }
 });
-$('resetTimeline').addEventListener('click',()=>{scenePlan=[];selectedTimelineScene=0;$('sceneTimeline').innerHTML='';announce('timelineSummary','Timeline reset.')});
-$('audioPlayer').addEventListener('loadedmetadata',()=>{if(scenePlan.length)announce('timelineSummary',`${scenePlan.length} saved scenes. Timeline duration ${formatTime(scenePlan.reduce((a,s)=>a+s.duration,0))}. Voiceover duration ${formatTime($('audioPlayer').duration)}.`)});
+$('resetTimeline')?.addEventListener('click',()=>{scenePlan=[];selectedTimelineScene=0;$('sceneTimeline').innerHTML='';announce('timelineSummary','Timeline reset.')});
+$('audioPlayer')?.addEventListener('loadedmetadata',()=>{if(scenePlan.length)announce('timelineSummary',`${scenePlan.length} saved scenes. Timeline duration ${formatTime(scenePlan.reduce((a,s)=>a+s.duration,0))}. Voiceover duration ${formatTime($('audioPlayer').duration)}.`)});
 
 
 let imageDescriptions = [];
@@ -1076,16 +1076,16 @@ if (!SpeechRecognitionAPI) {
     $('stopSpeech').disabled = true;
     announce('speechStatus', 'Microphone transcription stopped. Check and correct the transcript before matching images.');
   };
-  $('startSpeech').addEventListener('click', () => {
+  $('startSpeech')?.addEventListener('click', () => {
     speechFinalText = '';
     speechRecognition.lang = $('speechLanguage').value;
     try { speechRecognition.start(); }
     catch (e) { announce('speechStatus', 'Could not start. If it is already listening, press Stop and try again.'); }
   });
-  $('stopSpeech').addEventListener('click', () => {
+  $('stopSpeech')?.addEventListener('click', () => {
     if (speechRecognition) speechRecognition.stop();
   });
-  $('clearSpeech').addEventListener('click', () => {
+  $('clearSpeech')?.addEventListener('click', () => {
     speechFinalText = '';
     $('transcript').value = '';
     announce('speechStatus', 'Recognized text and transcript field cleared.');
@@ -1139,8 +1139,8 @@ async function runImageCaptioning(){
   }catch(err){announce('visionStatus',`AI image analysis could not start: ${err?.message||'model or browser error'}. Check internet access and try again.`);}
   finally{$('analyzeImages').disabled=false;$('stopImageAnalysis').disabled=true;}
 }
-$('analyzeImages').addEventListener('click',runImageCaptioning);
-$('stopImageAnalysis').addEventListener('click',()=>{cancelImageAnalysis=true;$('stopImageAnalysis').disabled=true;announce('visionStatus','Stop requested. The current image will finish before analysis stops.');});
+$('analyzeImages')?.addEventListener('click',runImageCaptioning);
+$('stopImageAnalysis')?.addEventListener('click',()=>{cancelImageAnalysis=true;$('stopImageAnalysis').disabled=true;announce('visionStatus','Stop requested. The current image will finish before analysis stops.');});
 
 // Build 18 Auto Edit: transcribe the uploaded voiceover, caption all images,
 // globally pair images with narration segments, and rebuild the scene timeline.
@@ -1253,11 +1253,11 @@ async function runAutoArrange(){
   console.error(err);announce('autoArrangeStatus',`Auto Edit could not complete: ${err?.message||'Unknown error'}. Your original media is unchanged. You can retry or use manual matching.`);
  }finally{autoArrangeBusy=false;$('autoArrange').disabled=false;$('stopAutoArrange').disabled=true;}
 }
-$('autoArrange').addEventListener('click',runAutoArrange);
-$('stopAutoArrange').addEventListener('click',()=>{cancelAutoArrange=true;$('stopAutoArrange').disabled=true;announce('autoArrangeStatus','Stop requested. Current model operation will finish before stopping.');});
+$('autoArrange')?.addEventListener('click',runAutoArrange);
+$('stopAutoArrange')?.addEventListener('click',()=>{cancelAutoArrange=true;$('stopAutoArrange').disabled=true;announce('autoArrangeStatus','Stop requested. Current model operation will finish before stopping.');});
 
-$('matchImages').addEventListener('click',runLocalMatching);
-$('clearDescriptions').addEventListener('click',()=>{imageDescriptions=files.map(()=> '');renderDescriptions();announce('matchingStatus','Image descriptions cleared.')});
+$('matchImages')?.addEventListener('click',runLocalMatching);
+$('clearDescriptions')?.addEventListener('click',()=>{imageDescriptions=files.map(()=> '');renderDescriptions();announce('matchingStatus','Image descriptions cleared.')});
 
 // MODNet portrait matting: local browser inference, model fetched once and cached by browser.
 async function loadBackgroundRemovalPipeline(){
