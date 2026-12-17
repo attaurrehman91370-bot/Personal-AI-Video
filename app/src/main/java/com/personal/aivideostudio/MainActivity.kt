@@ -30,7 +30,7 @@ class MainActivity:ComponentActivity(){
  }
  inner class SaveBridge{
   @JavascriptInterface fun saveBlobStart(name:String,mime:String){runOnUiThread{
-   val safe=name.replace(Regex("[\\\\/:*?""<>|]"),"_").take(120).ifBlank{"export.bin"}
+   val safe=name.filter { it.isLetterOrDigit() || it in "._- " }.take(120).ifBlank { "export.bin" }
    val i=Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type=mime.ifBlank{"application/octet-stream"};putExtra(Intent.EXTRA_TITLE,safe)}
    startActivityForResult(i,saveReq)
   }}
