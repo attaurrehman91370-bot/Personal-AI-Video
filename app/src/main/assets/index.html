@@ -327,6 +327,32 @@ main{display:block;max-width:980px;padding:12px 12px 18px}
 </main>
 <footer>Privacy note: media stays in this browser tab while you work. Save a project JSON file to keep the timeline, scene order, image assignments, audio mix settings, visual effects, titles, transcript, subtitle cues, keyframes and media manifest. Music and sound-effect files must be reselected after loading a project. Keep the original image and audio files; after loading a project, select those files again to relink them. The speech model is cached separately by the browser after first download.</footer>
 <script>
+/* Android WebView recovery: keep editor sections visible if dashboard setup throws. */
+(function(){
+  function recoverEditor(message){
+    try{
+      document.querySelectorAll('.tab-page').forEach(function(page){page.hidden=false;});
+      var home=document.getElementById('homeScreen');
+      if(home) home.hidden=true;
+      var nav=document.querySelector('.bottom-nav');
+      if(nav) nav.hidden=false;
+      var main=document.querySelector('main');
+      if(main){
+        var box=document.getElementById('startupError');
+        if(!box){
+          box=document.createElement('div');box.id='startupError';box.className='status';
+          box.setAttribute('role','alert');box.setAttribute('aria-live','assertive');
+          main.insertBefore(box,main.firstChild);
+        }
+        box.textContent='Editor startup warning: '+String(message||'Navigation setup failed')+'. All available editing sections have been opened below.';
+      }
+    }catch(ignore){}
+  }
+  window.addEventListener('error',function(event){recoverEditor(event.message||'JavaScript error');});
+  window.addEventListener('unhandledrejection',function(event){recoverEditor(event.reason&&event.reason.message||event.reason||'Background task failed');});
+})();
+</script>
+<script>
 (() => {
 const $ = id => document.getElementById(id);
 // Build 23 navigation: home dashboard plus focused tool pages.
