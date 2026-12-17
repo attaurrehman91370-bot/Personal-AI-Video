@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101827">
-<title>Personal AI Video Studio · Build 23</title>
+<meta name="theme-color" content="#000000">
+<title>Personal AI Video Studio · Build 24</title>
 <style>
 :root{color-scheme:dark;--bg:#101827;--panel:#192538;--panel2:#223149;--text:#f4f7fb;--muted:#bdc9d8;--accent:#8fc7ff;--line:#3b4b62;--good:#a7e4bf}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,sans-serif}
@@ -75,6 +75,83 @@ main{display:block;max-width:980px;padding:12px 12px 18px}
 @media(max-width:380px){.editor-tools button{flex-basis:calc((100vw - 34px)/4);min-width:72px;min-height:76px}}
 
 .keyframe-dock{display:flex;align-items:center;gap:10px;margin:10px 0 14px;padding:8px;background:#0e1928;border:1px solid var(--line);border-radius:12px}.keyframe-dock button{min-height:54px;min-width:155px;background:#164b78;border-color:#8fc7ff;font-size:1rem}.keyframe-dock span{color:var(--muted);font-size:.85rem}.editor-tools button{min-height:90px}.keyframe-panel-bottom{border:2px solid #4c91c9}.keyframe-panel-bottom h2{font-size:1.2rem}
+
+/* Build 24: clean black-and-white editor UI with green actions and large controls */
+:root{
+ color-scheme:dark;
+ --bg:#000000;--panel:#101010;--panel2:#202020;--text:#ffffff;
+ --muted:#d0d0d0;--accent:#36d879;--line:#454545;--good:#65e69a;
+}
+html,body{background:#000!important;color:#fff}
+header{background:#000!important;border-bottom:1px solid #444;padding:16px}
+header p,small,.muted,.help{color:#d0d0d0}
+main{background:#000}
+.panel,.workflow-card{background:#101010!important;border:1px solid #444!important;border-radius:12px}
+button{
+ background:#fff!important;color:#000!important;border:2px solid #fff!important;
+ border-radius:12px!important;min-height:60px!important;padding:14px 18px!important;
+ font-size:1rem!important;font-weight:750!important;line-height:1.25;
+}
+button.primary,.home-hero button,.keyframe-dock button{
+ background:#16a34a!important;color:#fff!important;border-color:#16a34a!important;
+}
+button:active{filter:brightness(.88)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:4px solid #39e879!important;outline-offset:3px!important
+}
+input[type=file],input[type=text],input[type=number],select,textarea{
+ background:#080808!important;color:#fff!important;border:2px solid #666!important;
+ border-radius:10px!important;min-height:54px!important;padding:12px!important;
+}
+input::file-selector-button{background:#fff;color:#000;border:0;border-radius:8px;padding:10px 14px;font-weight:700}
+.status{background:#101a13!important;color:#8df0ad!important;border:1px solid #28643d}
+.preview{background:#050505!important;border-color:#555}
+.thumb,.kf{background:#080808!important;border-color:#555}
+#gallery{gap:10px}
+.home-screen{gap:12px}
+.home-hero{background:#101010!important;border:1px solid #555!important}
+.home-hero h2{color:#fff}
+.home-tile,.home-grid .home-tile{
+ background:#fff!important;color:#000!important;border:2px solid #fff!important;
+ min-height:126px!important;padding:18px!important;border-radius:12px!important;
+}
+.home-tile .tile-title{color:#000!important;font-size:1.08rem!important}
+.home-tile .tile-desc{color:#222!important;font-size:.9rem!important}
+.home-tile .tile-icon{color:#15803d!important;font-size:1.9rem!important}
+.home-tile:focus-visible{outline:4px solid #39e879!important}
+.bottom-nav{background:#000!important;border-top:1px solid #555!important}
+.bottom-nav button{
+ background:#161616!important;color:#fff!important;border:1px solid #555!important;
+ min-height:62px!important;min-width:86px!important;font-size:.85rem!important;
+}
+.bottom-nav button[aria-selected="true"]{
+ background:#16a34a!important;color:#fff!important;border:2px solid #16a34a!important
+}
+.editor-tools{gap:9px}
+.editor-tools button{
+ background:#fff!important;color:#000!important;border:2px solid #fff!important;
+ min-height:104px!important;min-width:88px!important;border-radius:12px!important;
+}
+.editor-tools button .tool-label{color:#000!important;font-size:.88rem!important}
+.editor-tools button .tool-icon{color:#15803d!important}
+.editor-tools button[aria-pressed="true"]{
+ background:#16a34a!important;color:#fff!important;border:2px solid #16a34a!important
+}
+.editor-tools button[aria-pressed="true"] .tool-label,
+.editor-tools button[aria-pressed="true"] .tool-icon{color:#fff!important}
+.keyframe-dock{background:#101010!important;border-color:#555}
+.keyframe-dock button{min-height:60px!important}
+.row{gap:10px}
+.row button{flex:1 1 145px}
+label{color:#fff;font-size:1rem}
+h1,h2,h3{color:#fff}
+@media(max-width:380px){
+ .home-grid{gap:9px}
+ .home-grid .home-tile{min-height:120px!important;padding:14px!important}
+ .bottom-nav button{min-width:80px!important}
+ .editor-tools button{min-height:98px!important}
+}
+
 </style>
 </head>
 <body>
