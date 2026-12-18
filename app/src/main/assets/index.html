@@ -329,7 +329,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div id="sfxList" class="keyframe-list" aria-label="Sound effects tracks"></div>
 <div id="audioStudioStatus" class="status" role="status" aria-live="polite">No background music or sound effects selected.</div>
 </div>
-<div class="row"><button id="clearMedia" type="button">Clear selected media</button><button id="saveProject" class="primary" type="button">Save project file</button><button id="loadProject" type="button">Load project file</button><input id="projectFile" type="file" accept=".json,application/json" hidden aria-label="Choose saved project JSON file"></div>
+<div class="row"><button id="clearMedia" type="button">Clear selected media</button><button id="saveProject" class="primary" type="button">Save project file</button><button id="loadProject" type="button">Load project file</button><button id="restoreAutosave" type="button" hidden>Recover autosaved project</button><div id="autosaveStatus" class="status" role="status" aria-live="polite">Automatic recovery is ready. Project metadata only; media files must be kept separately.</div><input id="projectFile" type="file" accept=".json,application/json" hidden aria-label="Choose saved project JSON file"></div>
 <div id="mediaStatus" class="status" role="status" aria-live="polite">No media selected yet.</div>
 <div id="gallery" aria-label="Uploaded image thumbnails"></div>
 </section>
@@ -1182,6 +1182,73 @@ renderSubtitleList();
 $('exportVideo')?.addEventListener('click',runVideoExport);$('aspectRatio')?.addEventListener('change',()=>{if($('topAspectRatio'))$('topAspectRatio').value=$('aspectRatio').value;syncTopExportSettings();});
 $('cancelExport')?.addEventListener('click',()=>{exportCancelled=true;announce('exportProgress','Cancelling export. Please wait.');});
 
+
+let autosaveTimer=null,autosaveDbPromise=null,autosaveRestoring=false;
+function openAutosaveDB(){
+ if(autosaveDbPromise)return autosaveDbPromise;
+ autosaveDbPromise=new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('IndexedDB is not supported'));return}
+  const request=indexedDB.open('PersonalAIVideoStudio',1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('recovery'))db.createObjectStore('recovery')};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Could not open recovery storage'));
+ });
+ return autosaveDbPromise;
+}
+async function writeAutosave(){
+ if(autosaveRestoring)return;
+ try{
+  const data=projectData(),db=await openAutosaveDB();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('recovery','readwrite');
+   tx.objectStore('recovery').put({savedAt:new Date().toISOString(),project:data},'latest');
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Autosave failed'));tx.onabort=()=>reject(tx.error||new Error('Autosave aborted'));
+  });
+  const status=$('autosaveStatus');if(status)status.textContent='Autosaved at '+new Date().toLocaleTimeString()+'. Media files are not included; keep the originals.';
+  const recover=$('restoreAutosave');if(recover)recover.hidden=false;
+ }catch(err){const status=$('autosaveStatus');if(status)status.textContent='Autosave unavailable: '+(err.message||'storage error')+'. Use Save project file.';}
+}
+function scheduleAutosave(){
+ if(autosaveRestoring)return;
+ clearTimeout(autosaveTimer);
+ autosaveTimer=setTimeout(writeAutosave,1200);
+}
+async function checkAutosave(){
+ try{
+  const db=await openAutosaveDB();
+  const saved=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('recovery','readonly'),req=tx.objectStore('recovery').get('latest');
+   req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+  });
+  if(saved?.project){
+   const recover=$('restoreAutosave');if(recover)recover.hidden=false;
+   const status=$('autosaveStatus');if(status)status.textContent='Recovery copy found from '+new Date(saved.savedAt).toLocaleString()+'.';
+  }
+ }catch(err){const status=$('autosaveStatus');if(status)status.textContent='Automatic recovery storage is not available on this device.';}
+}
+async function restoreAutosave(){
+ const button=$('restoreAutosave');if(button)button.disabled=true;
+ try{
+  const db=await openAutosaveDB();
+  const saved=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('recovery','readonly'),req=tx.objectStore('recovery').get('latest');
+   req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+  });
+  if(!saved?.project)throw new Error('No recovery copy was found.');
+  const file=new File([JSON.stringify(saved.project)],'autosaved-recovery.json',{type:'application/json'});
+  const transfer=new DataTransfer();transfer.items.add(file);
+  $('projectFile').files=transfer.files;
+  autosaveRestoring=true;
+  $('projectFile').dispatchEvent(new Event('change',{bubbles:true}));
+  setTimeout(()=>{autosaveRestoring=false;const status=$('autosaveStatus');if(status)status.textContent='Recovery project loaded. Re-import original media files to reconnect them.';scheduleAutosave();},700);
+ }catch(err){announce('appStatus','Recovery failed: '+(err.message||'unknown error'))}
+ finally{if(button)button.disabled=false;}
+}
+$('restoreAutosave')?.addEventListener('click',restoreAutosave);
+document.addEventListener('input',e=>{if(e.target?.matches('input,select,textarea'))scheduleAutosave()},true);
+document.addEventListener('change',e=>{if(e.target?.matches('input,select,textarea'))scheduleAutosave()},true);
+document.addEventListener('click',e=>{if(e.target?.closest('button'))scheduleAutosave()},true);
+window.addEventListener('pagehide',()=>{if(!autosaveRestoring)writeAutosave()});
+window.addEventListener('DOMContentLoaded',checkAutosave);
 $('saveProject')?.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(projectData(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='personal-ai-video-studio-project.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);announce('appStatus','Project file prepared. Complete the Save As step and keep the original media files separately.')});
 $('loadProject')?.addEventListener('click',()=>$('projectFile').click());
 let loadedDescriptionByName = {}, loadedDescriptionByKey = {};
