@@ -306,7 +306,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div id="restoreStatus" class="status" role="status" aria-live="polite">No project restoration pending.</div>
 <label for="images">Choose photos and videos</label>
 <input id="images" type="file" accept="image/*,video/*" multiple aria-describedby="image-help">
-<small id="image-help">Select up to 150 photos and 12 videos. All selected photos and videos are combined into one export. Each photo automatically becomes a timeline clip. Default photo duration is 5 seconds (adjustable from 3 to 60 seconds).</small>
+<small id="image-help">Select your photos and videos. There is no fixed media-count limit; practical limits depend on your phone memory, storage and available processing power. All selected photos and videos are combined into one export. Each photo automatically becomes a timeline clip. Default photo duration is 5 seconds (adjustable from 3 to 60 seconds).</small>
 <div class="row"><button id="continueWithoutAudio" type="button">Continue without audio</button><button id="continueWithAudio" type="button">Add voiceover audio</button></div>
 <label for="audio">Optional voiceover audio</label>
 <input id="audio" type="file" accept="audio/*">
@@ -1413,6 +1413,22 @@ $('resetEffects')?.addEventListener('click',()=>{Object.entries({effectBrightnes
 $('clearTitle')?.addEventListener('click',()=>{$('titleText').value='';applyEffectsPreview();announce('effectsStatus','Title text cleared.')});
 function drawTitleOverlay(ctx,elapsed,width,height){const text=$('titleText').value.trim(),start=Math.max(0,Number($('titleStart').value)||0),end=Math.max(start,Number($('titleEnd').value)||0);if(!text||elapsed<start||elapsed>end)return;const style=$('titleStyle').value,size=Math.max(2,Math.min(12,Number($('titleSize').value)||5))*height/100,y=height*Math.max(.1,Math.min(.9,Number($('titlePosition').value)||78))/100;ctx.save();ctx.font=`800 ${size}px system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction=/[\u0600-\u06FF]/.test(text)?'rtl':'inherit';const maxW=width*.88;let lines=[],line='';for(const word of text.split(/\s+/)){const next=line?line+' '+word:word;if(ctx.measureText(next).width>maxW&&line){lines.push(line);line=word}else line=next}if(line)lines.push(line);const lh=size*1.2,boxW=Math.min(maxW,Math.max(...lines.map(x=>ctx.measureText(x).width))+size);const top=y-lh*lines.length/2;if(style==='lower'){ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect((width-boxW)/2-size/2,top-size*.35,boxW+size,lh*lines.length+size*.7)}ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.95)';ctx.shadowBlur=style==='plain'?7:3;lines.forEach((line,i)=>ctx.fillText(line,width/2,top+lh*(i+.5),maxW));ctx.restore()}
 
+function drawSceneTransition(ctx,mode,progress,width,height,previousFrame,isFirst){
+ const p=Math.max(0,Math.min(1,Number(progress)||0));if(mode==='cut'||p>=1)return;
+ ctx.save();
+ if(mode==='fade'){
+  ctx.fillStyle='rgba(0,0,0,'+(1-p)+')';ctx.fillRect(0,0,width,height);
+ }else if(mode==='wipe'){
+  const reveal=Math.floor(width*p),remaining=width-reveal;
+  if(previousFrame&&!isFirst&&remaining>0)ctx.drawImage(previousFrame,reveal,0,remaining,height,reveal,0,remaining,height);
+  else if(remaining>0){ctx.fillStyle='#000';ctx.fillRect(reveal,0,remaining,height)}
+ }else{
+  if(previousFrame&&!isFirst){ctx.globalAlpha=1-p;ctx.drawImage(previousFrame,0,0,width,height)}
+  else{ctx.fillStyle='rgba(0,0,0,'+(1-p)+')';ctx.fillRect(0,0,width,height)}
+ }
+ ctx.restore();
+}
+
 async function runVideoExportInternal(){
  if(!files.length&&!videoFiles.length){announce('exportProgress','Import photos or videos before exporting.');return}
  if(!(window.AndroidMedia&&window.AndroidMedia.startNativeExport)&&(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)){announce('exportProgress','Video export is not supported on this device.');return}
@@ -1428,7 +1444,7 @@ async function runVideoExportInternal(){
  // Native Media3 path handles photo/video timelines when no separately imported audio layers are present.
  const visualFx=readVisualEffects(),hasVisualTreatment=visualFx.brightness!==100||visualFx.contrast!==100||visualFx.saturation!==100||visualFx.warmth!==0||visualFx.blur!==0||visualFx.vignette!==0||!!$('titleText')?.value?.trim()||subtitleCues.length>0||!!$('chromaEnabled')?.checked||!!$('aiObjectMotion')?.checked||($('transition')?.value||'fade')!=='cut';
  if(window.AndroidMedia&&window.AndroidMedia.startNativeExport&&!audioFile&&!musicFile&&!sfxTracks.length&&!hasVisualTreatment){
-  const nativeClips=scenes.map(scene=>{const file=scene.type==='video'?videoFiles[resolveTimelineVideoIndex(scene)]:files[scene.imageIndex];const uri=file?nativeUriForMedia(file):null;return {type:scene.type==='video'?'video':'image',uri,durationMs:Math.max(200,Math.round(Number(scene.duration)||5)*1000),trimStartMs:Math.max(0,Math.round(Number(scene.trimStart)||0)),trimEndMs:scene.type==='video'?Math.max(200,Math.round(Number(scene.duration)||5)*1000):0}});
+  const nativeClips=scenes.map(scene=>{const file=scene.type==='video'?videoFiles[resolveTimelineVideoIndex(scene)]:files[scene.imageIndex];const uri=file?nativeUriForMedia(file):null;const durationMs=Math.max(200,Math.round(Number(scene.duration)||5)*1000),trimStartMs=Math.max(0,Math.round(Number(scene.trimStart)||0)*1000);return {type:scene.type==='video'?'video':'image',uri,durationMs,trimStartMs,trimEndMs:scene.type==='video'?trimStartMs+durationMs:0}});
   if(nativeClips.some(clip=>!clip.uri)){announce('exportProgress','Native export needs Android media access. Re-select the missing photo or video from the Android gallery.');return}
   exportCancelled=false;window.__nativeExportActive=true;$('exportVideo').disabled=true;$('cancelExport').disabled=false;$('cancelExport').hidden=false;$('downloadVideo').hidden=true;updateProgressUI('export',0);
   const started=window.AndroidMedia.startNativeExport(JSON.stringify({clips:nativeClips}),width,height,fps,bitrate);
@@ -1495,7 +1511,7 @@ async function runVideoExportInternal(){
     },50);
    }
   }
-  const timelineDuration=scenes.reduce((sum,scene)=>sum+Math.max(.2,Number(scene.duration)||5),0);let elapsedTimeline=0;updateProgressUI('export',8);
+  const timelineDuration=scenes.reduce((sum,scene)=>sum+Math.max(.2,Number(scene.duration)||5),0);let elapsedTimeline=0;const transitionMode=$('transition')?.value||'fade',transitionSeconds=.45;let transitionSnapshot=null;const captureTransitionSnapshot=()=>{if(!transitionSnapshot){transitionSnapshot=document.createElement('canvas');transitionSnapshot.width=width;transitionSnapshot.height=height}const snapshotContext=transitionSnapshot.getContext('2d');if(snapshotContext)snapshotContext.drawImage(canvas,0,0,width,height)};updateProgressUI('export',8);
   mixEls.forEach(track=>{const start=Math.max(0,track.start),timelineRemaining=Math.max(0,scenes.reduce((sum,scene)=>sum+Math.max(.2,Number(scene.duration)||5),0)-start),effectiveDuration=track.isVoice?Math.min(track.duration>0?track.duration:Math.max(0,(Number.isFinite(track.el.duration)?track.el.duration:timelineRemaining)-(track.trimIn||0)),timelineRemaining):(track.duration>0?track.duration:timelineRemaining),fadeOut=Math.min(track.fadeOut||0,effectiveDuration),fadeIn=Math.min(track.fadeIn||0,Math.max(0,effectiveDuration-fadeOut));const timer=setTimeout(()=>{if(exportCancelled)return;try{track.el.currentTime=Math.min(Math.max(0,track.trimIn||0),Math.max(0,(track.el.duration||0)-.05));}catch(e){}const now=audioCtx.currentTime,g=track.gain.gain;g.cancelScheduledValues(now);if(track.isMusic){const step=.05,base=now,initialFade=fadeIn>0?0:1;g.setValueAtTime(track.volume*initialFade,base);for(let t=0;t<effectiveDuration;t+=step){const at=Math.min(effectiveDuration,t+step),fadeInGain=fadeIn>0?Math.min(1,at/fadeIn):1,fadeOutGain=fadeOut>0?Math.max(0,Math.min(1,(effectiveDuration-at)/fadeOut)):1;g.linearRampToValueAtTime(track.volume*fadeInGain*fadeOutGain,base+at);} }else{g.setValueAtTime(fadeIn>0?0:track.volume,now);if(fadeIn>0)g.linearRampToValueAtTime(track.volume,now+fadeIn);}track.el.play().catch(()=>{})},start*1000);audioStartTimers.push(timer);if(fadeOut>0&&!track.isMusic){const fadeTimer=setTimeout(()=>{try{const now=audioCtx.currentTime,g=track.gain.gain;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+fadeOut)}catch(e){}},Math.max(start,start+effectiveDuration-fadeOut)*1000);audioStartTimers.push(fadeTimer)}if(track.duration>0||track.isMusic){const stopTimer=setTimeout(()=>{try{track.gain.gain.setTargetAtTime(0,audioCtx.currentTime,.03);track.el.pause()}catch(e){}},(start+effectiveDuration)*1000);audioStartTimers.push(stopTimer)}});
   if(audioCtx&&typeof preparedSfx!=='undefined')preparedSfx.forEach(track=>{
    const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();
@@ -1511,14 +1527,17 @@ async function runVideoExportInternal(){
     await v.play();const mediaDuration=Number(v.duration),duration=Math.min(mediaDuration,Math.max(.1,Number(sc.duration)||mediaDuration));
     if(!Number.isFinite(duration)||duration<=0)throw new Error('Video '+(vi+1)+' duration is unavailable');
     announce('exportProgress','Exporting timeline clip '+(i+1)+' of '+scenes.length+': '+(sc.videoName||videos[vi].name));
-    await new Promise(resolve=>{const tick=()=>{if(exportCancelled){v.pause();resolve();return}drawVideoExportFrame(ctx,v,width,height);drawTitleOverlay(ctx,sc.start+v.currentTime,width,height);drawSubtitleOverlay(ctx,sc.start+v.currentTime,width,height,subtitleCues);updateProgressUI('export',8+Math.min(90,((elapsedTimeline+Math.min(duration,v.currentTime))/Math.max(.1,timelineDuration))*90));if(v.ended||v.currentTime>=duration-.04){v.pause();resolve();return}requestAnimationFrame(tick)};requestAnimationFrame(tick)});
-   }else{
+    await new Promise(resolve=>{const tick=()=>{if(exportCancelled){v.pause();resolve();return}drawVideoExportFrame(ctx,v,width,height);drawTitleOverlay(ctx,sc.start+v.currentTime,width,height);drawSubtitleOverlay(ctx,sc.start+v.currentTime,width,height,subtitleCues);drawSceneTransition(ctx,transitionMode,Math.min(1,v.currentTime/transitionSeconds),width,height,transitionSnapshot,i===0);updateProgressUI('export',8+Math.min(90,((elapsedTimeline+Math.min(duration,v.currentTime))/Math.max(.1,timelineDuration))*90));if(v.ended||v.currentTime>=duration-.04){v.pause();resolve();return}requestAnimationFrame(tick)};requestAnimationFrame(tick)});
+   }
+   captureTransitionSnapshot();
+   else{
     const file=files[sc.imageIndex];
     const hasAiSubject=!!aiCutoutCanvases.has(file),useAiMotion=$('aiObjectMotion')?.checked&&hasAiSubject&&!!replacementBackgroundImage;
     let img=hasAiSubject?await loadImageFile(aiCutoutCanvases.get(file)):makeChromaKeyImage(await loadImageFile(file));
     if($('aiObjectMotion')?.checked&&!useAiMotion)announce('aiObjectMotionStatus','AI subject motion needs a processed AI cutout and a replacement background. Exporting this image with regular motion instead.');
     const begin=performance.now(),duration=sc.duration;
-    await new Promise(resolve=>{const tick=now=>{if(exportCancelled){resolve();return}const local=Math.min(duration,(now-begin)/1000),motion=keyframeAt(Number(sc.imageIndex),local)||fallbackMotion(Number(sc.imageIndex),local,duration);if(!useAiMotion||!drawAiSubjectMotionFrame(ctx,img,motion,width,height,local,duration))drawExportFrame(ctx,img,motion,width,height,1);drawTitleOverlay(ctx,local,width,height);drawSubtitleOverlay(ctx,sc.start+local,width,height,subtitleCues);updateProgressUI('export',8+Math.min(90,((elapsedTimeline+local)/Math.max(.1,timelineDuration))*90));if(local>=duration){resolve();return}requestAnimationFrame(tick)};requestAnimationFrame(tick)});
+    await new Promise(resolve=>{const tick=now=>{if(exportCancelled){resolve();return}const local=Math.min(duration,(now-begin)/1000),motion=keyframeAt(Number(sc.imageIndex),local)||fallbackMotion(Number(sc.imageIndex),local,duration);if(!useAiMotion||!drawAiSubjectMotionFrame(ctx,img,motion,width,height,local,duration))drawExportFrame(ctx,img,motion,width,height,1);drawTitleOverlay(ctx,local,width,height);drawSubtitleOverlay(ctx,sc.start+local,width,height,subtitleCues);drawSceneTransition(ctx,transitionMode,Math.min(1,local/transitionSeconds),width,height,transitionSnapshot,i===0);updateProgressUI('export',8+Math.min(90,((elapsedTimeline+local)/Math.max(.1,timelineDuration))*90));if(local>=duration){resolve();return}requestAnimationFrame(tick)};requestAnimationFrame(tick)});
+    captureTransitionSnapshot();
     if(img&&typeof img.close==='function')img.close();img=null;
    }
    elapsedTimeline+=Math.max(.2,Number(sc.duration)||5);updateProgressUI('export',8+Math.min(90,(elapsedTimeline/Math.max(.1,timelineDuration))*90));
