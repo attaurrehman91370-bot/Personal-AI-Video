@@ -27,7 +27,9 @@
 - Native offline AI, speech recognition, bundled fonts and audio pipeline: Phase 4.
 - Release build and device/export validation: Phase 5.
 
-## Phase 2: Native Media3 export engine (implementation in progress)
+## Phase 2
+- Native export now falls back to the browser renderer whenever a non-original filter preset is selected, preventing a preset from being silently omitted by the native Media3 path.
+: Native Media3 export engine (implementation in progress)
 
 - Replaced the multi-argument JavaScript bridge with `startNativeExport(projectJson: String)`; cancellation remains available through `cancelNativeExport()`.
 - Added a versioned JSON export payload containing output dimensions, frame rate, quality preset and timeline clips.
