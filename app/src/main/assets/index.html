@@ -1796,7 +1796,7 @@ function globalGreedyPair(segments){
   do{const j1=way[j0];p[j0]=p[j1];j0=j1;}while(j0!==0);
  }
  const assignment=new Array(n);
- for(let j=1;j<=n;j++){const si=p[j]-1,fi=j-1;assignment[si]={si,fi,score:scores[si][fi]};}
+ for(let j=1;j<=n;j++){const si=p[j]-1,fi=j-1,score=scores[si][fi],alternative=Math.max(0,...scores[si].filter((_,index)=>index!==fi));assignment[si]={si,fi,score,margin:score-alternative,confidence:score<=0?'low':score>=2&&score-alternative>=1.5?'high':'medium'};}
  return assignment;
 }
 function renderAutoArrangeResults(){
@@ -1805,12 +1805,12 @@ function renderAutoArrangeResults(){
   const wrap=document.createElement('div');wrap.className='kf';
   const title=document.createElement('strong');title.textContent=`Scene ${i+1} · ${m.start.toFixed(1)}s to ${(m.start+m.duration).toFixed(1)}s`;
   const excerpt=document.createElement('p');excerpt.textContent=m.segment||'No transcript words in this short segment. Review this image manually.';
-  const score=document.createElement('p');score.className='match-meta';score.textContent=`Image: ${files[m.imageIndex]?.name||'missing'}. Text match score: ${Number(m.score||0).toFixed(1)}. ${m.score>0?'Suggested match; review it.':'Low confidence: manual review required.'}`;
+  const score=document.createElement('p');score.className='match-meta';score.textContent=`Image: ${files[m.imageIndex]?.name||'missing'}. Match confidence: ${m.confidence||'low'} (score ${Number(m.score||0).toFixed(1)}). ${m.confidence==='high'?'Strongest available match.':m.confidence==='medium'?'Possible match. Review before export.':'Low confidence: manual review required.'}`;
   const label=document.createElement('label');label.htmlFor=`autoMatchImage${i}`;label.textContent='Replace image for this scene';
   const select=document.createElement('select');select.id=`autoMatchImage${i}`;select.setAttribute('aria-label',`Choose image for auto-arranged scene ${i+1}`);
   files.forEach((f,fi)=>{const op=document.createElement('option');op.value=String(fi);op.textContent=`${fi+1}. ${f.name}`;select.append(op)});
   select.value=String(m.imageIndex);
-  select.addEventListener('change',()=>{m.imageIndex=Number(select.value);scenePlan[i].imageIndex=m.imageIndex;scenePlan[i].imageName=files[m.imageIndex].name;score.textContent=`Image: ${files[m.imageIndex].name}. Manually selected for this scene.`;recalculateStarts();});
+  select.addEventListener('change',()=>{m.imageIndex=Number(select.value);scenePlan[i].imageIndex=m.imageIndex;scenePlan[i].imageName=files[m.imageIndex].name;score.textContent=`Image: ${files[m.imageIndex].name}. Manually selected for this scene.`;m.confidence='manual';recalculateStarts();});
   wrap.append(title,excerpt,score,label,select);host.append(wrap);
  });
 }
@@ -1862,11 +1862,11 @@ async function runAutoArrange(){
   const segments=timestampedNarrationSegments(matchingAsr,matchingTranscript,files.length,decoded.duration);
   if(!segments.length)throw new Error('Transcript ko scenes mein divide nahi kiya ja saka.');
   const pairs=globalGreedyPair(segments);
-  matchAssignments=segments.map((seg,i)=>({segment:seg.text||transcript,imageIndex:pairs[i]?.fi??i,score:pairs[i]?.score||0,start:seg.start,duration:seg.duration}));
+  matchAssignments=segments.map((seg,i)=>({segment:seg.text||transcript,imageIndex:pairs[i]?.fi??i,score:pairs[i]?.score||0,margin:pairs[i]?.margin||0,confidence:pairs[i]?.confidence||'low',start:seg.start,duration:seg.duration}));
   scenePlan=matchAssignments.map(m=>({imageIndex:m.imageIndex,imageName:files[m.imageIndex].name,duration:m.duration,start:m.start}));
   selectedTimelineScene=0;recalculateStarts();renderAutoArrangeResults();updateProgressUI('autoArrange',100);
   if(cues.length)announce('subtitleStatus',`${cues.length} speech-timed subtitle cues generated. Review them before export.`);
-  const low=matchAssignments.filter(m=>m.score<=0).length;
+  const low=matchAssignments.filter(m=>m.confidence!=='high').length;
   announce('timelineSummary',`${scenePlan.length} scenes arranged in voiceover order. Total duration ${formatTime(scenePlan.reduce((a,x)=>a+x.duration,0))}. Every uploaded image is included.`);
   announce('autoArrangeStatus',`Auto Edit complete. ${scenePlan.length} images arranged across ${formatTime(decoded.duration)} of narration. ${completed} image captions created; ${failed} caption analyses failed. ${low} scene match(es) have low text confidence. Matching language: ${matchingTranscript===transcript?'original narration':'English translation'}. Review low-confidence scenes before export.`);
  }catch(err){
