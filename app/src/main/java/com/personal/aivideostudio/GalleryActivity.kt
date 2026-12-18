@@ -32,12 +32,17 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 
 class GalleryActivity : Activity() {
-    private data class MediaItem(val uri: Uri, val name: String, val isVideo: Boolean)
+    private data class MediaItem(val uri: Uri, val name: String, val isVideo: Boolean, val dateAdded: Long)
+    private val allItems = mutableListOf<MediaItem>()
     private val items = mutableListOf<MediaItem>()
     private val selected = linkedSetOf<Uri>()
     private lateinit var grid: GridView
     private lateinit var countButton: Button
     private lateinit var adapter: MediaAdapter
+    private lateinit var photosTab: Button
+    private lateinit var videosTab: Button
+    private lateinit var allTab: Button
+    private var activeFilter = FILTER_ALL
     private val permissionRequest = 5201
     private val thumbnailExecutor = Executors.newFixedThreadPool(3)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -47,18 +52,14 @@ class GalleryActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.WHITE
-        window.navigationBarColor = Color.WHITE
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.statusBarColor = Color.BLACK
+        window.navigationBarColor = Color.BLACK
+        window.decorView.systemUiVisibility = 0
         if (hasMediaPermission()) showGallery() else requestMediaPermission()
     }
 
     private fun requiredPermissions(): Array<String> = when {
-        Build.VERSION.SDK_INT >= 34 -> arrayOf(
-            Manifest.permission.READ_MEDIA_IMAGES,
-            Manifest.permission.READ_MEDIA_VIDEO,
-            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
-        )
+        Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
         Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
         else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
     }
@@ -71,38 +72,43 @@ class GalleryActivity : Activity() {
         return (images && videos) || selectedAccess
     }
 
-    private fun requestMediaPermission() {
-        requestPermissions(requiredPermissions(), permissionRequest)
-    }
+    private fun requestMediaPermission() { requestPermissions(requiredPermissions(), permissionRequest) }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == permissionRequest) {
-            if (hasMediaPermission()) showGallery() else {
-                setContentView(TextView(this).apply {
-                    text = "Allow photo and video access to choose media.\n\nClose and try again after granting permission."
-                    textSize = 18f
-                    setTextColor(Color.BLACK)
-                    setPadding(28, 48, 28, 28)
-                    contentDescription = text.toString()
-                })
-            }
+            if (hasMediaPermission()) showGallery() else setContentView(TextView(this).apply {
+                text = "Allow photo and video access to choose media.\n\nClose and try again after granting permission."
+                textSize = 18f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.BLACK)
+                setPadding(28, 48, 28, 28)
+                contentDescription = text.toString()
+            })
         }
     }
 
     private fun showGallery() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
-        }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK) }
         val heading = TextView(this).apply {
-            text = "Recent photos and videos"
-            textSize = 20f
-            setTextColor(Color.BLACK)
-            setPadding(16, 18, 16, 12)
-            contentDescription = "Recent photos and videos"
+            text = "Select photos and videos"
+            textSize = 21f
+            setTextColor(Color.WHITE)
+            setPadding(16, 16, 16, 12)
         }
         root.addView(heading, LinearLayout.LayoutParams(-1, -2))
+        val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(8, 4, 8, 8) }
+        photosTab = makeFilterButton("Photos", "Show photos only")
+        videosTab = makeFilterButton("Videos", "Show videos only")
+        allTab = makeFilterButton("All", "Show all photos and videos")
+        tabs.addView(photosTab, LinearLayout.LayoutParams(0, 52, 1f).apply { marginEnd = 5 })
+        tabs.addView(videosTab, LinearLayout.LayoutParams(0, 52, 1f).apply { marginEnd = 5 })
+        tabs.addView(allTab, LinearLayout.LayoutParams(0, 52, 1f))
+        root.addView(tabs, LinearLayout.LayoutParams(-1, -2))
+        photosTab.setOnClickListener { setFilter(FILTER_PHOTOS) }
+        videosTab.setOnClickListener { setFilter(FILTER_VIDEOS) }
+        allTab.setOnClickListener { setFilter(FILTER_ALL) }
+
         grid = GridView(this).apply {
             numColumns = 3
             horizontalSpacing = 3
@@ -110,79 +116,122 @@ class GalleryActivity : Activity() {
             stretchMode = GridView.STRETCH_COLUMN_WIDTH
             setPadding(3, 3, 3, 3)
             clipToPadding = false
+            isVerticalScrollBarEnabled = true
+            contentDescription = "Scrollable media gallery. Tap a photo or video to select or deselect it."
         }
         root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
         val bottom = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(14, 9, 14, 9)
-            setBackgroundColor(Color.WHITE)
+            setPadding(12, 8, 12, 10)
+            setBackgroundColor(Color.rgb(18, 18, 18))
         }
         countButton = Button(this).apply {
-            text = "Add 0"
+            text = "Add 0 Photos, 0 Videos"
             textSize = 16f
             isAllCaps = false
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.rgb(220, 38, 38))
-            contentDescription = "Add 0 selected photos or videos"
+            setBackgroundColor(Color.rgb(22, 163, 74))
+            contentDescription = "Add 0 selected photos and 0 selected videos"
+            minHeight = 56
             setOnClickListener { returnSelection() }
         }
-        bottom.addView(countButton, LinearLayout.LayoutParams(-2, 54))
-        val hint = TextView(this).apply {
-            text = "Tap items to select"
+        bottom.addView(countButton, LinearLayout.LayoutParams(-1, 56))
+        bottom.addView(TextView(this).apply {
+            text = "Tap a photo or video to select it. Scroll down for more."
             textSize = 13f
-            setTextColor(Color.DKGRAY)
-            setPadding(14, 0, 0, 0)
-        }
-        bottom.addView(hint, LinearLayout.LayoutParams(0, -2, 1f))
+            setTextColor(Color.LTGRAY)
+            setPadding(4, 7, 4, 0)
+        }, LinearLayout.LayoutParams(-1, -2))
         root.addView(bottom, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
+
         adapter = MediaAdapter()
         grid.adapter = adapter
+        grid.setOnItemClickListener { _, _, position, _ -> if (position in items.indices) toggleSelection(items[position]) }
         loadMedia()
-        grid.setOnItemClickListener { _, _, position, _ -> toggleSelection(items[position]) }
+        updateFilterButtons()
+        updateCount()
+    }
+
+    private fun makeFilterButton(label: String, description: String) = Button(this).apply {
+        text = label
+        contentDescription = description
+        textSize = 14f
+        isAllCaps = false
+        minHeight = 52
+        setTextColor(Color.WHITE)
+        setBackgroundColor(Color.rgb(45, 45, 45))
+    }
+
+    private fun setFilter(filter: Int) {
+        activeFilter = filter
+        items.clear()
+        items.addAll(when (filter) {
+            FILTER_PHOTOS -> allItems.filter { !it.isVideo }
+            FILTER_VIDEOS -> allItems.filter { it.isVideo }
+            else -> allItems
+        })
+        adapter.notifyDataSetChanged()
+        updateFilterButtons()
+        grid.setSelection(0)
+    }
+
+    private fun updateFilterButtons() {
+        val active = Color.rgb(22, 163, 74)
+        val inactive = Color.rgb(45, 45, 45)
+        photosTab.setBackgroundColor(if (activeFilter == FILTER_PHOTOS) active else inactive)
+        videosTab.setBackgroundColor(if (activeFilter == FILTER_VIDEOS) active else inactive)
+        allTab.setBackgroundColor(if (activeFilter == FILTER_ALL) active else inactive)
+        photosTab.isSelected = activeFilter == FILTER_PHOTOS
+        videosTab.isSelected = activeFilter == FILTER_VIDEOS
+        allTab.isSelected = activeFilter == FILTER_ALL
     }
 
     private fun loadMedia() {
         thumbnailExecutor.execute {
             val loaded = mutableListOf<MediaItem>()
-            val collection = MediaStore.Files.getContentUri("external")
-            val projection = arrayOf(
-                MediaStore.Files.FileColumns._ID,
-                MediaStore.Files.FileColumns.MIME_TYPE,
-                MediaStore.Files.FileColumns.MEDIA_TYPE,
-                MediaStore.Files.FileColumns.DISPLAY_NAME
-            )
-            val selection = "${MediaStore.Files.FileColumns.MEDIA_TYPE}=? OR ${MediaStore.Files.FileColumns.MEDIA_TYPE}=?"
-            val args = arrayOf(
-                MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(),
-                MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString()
-            )
-            try {
-                contentResolver.query(collection, projection, selection, args, "${MediaStore.Files.FileColumns.DATE_ADDED} DESC")?.use { c: Cursor ->
-                    val idCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
-                    val nameCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DISPLAY_NAME)
-                    val typeCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
-                    while (c.moveToNext()) {
-                        val id = c.getLong(idCol)
-                        val type = c.getInt(typeCol)
-                        val base = if (type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                        loaded.add(MediaItem(ContentUris.withAppendedId(base, id), c.getString(nameCol) ?: "Media", type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO))
-                    }
-                }
-            } catch (_: Exception) { }
+            queryCollection(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false, loaded)
+            queryCollection(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, loaded)
+            loaded.sortByDescending { it.dateAdded }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
-                items.clear()
-                items.addAll(loaded)
-                adapter.notifyDataSetChanged()
+                allItems.clear()
+                allItems.addAll(loaded)
+                setFilter(activeFilter)
+                if (loaded.isEmpty()) {
+                    val empty = TextView(this).apply {
+                        text = "No accessible photos or videos found. Check media permission in Android settings."
+                        setTextColor(Color.WHITE)
+                        textSize = 16f
+                        setPadding(20, 24, 20, 24)
+                    }
+                    (grid.parent as? ViewGroup)?.addView(empty)
+                }
             }
         }
     }
 
+    private fun queryCollection(collection: Uri, isVideo: Boolean, output: MutableList<MediaItem>) {
+        val projection = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_ADDED)
+        try {
+            contentResolver.query(collection, projection, null, null, "date_added DESC")?.use { c: Cursor ->
+                val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+                val nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+                val dateCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
+                while (c.moveToNext()) {
+                    val id = c.getLong(idCol)
+                    val uri = ContentUris.withAppendedId(collection, id)
+                    output.add(MediaItem(uri, c.getString(nameCol) ?: if (isVideo) "Video" else "Photo", isVideo, c.getLong(dateCol)))
+                }
+            }
+        } catch (_: SecurityException) {
+        } catch (_: Exception) { }
+    }
+
     private fun toggleSelection(item: MediaItem) {
         if (selected.contains(item.uri)) selected.remove(item.uri) else {
-            val chosen = selected.mapNotNull { uri -> items.firstOrNull { it.uri == uri } }
+            val chosen = selected.mapNotNull { uri -> allItems.firstOrNull { it.uri == uri } }
             val videoCount = chosen.count { it.isVideo }
             val photoCount = chosen.count { !it.isVideo }
             if ((item.isVideo && videoCount >= 12) || (!item.isVideo && photoCount >= 150)) {
@@ -191,16 +240,25 @@ class GalleryActivity : Activity() {
             }
             selected.add(item.uri)
         }
-        val chosen = selected.mapNotNull { uri -> items.firstOrNull { it.uri == uri } }
-        val photoCount = chosen.count { !it.isVideo }
-        val videoCount = chosen.count { it.isVideo }
-        countButton.text = "Add ${selected.size}"
-        countButton.contentDescription = "Add ${selected.size} selected items: ${photoCount} photos and ${videoCount} videos"
+        updateCount()
         adapter.notifyDataSetChanged()
     }
 
+    private fun updateCount() {
+        val chosen = selected.mapNotNull { uri -> allItems.firstOrNull { it.uri == uri } }
+        val photoCount = chosen.count { !it.isVideo }
+        val videoCount = chosen.count { it.isVideo }
+        countButton.text = "Add " + photoCount + " Photos, " + videoCount + " Videos"
+        countButton.contentDescription = "Add selected media: " + photoCount + " photos and " + videoCount + " videos"
+        countButton.isEnabled = selected.isNotEmpty()
+        countButton.alpha = if (selected.isEmpty()) 0.55f else 1f
+    }
+
     private fun returnSelection() {
-        if (selected.isEmpty()) return
+        if (selected.isEmpty()) {
+            android.widget.Toast.makeText(this, "Select at least one photo or video first.", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
         val uris = selected.toList()
         val result = Intent().apply {
             data = uris.first()
@@ -220,33 +278,24 @@ class GalleryActivity : Activity() {
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val item = items[position]
-            val frame = (convertView as? FrameLayout) ?: FrameLayout(this@GalleryActivity).apply {
-                layoutParams = AbsListViewParams()
-            }
+            val frame = (convertView as? FrameLayout) ?: FrameLayout(this@GalleryActivity).apply { layoutParams = AbsListViewParams() }
             val image = (frame.getChildAt(0) as? ImageView) ?: ImageView(this@GalleryActivity).also {
                 it.scaleType = ImageView.ScaleType.CENTER_CROP
                 it.setBackgroundColor(Color.rgb(38, 38, 38))
+                it.isClickable = false
+                it.isFocusable = false
                 frame.addView(it, FrameLayout.LayoutParams(-1, -1))
             }
             val cacheKey = item.uri.toString()
             image.tag = cacheKey
             val cached = thumbnailCache.get(cacheKey)
-            if (cached != null && !cached.isRecycled) {
-                image.setImageBitmap(cached)
-            } else {
+            if (cached != null && !cached.isRecycled) image.setImageBitmap(cached) else {
                 image.setImageDrawable(null)
                 thumbnailExecutor.execute {
                     val bitmap = try {
-                        if (Build.VERSION.SDK_INT >= 29) {
-                            contentResolver.loadThumbnail(item.uri, Size(240, 240), null)
-                        } else if (item.isVideo) {
-                            MediaStore.Video.Thumbnails.getThumbnail(
-                                contentResolver,
-                                ContentUris.parseId(item.uri),
-                                MediaStore.Video.Thumbnails.MINI_KIND,
-                                null
-                            )
-                        } else {
+                        if (Build.VERSION.SDK_INT >= 29) contentResolver.loadThumbnail(item.uri, Size(240, 240), null)
+                        else if (item.isVideo) MediaStore.Video.Thumbnails.getThumbnail(contentResolver, ContentUris.parseId(item.uri), MediaStore.Video.Thumbnails.MINI_KIND, null)
+                        else {
                             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                             contentResolver.openInputStream(item.uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
                             var sample = 1
@@ -257,9 +306,7 @@ class GalleryActivity : Activity() {
                     } catch (_: Exception) { null }
                     if (bitmap != null) {
                         thumbnailCache.put(cacheKey, bitmap)
-                        mainHandler.post {
-                            if (image.tag == cacheKey && !isFinishing) image.setImageBitmap(bitmap)
-                        }
+                        mainHandler.post { if (image.tag == cacheKey && !isFinishing) image.setImageBitmap(bitmap) }
                     }
                 }
             }
@@ -275,17 +322,28 @@ class GalleryActivity : Activity() {
             val isSelected = selected.contains(item.uri)
             badge.text = if (isSelected) "✓" else if (item.isVideo) "▶" else ""
             badge.contentDescription = if (isSelected) "Selected" else if (item.isVideo) "Video" else "Not selected"
-            frame.contentDescription = "${if (item.isVideo) "Video" else "Photo"}: ${item.name}. ${if (isSelected) "Selected" else "Not selected"}. Double tap to change selection."
+            badge.isClickable = false
+            badge.isFocusable = false
+            frame.contentDescription = (if (item.isVideo) "Video: " else "Photo: ") + item.name + ". " + (if (isSelected) "Selected." else "Not selected.") + " Double tap to change selection."
             frame.isFocusable = true
             frame.isClickable = true
+            frame.setOnClickListener { toggleSelection(item) }
+            frame.setOnLongClickListener { toggleSelection(item); true }
             return frame
         }
     }
 
     override fun onDestroy() {
         thumbnailExecutor.shutdownNow()
+        thumbnailCache.evictAll()
         super.onDestroy()
     }
 
     private fun AbsListViewParams() = AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, 132)
+
+    companion object {
+        private const val FILTER_PHOTOS = 0
+        private const val FILTER_VIDEOS = 1
+        private const val FILTER_ALL = 2
+    }
 }
