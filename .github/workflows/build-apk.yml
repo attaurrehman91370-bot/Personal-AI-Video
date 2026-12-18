@@ -50,7 +50,7 @@ jobs:
                   if attrs.get("id"):
                       self.ids.append(attrs["id"])
                   if tag == "button":
-                      self.current_button = {"label": attrs.get("aria-label", ""), "text": "", "id": attrs.get("id", "")}
+                      self.current_button = {"label": attrs.get("aria-label", ""), "text": "", "id": attrs.get("id", ""), "hidden": "hidden" in attrs}
               def handle_data(self, data):
                   if self.current_button is not None:
                       self.current_button["text"] += data
@@ -69,10 +69,9 @@ jobs:
           if unnamed:
               raise SystemExit("Buttons without accessible names: " + ", ".join(unnamed))
           required_hidden = ["stopVoiceoverRecording", "pauseKeyframes", "stopKeyframes", "stopAiRemove", "stopSpeech", "stopImageAnalysis", "stopAutoArrange", "stopAutoTranscribe", "cancelExport"]
+          by_id = {button["id"]: button for button in audit.buttons if button["id"]}
           for button_id in required_hidden:
-              import re
-              match = re.search(r'<button\\b(?=[^>]*\\bid=["\\']' + re.escape(button_id) + r'["\\'])([^>]*)>', html, re.I)
-              if not match or not re.search(r"\\bhidden\\b", match.group(1), re.I):
+              if button_id not in by_id or not by_id[button_id]["hidden"]:
                   raise SystemExit(f"Contextual control must start hidden: {button_id}")
           print(f"Editor audit passed: {len(audit.ids)} unique IDs, {len(audit.buttons)} accessible buttons, contextual stop/cancel controls hidden.")
           PY
