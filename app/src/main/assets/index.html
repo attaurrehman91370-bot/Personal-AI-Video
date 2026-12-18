@@ -1564,12 +1564,16 @@ function segmentTranscript(text){
   return text.split(/(?<=[.!?۔])\s+/).map(s=>s.trim()).filter(Boolean);
 }
 function scoreMatch(segment, file, description){
-  const seg=new Set(tokenize(segment));
-  const words=tokenize(file.name+' '+description);
-  let score=0;words.forEach(w=>{if(seg.has(w))score+=1});
+  const seg=tokenize(segment),segSet=new Set(seg);
+  const name=tokenize(file.name),visual=tokenize(description);
+  let nameHits=0,visualHits=0;
+  name.forEach(w=>{if(segSet.has(w))nameHits++});
+  visual.forEach(w=>{if(segSet.has(w))visualHits++});
+  const uniqueVisual=new Set(visual),uniqueName=new Set(name);
+  const coverage=seg.length?new Set([...name,...visual].filter(w=>segSet.has(w)).size/seg.length:0;
   const phrase=(file.name+' '+description).toLowerCase();
-  seg.forEach(w=>{if(phrase.includes(w))score+=0.5});
-  return score;
+  let phraseHits=0;seg.forEach(w=>{if(w.length>3&&phrase.includes(w))phraseHits++});
+  return nameHits*2.5+visualHits*1.5+phraseHits*.35+coverage*4+(uniqueVisual.size+uniqueName.size)*0;
 }
 function runLocalMatching(){
   if(!files.length){announce('matchingStatus','Upload images first.');return}
@@ -1744,8 +1748,11 @@ function timestampedNarrationSegments(result,transcript,count,duration){
  const out=[];
  for(let i=0;i<count;i++){
   const start=duration*i/count,end=i===count-1?duration:duration*(i+1)/count;
-  const text=cues.filter(c=>((Number(c.start)+Number(c.end))/2)>=start&&((Number(c.start)+Number(c.end))/2)<end).map(c=>c.text).join(' ').trim();
-  out.push({text:text||'',start,end,duration:end-start,wordCount:(text.match(/\\S+/g)||[]).length});
+  const midpoint=(start+end)/2;
+  const selected=cues.filter(c=>((Number(c.start)+Number(c.end))/2)>=start&&((Number(c.start)+Number(c.end))/2)<end);
+  const nearby=selected.length?selected:[cues.reduce((best,c)=>Math.abs((c.start+c.end)/2-midpoint)<Math.abs((best.start+best.end)/2-midpoint)?c:best,cues[0])];
+  const text=nearby.map(c=>c.text).join(' ').trim();
+  out.push({text,start,end,duration:end-start,wordCount:(text.match(/\S+/g)||[]).length});
  }
  return out;
 }
