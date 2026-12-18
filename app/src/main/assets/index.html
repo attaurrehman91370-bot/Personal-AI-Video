@@ -1248,6 +1248,7 @@ document.addEventListener('input',e=>{if(e.target?.matches('input,select,textare
 document.addEventListener('change',e=>{if(e.target?.matches('input,select,textarea'))scheduleAutosave()},true);
 document.addEventListener('click',e=>{if(e.target?.closest('button'))scheduleAutosave()},true);
 window.addEventListener('pagehide',()=>{if(!autosaveRestoring)writeAutosave()});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&!autosaveRestoring){clearTimeout(autosaveTimer);writeAutosave();}});
 window.addEventListener('DOMContentLoaded',checkAutosave);
 $('saveProject')?.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(projectData(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='personal-ai-video-studio-project.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);announce('appStatus','Project file prepared. Complete the Save As step and keep the original media files separately.')});
 $('loadProject')?.addEventListener('click',()=>$('projectFile').click());
@@ -1351,6 +1352,7 @@ function recalculateStarts(){
  let t=0;scenePlan.forEach(s=>{s.duration=Math.max(.1,Number(s.duration)||5);s.start=t;t+=s.duration});
  if(selectedTimelineScene>=scenePlan.length)selectedTimelineScene=Math.max(0,scenePlan.length-1);
  renderScenePlan();
+ scheduleAutosave();
  const total=scenePlan.reduce((a,s)=>a+s.duration,0);
  announce('timelineSummary',`${scenePlan.length} scenes. Timeline duration ${formatTime(total)}. Voiceover duration ${formatTime($('audioPlayer').duration)}.`);
 }
@@ -1374,7 +1376,7 @@ $('buildTimeline')?.addEventListener('click',async()=>{
  }catch(error){announce('timelineSummary','Could not create the complete timeline: '+(error.message||'video metadata error'))}
  finally{if(button)button.disabled=false}
 });
-$('resetTimeline')?.addEventListener('click',()=>{if(scenePlan.length)recordTimelineEdit();scenePlan=[];selectedTimelineScene=0;renderScenePlan();announce('timelineSummary','Timeline reset.')});
+$('resetTimeline')?.addEventListener('click',()=>{if(scenePlan.length)recordTimelineEdit();scenePlan=[];selectedTimelineScene=0;renderScenePlan();scheduleAutosave();announce('timelineSummary','Timeline reset.')});
 $('audioPlayer')?.addEventListener('loadedmetadata',()=>{if(scenePlan.length)announce('timelineSummary',`${scenePlan.length} saved scenes. Timeline duration ${formatTime(scenePlan.reduce((a,s)=>a+s.duration,0))}. Voiceover duration ${formatTime($('audioPlayer').duration)}.`)});
 
 
@@ -1662,7 +1664,7 @@ async function runAutoArrange(){
   announce('autoArrangeStatus',`Auto Edit complete. ${scenePlan.length} images arranged across ${formatTime(decoded.duration)} of narration. ${completed} image captions created; ${failed} caption analyses failed. ${low} scene match(es) have low text confidence. Check each suggested image in the results before exporting. Urdu/Arabic narration may match less accurately because image captions are generated in English.`);
  }catch(err){
   console.error(err);announce('autoArrangeStatus',`Auto Edit could not complete: ${err?.message||'Unknown error'}. Your original media is unchanged. You can retry or use manual matching.`);
- }finally{autoArrangeBusy=false;$('autoArrange').disabled=false;$('stopAutoArrange').disabled=true;}
+ }finally{autoArrangeBusy=false;$('autoArrange').disabled=false;$('stopAutoArrange').disabled=true;scheduleAutosave();}
 }
 $('autoArrange')?.addEventListener('click',runAutoArrange);
 $('stopAutoArrange')?.addEventListener('click',()=>{cancelAutoArrange=true;$('stopAutoArrange').disabled=true;announce('autoArrangeStatus','Stop requested. Current model operation will finish before stopping.');});
@@ -1720,7 +1722,7 @@ async function runAiBackgroundRemoval(all=false){
  }
  const stopped=cancelBackgroundRemoval;announce('aiBackgroundStatus',`${stopped?'AI removal stopped.':'AI background removal finished.'} ${done} image(s) processed, ${failed} failed. Transparent cutouts will be used in export. Save project structure, but note cutout pixels must be regenerated after reopening.`);
  }catch(err){announce('aiBackgroundStatus',`AI background removal failed: ${err?.message||'model or browser error'}. Check internet access, browser compatibility and available memory.`);}
- finally{backgroundRemovalBusy=false;$('aiRemoveCurrent').disabled=false;$('aiRemoveAll').disabled=false;$('stopAiRemove').disabled=true;}
+ finally{backgroundRemovalBusy=false;$('aiRemoveCurrent').disabled=false;$('aiRemoveAll').disabled=false;$('stopAiRemove').disabled=true;scheduleAutosave();}
 }
 $('aiRemoveCurrent')?.addEventListener('click',()=>runAiBackgroundRemoval(false));
 $('aiRemoveAll')?.addEventListener('click',()=>runAiBackgroundRemoval(true));
@@ -1731,7 +1733,7 @@ $('continueWithoutAudio')?.addEventListener('click',()=>{if(!files.length){annou
 $('continueWithAudio')?.addEventListener('click',()=>{$('audio')?.focus();$('audio')?.click();});
 $('backgroundRemoveInfo')?.addEventListener('click',()=>{if(!$('chromaEnabled').checked){$('chromaEnabled').checked=true;}announce('backgroundStatus','Color removal enabled. Best results require a plain green, blue or solid-color background behind the subject. This setting applies to preview and export; it is not AI person cutout.');});
 $('backgroundChangeInfo')?.addEventListener('click',()=>{$('replacementBackground')?.click();});
-$('replacementBackground')?.addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{if(replacementBackgroundUrl)URL.revokeObjectURL(replacementBackgroundUrl);replacementBackgroundUrl=u;replacementBackgroundImage=im;replacementBackgroundFileName=f.name;pendingReplacementBackgroundName=null;$('preview').style.backgroundImage=`url("${u}")`;$('preview').style.backgroundSize='cover';$('preview').style.backgroundPosition='center';announce('backgroundStatus',`Replacement background selected: ${f.name}. It will appear behind transparent pixels in exported video.`)};im.onerror=()=>{URL.revokeObjectURL(u);announce('backgroundStatus','Could not load replacement image.')};im.src=u;}catch(err){announce('backgroundStatus','Could not load replacement image.')}});
+$('replacementBackground')?.addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{if(replacementBackgroundUrl)URL.revokeObjectURL(replacementBackgroundUrl);replacementBackgroundUrl=u;replacementBackgroundImage=im;replacementBackgroundFileName=f.name;pendingReplacementBackgroundName=null;scheduleAutosave();$('preview').style.backgroundImage=`url("${u}")`;$('preview').style.backgroundSize='cover';$('preview').style.backgroundPosition='center';announce('backgroundStatus',`Replacement background selected: ${f.name}. It will appear behind transparent pixels in exported video.`)};im.onerror=()=>{URL.revokeObjectURL(u);announce('backgroundStatus','Could not load replacement image.')};im.src=u;}catch(err){announce('backgroundStatus','Could not load replacement image.')}});
 $('clearBackground')?.addEventListener('click',()=>{ $('chromaEnabled').checked=false;$('replacementBackground').value='';replacementBackgroundImage=null;replacementBackgroundFileName=null;$('preview').style.backgroundImage='';if(replacementBackgroundUrl)URL.revokeObjectURL(replacementBackgroundUrl);replacementBackgroundUrl=null;announce('backgroundStatus','Background removal and replacement settings cleared.');});
 })();
 // Build 34 startup diagnostics: report browser capabilities without blocking the editor.
