@@ -62,8 +62,18 @@ class MainActivity : ComponentActivity() {
                 chooser?.onReceiveValue(null)
                 chooser = cb
                 return try {
-                    val i = Intent(this@MainActivity, GalleryActivity::class.java)
-                    startActivityForResult(i, galleryReq)
+                    val visualMedia = p.acceptTypes?.any { it.startsWith("image/") || it.startsWith("video/") } == true
+                    if (visualMedia) {
+                        val i = Intent(this@MainActivity, GalleryActivity::class.java)
+                        startActivityForResult(i, galleryReq)
+                    } else {
+                        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = p.acceptTypes?.firstOrNull { it.isNotBlank() } ?: "*/*"
+                            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                        }
+                        startActivityForResult(i, openReq)
+                    }
                     true
                 } catch (e: Exception) {
                     chooser = null
