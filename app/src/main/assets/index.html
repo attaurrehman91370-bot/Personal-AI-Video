@@ -883,10 +883,16 @@ $('images')?.addEventListener('change',e=>{
  const previousVideos=adding?videoFiles.slice():[];
  const previousImageCount=previousImages.length;
 
- const picked=Array.from(e.target.files||[]);const pickedVideos=picked.filter(f=>f.type.startsWith('video/'));const identity=f=>`${f.name}::${f.size}::${f.lastModified}`;const legacyIdentity=f=>`${f.name}::${f.size}::`;
+ const picked=Array.from(e.target.files||[]);
+ // Android providers can return blank or generic MIME types. Fall back to extensions.
+ const imageExtensions=/\.(avif|bmp|gif|heic|heif|jpeg|jpg|png|webp|tif|tiff)$/i;
+ const videoExtensions=/\.(3gp|avi|m4v|mkv|mov|mp4|mpeg|mpg|webm|wmv)$/i;
+ const isImageFile=f=>/^image\//i.test(f.type||'')||imageExtensions.test(f.name||'');
+ const isVideoFile=f=>/^video\//i.test(f.type||'')||videoExtensions.test(f.name||'');
+ const pickedVideos=picked.filter(isVideoFile);const identity=f=>`${f.name}::${f.size}::${f.lastModified}`;const legacyIdentity=f=>`${f.name}::${f.size}::`;
  const oldDesc=new Map(files.map((f,i)=>[identity(f),imageDescriptions[i]||'']));
  if(!adding)revoke();
- const incomingImages=picked.filter(f=>f.type.startsWith('image/'));
+ const incomingImages=picked.filter(isImageFile);
  const incomingVideos=pickedVideos;
  const mergeUnique=(existing,incoming)=>{const seen=new Set(existing.map(identity));return existing.concat(incoming.filter(file=>{const key=identity(file);if(seen.has(key))return false;seen.add(key);return true}))};
  files=mergeUnique(adding?previousImages:[],incomingImages).slice(0,150);
@@ -901,7 +907,7 @@ $('images')?.addEventListener('change',e=>{
   incomingVideos.forEach(file=>{const idx=videoFiles.findIndex(f=>identity(f)===identity(file));if(idx>=0&&!scenePlan.some(sc=>sc.type==='video'&&sc.videoName===file.name&&Number(sc.videoSize||0)===Number(file.size||0)))scenePlan.push({type:'video',videoIndex:idx,videoName:file.name,videoSize:file.size,duration:each,start:0})});
   recalculateStarts();
  }
- if(files.length||videoFiles.length){if(!scenePlan.length){const each=Math.max(1,Number($('sceneSeconds')?.value)||5);scenePlan=files.map((f,i)=>({type:'image',imageIndex:i,imageName:f.name,imageKey:identity(f),imageSize:f.size,duration:each,start:0})).concat(videoFiles.map((f,i)=>({type:'video',videoIndex:i,videoName:f.name,videoSize:f.size,duration:each,start:0})));recalculateStarts();}if(typeof renderScenePlan==='function')renderScenePlan();renderPreviewTimeline();if(!files.length&&videoFiles.length&&!adding)showVideoClip(0);window.personalStudioNavigation?.activate('edit',true);$('preview-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('pageStatus',videoFiles.length?`${files.length} photo(s) and ${videoFiles.length} video(s) imported. Build the combined timeline before export.`:`${files.length} photo(s) imported. Editor is ready.`);}else if(videoFiles.length){showVideoClip(0);window.personalStudioNavigation?.activate('edit',true);$('preview-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('pageStatus',`${videoFiles.length} video(s) imported. Video playback is ready.`);}
+ if(files.length||videoFiles.length){if(!scenePlan.length){const each=Math.max(1,Number($('sceneSeconds')?.value)||5);scenePlan=files.map((f,i)=>({type:'image',imageIndex:i,imageName:f.name,imageKey:identity(f),imageSize:f.size,duration:each,start:0})).concat(videoFiles.map((f,i)=>({type:'video',videoIndex:i,videoName:f.name,videoSize:f.size,duration:each,start:0})));recalculateStarts();}if(typeof renderScenePlan==='function')renderScenePlan();renderPreviewTimeline();if(!files.length&&videoFiles.length&&!adding)showVideoClip(0);window.personalStudioNavigation?.activate('edit',true);$('preview-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('pageStatus',videoFiles.length?`${files.length} photo(s) and ${videoFiles.length} video(s) imported. Build the combined timeline before export.`:`${files.length} photo(s) imported. Editor is ready.`);}else if(picked.length){announce('mediaStatus','The selected '+picked.length+' file(s) were returned, but their formats were not recognized. Supported: JPG, PNG, WebP, HEIC, MP4, MOV, WebM and 3GP. Choose the files again.');}else{announce('mediaStatus','No media was selected. Choose at least one photo or video.');}
 });
 let voiceObjectUrl=null,voiceRecorder=null,voiceRecordingStream=null,voiceRecordingChunks=[],voiceRecordingCancelled=false;
 $('recordVoiceover')?.addEventListener('click',async()=>{
