@@ -26,3 +26,14 @@
 - Persistable media permissions, draft database/migrations and thumbnail lifecycle: Phase 3.
 - Native offline AI, speech recognition, bundled fonts and audio pipeline: Phase 4.
 - Release build and device/export validation: Phase 5.
+
+## Phase 2: Native Media3 export engine (implementation in progress)
+
+- Replaced the multi-argument JavaScript bridge with `startNativeExport(projectJson: String)`; cancellation remains available through `cancelNativeExport()`.
+- Added a versioned JSON export payload containing output dimensions, frame rate, quality preset and timeline clips.
+- Native export now parses clip URIs, image durations, video trim points and per-clip speed; output dimensions are forced to even pixel values.
+- Added a resolution/frame-rate bitrate matrix with Standard, High and Maximum quality multipliers.
+- Added a media-processing foreground service with an ongoing progress notification and wired Transformer progress, completion, failure and cancellation cleanup to it.
+- Kept the existing single-export AtomicBoolean lock, H.264/AAC output, Save As flow and TalkBack status announcements.
+- The native fast path still intentionally falls back to the existing renderer when separate audio layers, titles, subtitles, transitions or visual effects are active. Those features require their own native composition work and are not claimed as complete.
+- No APK has been built. Device compilation and export verification remain pending.
