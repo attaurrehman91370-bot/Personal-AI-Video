@@ -61,6 +61,8 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - Audio/video synchronization checks.
 
 ## Phase 6: Projects and recovery
+- [~] Automatically save project metadata to IndexedDB after editor interactions, with a visible save status.
+- [~] Offer recovery of the latest autosaved project after reopening; original media files still require relinking.
 - Auto-save project metadata and edit history.
 - IndexedDB/native storage for project assets where quota permits.
 - Recovery after app process death.
