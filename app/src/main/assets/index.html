@@ -1843,7 +1843,12 @@ async function runVideoExportInternal(){
   const hasVoice=nativeAudioTracks.some(track=>track.kind==='voice');
   const hasMusic=nativeAudioTracks.some(track=>track.kind==='music');
   const duckingRequested=!!$('duckingEnabled')?.checked&&hasVoice&&hasMusic;
-  if(!duckingRequested){
+  // Media3 currently clamps gain at 100% and does not loop a short music file.
+  // Keep those projects on the browser renderer rather than silently changing their mix.
+  const nativeAudioNeedsBrowser=Number($('videoClipVolume')?.value||0)>100||
+   nativeAudioTracks.some(track=>track.volume>100)||
+   nativeAudioTracks.some(track=>track.kind==='music'&&track.durationSeconds<=0);
+  if(!duckingRequested&&!nativeAudioNeedsBrowser){
    if(nativeClips.some(clip=>!clip.uri)||nativeAudioTracks.some(track=>!track.uri)){
     announce('exportProgress','Native export needs Android media access for every photo, video and audio track. Re-select any missing media from the Android picker.');return;
    }
