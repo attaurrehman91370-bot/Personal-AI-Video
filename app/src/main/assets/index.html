@@ -1126,7 +1126,7 @@ async function runVideoExport(){
  try{
   announce('exportProgress','Preparing combined timeline: '+scenes.filter(x=>x.type==='image').length+' photos and '+scenes.filter(x=>x.type==='video').length+' videos in timeline order.');
   stream=canvas.captureStream(fps);
-  if((videos.length||audioFile||musicFile)&&window.AudioContext){
+  if((videos.length||audioFile||musicFile||sfxTracks.length)&&window.AudioContext){
    audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')await audioCtx.resume();
    const dest=audioCtx.createMediaStreamDestination();
    for(let i=0;i<videos.length;i++){
@@ -1137,6 +1137,17 @@ async function runVideoExport(){
    }
    if(audioFile){voiceEl=new Audio(URL.createObjectURL(audioFile));voiceEl.preload='auto';const src=audioCtx.createMediaElementSource(voiceEl),gain=audioCtx.createGain();src.connect(gain);gain.connect(dest);gain.gain.value=Math.max(0,Math.min(2,Number($('voiceVolume')?.value||100)/100));mixEls.push({el:voiceEl,src,gain});}
    if(musicFile){musicEl=new Audio(URL.createObjectURL(musicFile));musicEl.preload='auto';musicEl.loop=true;const src=audioCtx.createMediaElementSource(musicEl),gain=audioCtx.createGain();src.connect(gain);gain.connect(dest);gain.gain.value=Math.max(0,Math.min(2,Number($('musicVolume')?.value||30)/100));mixEls.push({el:musicEl,src,gain});}
+   // Sound effects are decoded and scheduled against the export timeline clock.
+   for(const track of sfxTracks){
+    if(!track.file||!Number.isFinite(Number(track.start))||Number(track.volume)<=0)continue;
+    const bytes=await track.file.arrayBuffer();
+    const buffer=await audioCtx.decodeAudioData(bytes.slice(0));
+    const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();
+    source.buffer=buffer;gain.gain.value=Math.max(0,Math.min(2,Number(track.volume||100)/100));
+    source.connect(gain);gain.connect(dest);
+    const when=audioCtx.currentTime+Math.max(0,Number(track.start)||0);
+    source.start(when);sfxNodes.push({source,gain});
+   }
    dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
   }else{
    for(let i=0;i<videos.length;i++){const v=document.createElement('video');v.src=URL.createObjectURL(videos[i]);v.preload='auto';v.playsInline=true;await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('Cannot read video clip '+(i+1)));v.load()});videoEls.push(v)}
@@ -1176,7 +1187,7 @@ async function runVideoExport(){
   const ext=blob.type.includes('mp4')?'mp4':'webm',link=$('downloadVideo');link.href=exportObjectUrl;link.download='personal-ai-video-studio-full-project.'+ext;link.textContent='Download complete project ('+ext.toUpperCase()+', '+(blob.size/1048576).toFixed(1)+' MB)';link.hidden=false;$('exportBar').value=100;
   announce('exportProgress','One complete video file exported in timeline order. It includes '+scenes.filter(x=>x.type==='image').length+' photo clips and '+scenes.filter(x=>x.type==='video').length+' video clips.');
  }catch(err){if(recorder&&recorder.state!=='inactive')try{recorder.stop()}catch(e){}announce('exportProgress','Full project export failed: '+(err.message||'unknown error')+'. Try 720p Standard quality and close other apps.')}
- finally{videoEls.forEach(v=>{try{v.pause();if(v.src.startsWith('blob:'))URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load()}catch(e){}});audioNodes.forEach(n=>{if(n)try{n.src.disconnect();n.gain.disconnect()}catch(e){}});mixEls.forEach(n=>{try{n.el.pause();n.src.disconnect();n.gain.disconnect();if(n.el.src.startsWith('blob:'))URL.revokeObjectURL(n.el.src)}catch(e){}});if(stream)stream.getTracks().forEach(t=>t.stop());if(audioCtx)try{await audioCtx.close()}catch(e){}$('exportVideo').disabled=false;$('cancelExport').disabled=true}
+ finally{videoEls.forEach(v=>{try{v.pause();if(v.src.startsWith('blob:'))URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load()}catch(e){}});audioNodes.forEach(n=>{if(n)try{n.src.disconnect();n.gain.disconnect()}catch(e){}});mixEls.forEach(n=>{try{n.el.pause();n.src.disconnect();n.gain.disconnect();if(n.el.src.startsWith('blob:'))URL.revokeObjectURL(n.el.src)}catch(e){}});sfxNodes.forEach(n=>{try{n.source.stop();n.source.disconnect();n.gain.disconnect()}catch(e){}});sfxNodes=[];if(stream)stream.getTracks().forEach(t=>t.stop());if(audioCtx)try{await audioCtx.close()}catch(e){}$('exportVideo').disabled=false;$('cancelExport').disabled=true}
 }
 renderSubtitleList();
 $('exportVideo')?.addEventListener('click',runVideoExport);$('aspectRatio')?.addEventListener('change',()=>{if($('topAspectRatio'))$('topAspectRatio').value=$('aspectRatio').value;syncTopExportSettings();});
