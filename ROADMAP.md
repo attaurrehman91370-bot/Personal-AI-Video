@@ -71,7 +71,8 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - [~] Add an audio timing check that reports voiceover, music, and sound-effect positions against the video timeline.
 - [~] Voiceover waveform display, speech-to-text transcription, timestamped subtitle cues, subtitle timing/editor, SRT import/export, and burned-in subtitles are implemented in the browser editor; device validation remains pending.
 - [~] Add up to 32 additional independently managed audio lanes. Each imported lane can be classified as voiceover, music, or sound effect and has its own start, source trim-in, duration, volume, fade-in, fade-out, preview, persistence, and export scheduling. The original dedicated voiceover and music slots remain available.
-- [~] Add per-track source trim-in offsets and an accessible approximate placement overview; add generated waveform previews for each additional audio lane with screen-reader descriptions. Frame-accurate audio scrubbing and waveform-based seeking remain pending.
+- [~] Add per-track source trim-in offsets and an accessible approximate placement overview; add generated waveform previews for each additional audio lane with screen-reader descriptions.
+- [~] Add waveform-based seeking for the primary voiceover and each additional audio preview, with touch/click positioning, keyboard arrow/Home/End controls, and a numeric range slider for the primary voiceover. Actual TalkBack and Android playback validation remain pending.
 - [ ] Verify microphone recording, ducking response, overlapping effects, fades, and audio/video sync on target Android devices.
 
 ## Phase 6: Projects and recovery
