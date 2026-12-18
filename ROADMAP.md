@@ -44,7 +44,7 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - [~] Save and restore photo/video clip types and video filenames in project JSON.
 - [ ] Separate image, video, voiceover, music, and SFX tracks with numeric positioning.
 - [ ] Add native video trim-in, trim-out, speed, and video split operations.
-- [ ] Add full undo/redo history for mixed timeline edits.
+- [~] Add bounded (50-step) undo/redo history for timeline creation, reset, reorder, duplicate, delete, and photo split operations. Clip property editing and native trim history remain to be added.
 - [ ] Add timeline thumbnail/proxy generation and frame-accurate seeking.
 - [ ] No drag-only operations; keep accessible button and numeric alternatives.
 
