@@ -1123,14 +1123,14 @@ async function runVideoExport(){
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
  if(!ctx){announce('exportProgress','Could not create export canvas.');return}
  const mime=chooseRecorderMime();if(!mime){announce('exportProgress','No supported MP4 or WebM format is available.');return}
- let recorder=null,stream=null,chunks=[],videoEls=[],audioNodes=[],audioCtx=null,voiceEl=null,musicEl=null,mixEls=[],audioStartTimers=[];
+ let recorder=null,stream=null,chunks=[],videoEls=[],audioNodes=[],audioCtx=null,audioDestination=null,voiceEl=null,musicEl=null,mixEls=[],audioStartTimers=[];
  const videos=videoFiles.slice(0,12),steps=scenes.length;
  try{
   announce('exportProgress','Preparing combined timeline: '+scenes.filter(x=>x.type==='image').length+' photos and '+scenes.filter(x=>x.type==='video').length+' videos in timeline order.');
   stream=canvas.captureStream(fps);
   if((videos.length||audioFile||musicFile||sfxTracks.length)&&window.AudioContext){
    audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')await audioCtx.resume();
-   const dest=audioCtx.createMediaStreamDestination();
+   const dest=audioDestination=audioCtx.createMediaStreamDestination();
    for(let i=0;i<videos.length;i++){
     const v=document.createElement('video');v.src=URL.createObjectURL(videos[i]);v.preload='auto';v.playsInline=true;
     await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('Cannot read video clip '+(i+1)+': '+videos[i].name));v.load()});
@@ -1139,16 +1139,13 @@ async function runVideoExport(){
    }
    if(audioFile){voiceEl=new Audio(URL.createObjectURL(audioFile));voiceEl.preload='auto';const src=audioCtx.createMediaElementSource(voiceEl),gain=audioCtx.createGain();src.connect(gain);gain.connect(dest);gain.gain.value=0;mixEls.push({el:voiceEl,src,gain,start:Math.max(0,Number($('voiceStartTime')?.value)||0),volume:Math.max(0,Math.min(2,Number($('voiceVolume')?.value||100)/100))});}
    if(musicFile){musicEl=new Audio(URL.createObjectURL(musicFile));musicEl.preload='auto';musicEl.loop=true;const src=audioCtx.createMediaElementSource(musicEl),gain=audioCtx.createGain();src.connect(gain);gain.connect(dest);gain.gain.value=0;mixEls.push({el:musicEl,src,gain,start:Math.max(0,Number($('musicStartTime')?.value)||0),volume:Math.max(0,Math.min(2,Number($('musicVolume')?.value||30)/100))});}
-   // Sound effects are decoded and scheduled against the export timeline clock.
+   // Decode effects before recording, but defer their start until the recorder clock begins.
+   const preparedSfx=[];
    for(const track of sfxTracks){
     if(!track.file||!Number.isFinite(Number(track.start))||Number(track.volume)<=0)continue;
     const bytes=await track.file.arrayBuffer();
     const buffer=await audioCtx.decodeAudioData(bytes.slice(0));
-    const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();
-    source.buffer=buffer;gain.gain.value=Math.max(0,Math.min(2,Number(track.volume||100)/100));
-    source.connect(gain);gain.connect(dest);
-    const when=audioCtx.currentTime+Math.max(0,Number(track.start)||0);
-    source.start(when);sfxNodes.push({source,gain});
+    preparedSfx.push({buffer,start:Math.max(0,Number(track.start)||0),volume:Math.max(0,Math.min(2,Number(track.volume||100)/100))});
    }
    dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
   }else{
@@ -1159,7 +1156,13 @@ async function runVideoExport(){
   const stopped=new Promise((ok,no)=>{recorder.onstop=ok;recorder.onerror=e=>no(e.error||new Error('Recorder error'))});
   exportCancelled=false;$('exportVideo').disabled=true;$('cancelExport').disabled=false;$('exportBar').value=0;$('downloadVideo').hidden=true;
   if(window.AndroidSave&&window.__beginNativeStreamSave){nativeStreamSave=await window.__beginNativeStreamSave('personal-ai-video-studio-complete-project.'+(mime.includes('mp4')?'mp4':'webm'),mime);if(!nativeStreamSave)announce('exportProgress','Save As was cancelled. Export will use temporary browser storage instead.')}
-  recorder.start(1000);mixEls.forEach(track=>{const timer=setTimeout(()=>{if(exportCancelled)return;track.gain.gain.setTargetAtTime(track.volume,audioCtx.currentTime,.02);track.el.play().catch(()=>{})},Math.max(0,track.start)*1000);audioStartTimers.push(timer)});
+  recorder.start(1000);
+  mixEls.forEach(track=>{const timer=setTimeout(()=>{if(exportCancelled)return;track.gain.gain.setTargetAtTime(track.volume,audioCtx.currentTime,.02);track.el.play().catch(()=>{})},Math.max(0,track.start)*1000);audioStartTimers.push(timer)});
+  if(audioCtx&&typeof preparedSfx!=='undefined')preparedSfx.forEach(track=>{
+   const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();
+   source.buffer=track.buffer;gain.gain.value=track.volume;source.connect(gain);gain.connect(audioDestination);
+   source.start(audioCtx.currentTime+track.start);sfxNodes.push({source,gain});
+  });
   for(let i=0;i<scenes.length&&!exportCancelled;i++){
    const sc=scenes[i],kind=sc.type||'image';
    if(kind==='video'){
