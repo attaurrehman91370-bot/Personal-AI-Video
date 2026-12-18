@@ -343,7 +343,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </div>
 <div class="row"><button id="clearMedia" type="button">Clear selected media</button><button id="saveProject" class="primary" type="button">Save project file</button><button id="loadProject" type="button">Load project file</button><button id="restoreAutosave" type="button" hidden>Recover autosaved project</button><div id="autosaveStatus" class="status" role="status" aria-live="polite">Automatic recovery is ready. Project metadata only; media files must be kept separately.</div><input id="projectFile" type="file" accept=".json,application/json" hidden aria-label="Choose saved project JSON file"></div>
 <div id="mediaStatus" class="status" role="status" aria-live="polite">No media selected yet.</div>
-<div id="gallery" aria-label="Uploaded image thumbnails"></div>
+<h3 id="photoGalleryHeading">Imported Photos</h3>
+<div id="gallery" role="group" aria-labelledby="photoGalleryHeading" aria-label="Imported photo thumbnails"></div>
+<h3 id="videoGalleryHeading">Imported Videos</h3>
+<div id="videoGallery" role="group" aria-labelledby="videoGalleryHeading" aria-label="Imported video thumbnails"></div>
 </section>
 
 <section class="panel wide" aria-labelledby="preview-heading">
@@ -612,7 +615,7 @@ try{
  pages.edit.insertBefore(editToolbar,pages.edit.firstChild);
  const keyframeDock=editToolbar.querySelector('.keyframe-dock');
  const previewPanel=pages.edit.querySelector('section[aria-labelledby="preview-heading"]');
- if(previewPanel&&keyframeDock)previewPanel.after(keyframeDock);
+ // Keep the keyframe dock inside the Editing Tools section so controls stay grouped.
  let activeEditorPage='home';
  let activeEditTool='edit';
  function showEditToolPanel(tool){
@@ -704,7 +707,7 @@ try{
  showHome(false);
 })();
 }catch(error){window.__showNavigationSetupError(error&&error.message||error);}
-let files=[], urls=[], galleryUrls=[], videoFiles=[], currentVideoIndex=0, activePreviewType='image', previewVideoElement=null, videoPreviewUrl=null, nativePreviewActive=false, nativePreviewPlaying=false, audioFile=null, musicFile=null, sfxTracks=[], current=0, keyframes=[], kfIndex=-1;
+let files=[], urls=[], galleryUrls=[], videoGalleryUrls=[], videoFiles=[], currentVideoIndex=0, activePreviewType='image', previewVideoElement=null, videoPreviewUrl=null, nativePreviewActive=false, nativePreviewPlaying=false, nativeTimelineTimer=null, audioFile=null, musicFile=null, sfxTracks=[], current=0, keyframes=[], kfIndex=-1;
 let replacementBackgroundImage=null, replacementBackgroundUrl=null, replacementBackgroundFileName=null;
 const chromaPreviewCache=new Map();let chromaPreviewSignature='';
 let backgroundRemovalPipelinePromise=null, backgroundRemovalBusy=false, cancelBackgroundRemoval=false;
@@ -752,7 +755,7 @@ let pendingImageNames = [], pendingAudioName = null, pendingMusicName = null, pe
 const fields=['zoom','rotation','posX','posY','opacity','duration'];
 function announce(id,msg){$(id).textContent=msg}
 function updateProgressUI(prefix,value){const pct=Math.max(0,Math.min(100,Math.round(Number(value)||0)));const bar=$(prefix+"Bar"),seek=$(prefix==="export"?"exportSeek":"autoArrangeSeek"),label=$(prefix+"Percent");if(bar)bar.value=pct;if(seek){seek.value=String(pct);seek.setAttribute("aria-valuenow",String(pct));}if(label)label.textContent=pct+"% complete";}
-function revoke(){urls.forEach(URL.revokeObjectURL);urls=[];galleryUrls.forEach(URL.revokeObjectURL);galleryUrls=[];if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}}
+function revoke(){urls.forEach(URL.revokeObjectURL);urls=[];galleryUrls.forEach(URL.revokeObjectURL);galleryUrls=[];videoGalleryUrls.forEach(URL.revokeObjectURL);videoGalleryUrls=[];if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}}
 function renderGallery(){
  galleryUrls.forEach(u=>URL.revokeObjectURL(u));galleryUrls=[];$('gallery').innerHTML='';
  const frag=document.createDocumentFragment();
@@ -836,7 +839,27 @@ $('previewTimelineSeek')?.addEventListener('input',e=>{
   selectTimelineScene(idx,true);
  }
 });
-function renderVideoTimeline(){const p=$('videoTimelinePanel'),h=$('videoTimeline');if(!p||!h)return;h.innerHTML='';p.hidden=!videoFiles.length;videoFiles.forEach((file,i)=>{const b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+file.name;b.setAttribute('aria-label','Video '+(i+1)+(activePreviewType==='video'&&i===currentVideoIndex?' selected: ':' available: ')+file.name);b.setAttribute('aria-pressed',activePreviewType==='video'&&i===currentVideoIndex?'true':'false');b.onclick=()=>{showVideoClip(i);announce('videoTimelineStatus','Video '+(i+1)+' selected: '+file.name+'.')};h.append(b)});announce('videoTimelineStatus',videoFiles.length+' video clip(s) selected and available. '+(videoFiles.length?'Video 1: '+videoFiles[0].name+'. ':'')+'Select a clip to preview and play.');renderPreviewTimeline()}
+function renderVideoTimeline(){
+ const p=$('videoTimelinePanel'),h=$('videoTimeline'),gallery=$('videoGallery');
+ if(h)h.innerHTML='';
+ if(gallery){
+  videoGalleryUrls.forEach(URL.revokeObjectURL);videoGalleryUrls=[];
+  gallery.innerHTML='';gallery.hidden=!videoFiles.length;
+  videoFiles.forEach((file,i)=>{
+   const url=URL.createObjectURL(file);videoGalleryUrls.push(url);
+   const card=document.createElement('button');card.type='button';card.className='thumb video-thumb';
+   card.setAttribute('aria-label','Video '+(i+1)+': '+file.name+'. Activate to preview.');
+   card.setAttribute('aria-pressed',String(activePreviewType==='video'&&i===currentVideoIndex));
+   const preview=document.createElement('video');preview.src=url;preview.muted=true;preview.playsInline=true;preview.preload='metadata';preview.setAttribute('aria-hidden','true');preview.tabIndex=-1;
+   preview.addEventListener('loadedmetadata',()=>{try{preview.currentTime=Math.min(.15,Math.max(0,(preview.duration||0)/10));}catch(e){}});
+   const name=document.createElement('span');name.textContent=(i+1)+'. '+file.name;
+   card.append(preview,name);card.addEventListener('click',()=>{showVideoClip(i);announce('videoTimelineStatus','Video '+(i+1)+' selected: '+file.name+'.')});gallery.append(card);
+  });
+ }
+ if(p&&h){p.hidden=!videoFiles.length;videoFiles.forEach((file,i)=>{const b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+file.name;b.setAttribute('aria-label','Video '+(i+1)+(activePreviewType==='video'&&i===currentVideoIndex?' selected: ':' available: ')+file.name);b.setAttribute('aria-pressed',activePreviewType==='video'&&i===currentVideoIndex?'true':'false');b.onclick=()=>{showVideoClip(i);announce('videoTimelineStatus','Video '+(i+1)+' selected: '+file.name+'.')};h.append(b)});}
+ announce('videoTimelineStatus',videoFiles.length+' video clip(s) selected and available. '+(videoFiles.length?'Video 1: '+videoFiles[0].name+'. ':'')+'Select a video thumbnail or timeline item to preview and play.');
+ renderPreviewTimeline();
+}
 function nativeUriForVideo(file){const list=window.__nativeMediaSources||[];const found=list.find(x=>x&&x.name===file.name&&(!x.size||Number(x.size)===Number(file.size)))||list.find(x=>x&&x.name===file.name);return found?.uri||null}
 function positionNativePreview(){if(!nativePreviewActive||!window.AndroidMedia)return;const r=$('preview').getBoundingClientRect();window.AndroidMedia.positionPlayer(r.left,r.top,r.width,r.height)}
 function showVideoClip(i){
@@ -2057,19 +2080,47 @@ window.addEventListener('DOMContentLoaded',()=>{
  if(status)status.textContent='App 1.0.3 ready. Browser checks: '+(canFiles?'local media supported':'local media support limited')+'; '+(canExport?'canvas video recording available':'video recording may not be supported')+'; '+(canAudio?'audio mixing available':'audio mixing may not be supported')+'. AI models require first-use internet access. Start by selecting images.';
 });
 </script>
-<script>(function(){if(!window.AndroidSave)return;let streamJob=null,writeChain=Promise.resolve();const queue=[];let active=null;function next(){if(active||!queue.length)return;active=queue.shift();window.AndroidSave.saveBlobStart(active.name,active.blob.type||'application/octet-stream');}window.__beginNativeStreamSave=function(name,mime){return new Promise(resolve=>{streamJob={name,mime,ready:false,resolve};window.AndroidSave.saveBlobStart(name,mime);});};window.__writeNativeStreamChunk=function(blob){if(!streamJob||!streamJob.ready)return Promise.resolve();writeChain=writeChain.then(async()=>{const a=new Uint8Array(await blob.arrayBuffer()),z=192*1024;for(let o=0;o<a.length;o+=z){const p=a.subarray(o,Math.min(a.length,o+z));let s='';for(let i=0;i<p.length;i++)s+=String.fromCharCode(p[i]);window.AndroidSave.saveChunk(btoa(s));}});return writeChain;};window.__finishNativeStreamSave=async function(){await writeChain;window.AndroidSave.saveFinish();streamJob=null;};window.__nativeSaveReady=async function(ok){if(streamJob&&!streamJob.ready){const job=streamJob;if(!ok){streamJob=null;job.resolve(false);return;}job.ready=true;job.resolve(true);return;}if(!active)return;const item=active;if(!ok){active=null;next();return;}try{const a=new Uint8Array(await item.blob.arrayBuffer()),z=192*1024;for(let o=0;o<a.length;o+=z){const p=a.subarray(o,Math.min(a.length,o+z));let s='';for(let i=0;i<p.length;i++)s+=String.fromCharCode(p[i]);window.AndroidSave.saveChunk(btoa(s));}window.AndroidSave.saveFinish();const q=document.getElementById('appStatus');if(q)q.textContent='File saved: '+item.name;}catch(e){try{window.AndroidSave.saveFinish()}catch(_){}const q=document.getElementById('appStatus');if(q)q.textContent='Save failed: '+e.message;}active=null;next();};document.addEventListener('click',e=>{const a=e.target&&e.target.closest?e.target.closest('a[download]'):null;if(!a||!a.href.startsWith('blob:'))return;e.preventDefault();e.stopPropagation();const name=a.download||'download.bin';fetch(a.href).then(r=>r.blob()).then(blob=>{queue.push({name,blob});next();}).catch(x=>{const q=document.getElementById('appStatus');if(q)q.textContent='File preparation failed: '+x.message})},true)})();</script></body></html>
+<script>(function(){if(!window.AndroidSave)return;let streamJob=null,writeChain=Promise.resolve();const queue=[];let active=null;function next(){if(active||!queue.length)return;active=queue.shift();window.AndroidSave.saveBlobStart(active.name,active.blob.type||'application/octet-stream');}window.__beginNativeStreamSave=function(name,mime){return new Promise(resolve=>{streamJob={name,mime,ready:false,resolve};window.AndroidSave.saveBlobStart(name,mime);});};window.__writeNativeStreamChunk=function(blob){if(!streamJob||!streamJob.ready)return Promise.resolve();writeChain=writeChain.then(async()=>{const a=new Uint8Array(await blob.arrayBuffer()),z=192*1024;for(let o=0;o<a.length;o+=z){const p=a.subarray(o,Math.min(a.length,o+z));let s='';for(let i=0;i<p.length;i++)s+=String.fromCharCode(p[i]);window.AndroidSave.saveChunk(btoa(s));}});return writeChain;};window.__finishNativeStreamSave=async function(){await writeChain;window.AndroidSave.saveFinish();streamJob=null;};window.__nativeSaveReady=async function(ok){if(streamJob&&!streamJob.ready){const job=streamJob;if(!ok){streamJob=null;job.resolve(false);return;}job.ready=true;job.resolve(true);return;}if(!active)return;const item=active;if(!ok){active=null;next();return;}try{const a=new Uint8Array(await item.blob.arrayBuffer()),z=192*1024;for(let o=0;o<a.length;o+=z){const p=a.subarray(o,Math.min(a.length,o+z));let s='';for(let i=0;i<p.length;i++)s+=String.fromCharCode(p[i]);window.AndroidSave.saveChunk(btoa(s));}window.AndroidSave.saveFinish();const q=document.getElementById('appStatus');if(q)q.textContent='File saved: '+item.name;}catch(e){try{window.AndroidSave.saveFinish()}catch(_){}const q=document.getElementById('appStatus');if(q)q.textContent='Save failed: '+e.message;}active=null;next();};document.addEventListener('click',e=>{const a=e.target&&e.target.closest?e.target.closest('a[download]'):null;if(!a||!a.href.startsWith('blob:'))return;e.preventDefault();e.stopPropagation();const name=a.download||'download.bin';fetch(a.href).then(r=>r.blob()).then(blob=>{queue.push({name,blob});next();}).catch(x=>{const q=document.getElementById('appStatus');if(q)q.textContent='File preparation failed: '+x.message})},true)})();</script>
+<style>
+/* Build 66: unified black workspace, ordered tools, and mixed-media gallery. */
+:root{color-scheme:dark!important;--bg:#000!important;--panel:#090a0b!important;--panel2:#151719!important;--text:#fff!important;--muted:#c5c9ce!important;--accent:#35d07f!important;--line:#383d43!important;--good:#78e6a2!important}
+html,body,body.dashboard-stage,body.setup-stage,body.editing-stage,header,main,.tab-page{background:#000!important;color:#fff!important}
+.panel,.workflow-card,.home-hero,.kf,.keyframe-dock,#videoTimelinePanel{background:#090a0b!important;color:#fff!important;border-color:#383d43!important}
+.home-tile,.home-grid .home-tile,.editor-tools button,.bottom-nav button,#videoTimeline button,#gallery .thumb,#videoGallery .thumb{background:#151719!important;color:#fff!important;border:1px solid #454b52!important}
+.home-tile .tile-title,.home-tile .tile-desc,.home-tile .tile-icon,.editor-tools button .tool-label,.editor-tools button .tool-icon{color:#fff!important}
+button{background:#151719!important;color:#fff!important;border-color:#454b52!important}
+button.primary,.top-export,#continueToEditing,.home-hero button,#videoPlayToggle{background:#176b3b!important;color:#fff!important;border-color:#35d07f!important}
+.editor-tools button[aria-pressed=true],.bottom-nav button[aria-selected=true],#gallery .thumb[aria-pressed=true],#videoGallery .thumb[aria-pressed=true],#videoTimeline button[aria-pressed=true]{background:#12452b!important;color:#fff!important;border:2px solid #35d07f!important}
+#page-edit{display:flex!important;flex-direction:column!important;gap:8px!important}
+#page-edit>section[aria-labelledby="preview-heading"]{order:1!important}
+#page-edit>section[aria-label="Editing tool categories"]{order:2!important;display:block!important;flex:0 0 auto!important}
+#page-edit>section.panel:not([aria-labelledby="preview-heading"]):not([aria-label="Editing tool categories"]){order:3!important}
+#page-edit>section[aria-label="Editing tool categories"] .keyframe-dock{margin-top:8px!important}
+#page-edit>section[hidden],.tab-page>section[hidden]{display:none!important}
+#gallery,#videoGallery{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;margin:8px 0 12px!important}
+#gallery[hidden],#videoGallery[hidden]{display:none!important}
+#gallery .thumb,#videoGallery .thumb{min-width:0!important;width:100%!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;text-align:left!important;padding:4px!important}
+#gallery .thumb img,#videoGallery .video-thumb video{display:block!important;width:100%!important;height:86px!important;object-fit:cover!important;background:#000!important;border-radius:5px!important}
+#gallery .thumb span,#videoGallery .thumb span{display:block!important;color:#fff!important;font-size:.72rem!important;overflow-wrap:anywhere!important;white-space:normal!important}
+#photoGalleryHeading,#videoGalleryHeading{margin:12px 0 5px!important;color:#fff!important;font-size:.9rem!important}
+.preview,#preview{background:#000!important;color:#fff!important}
+input,select,textarea{background:#111315!important;color:#fff!important;border-color:#454b52!important}
+.status,#pageStatus,#sceneAnnouncement{background:#101a13!important;color:#a5f0bd!important;border-color:#315d40!important}
+@media(max-width:480px){#gallery,#videoGallery{grid-template-columns:repeat(3,minmax(0,1fr))!important}.tab-page{gap:8px!important}}
+</style>
+</body></html>
 <style>
 /* Build 60: dashboard-only light theme; editor and import stay dark. */
 html,body{height:100%;overscroll-behavior:none}
 body{overflow:hidden!important}
-body.dashboard-stage,body.dashboard-stage html{background:#fff!important;color:#171717!important}
-body.dashboard-stage header{background:#fff!important;color:#171717!important;border-color:#ddd!important}
-body.dashboard-stage main{background:#fff!important}
-body.dashboard-stage .home-screen{color:#171717!important}
-body.dashboard-stage .home-hero{background:#fff!important;border:1px solid #ddd!important}
-body.dashboard-stage .home-hero h2{color:#171717!important}
-body.dashboard-stage .home-hero p,body.dashboard-stage .home-screen>.help{color:#555!important}
-body.dashboard-stage .home-tile{background:#d92323!important;color:#fff!important;border-color:#d92323!important}
+body.dashboard-stage,body.dashboard-stage html{background:#050505!important;color:#fff!important}
+body.dashboard-stage header{background:#050505!important;color:#fff!important;border-color:#383d43!important}
+body.dashboard-stage main{background:#050505!important}
+body.dashboard-stage .home-screen{color:#fff!important}
+body.dashboard-stage .home-hero{background:#111315!important;border:1px solid #383d43!important}
+body.dashboard-stage .home-hero h2{color:#fff!important}
+body.dashboard-stage .home-hero p,body.dashboard-stage .home-screen>.help{color:#c5c9ce!important}
+body.dashboard-stage .home-tile{background:#171a1d!important;color:#fff!important;border-color:#454b52!important}
 body.dashboard-stage .home-tile .tile-title,body.dashboard-stage .home-tile .tile-desc,body.dashboard-stage .home-tile .tile-icon{color:#fff!important}
 body.setup-stage:not(.dashboard-stage){background:#08090b!important;color:#f7f7f7!important}
 body.editing-stage{height:100dvh;display:flex;flex-direction:column;overflow:hidden!important}
