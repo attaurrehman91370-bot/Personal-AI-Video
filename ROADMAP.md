@@ -62,6 +62,7 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - [~] Add a numeric duration/trim limit for each sound effect; save and restore the value, and stop playback at the selected duration (0 keeps the full file).
 - [~] Add independent numeric duration limits for voiceover and background music; save and restore both values, and stop each track at its configured duration (0 keeps voiceover full-length and music running for the full export).
 - [~] Apply configurable background-music fade-in and fade-out during export, clamp fade lengths to the available music duration, and stop the music track at its end.
+- [~] Add independent voiceover fade-in and fade-out controls; persist and restore them, load voiceover metadata before export, clamp fade lengths to the usable voiceover duration, and schedule the fades with the voiceover track.
 - Multiple audio tracks, waveform display, gain, fade in/out, and ducking.
 - Voiceover recording and audio synchronization.
 - Speech-to-text captions, subtitle timing/editor, SRT import/export, and burned-in subtitles.
