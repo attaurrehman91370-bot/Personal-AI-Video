@@ -23,6 +23,7 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.media3.common.MediaItem
 import androidx.media3.common.C
 import androidx.media3.common.audio.SpeedProvider
+import androidx.media3.common.audio.GainProcessor
 import androidx.media3.common.Player
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
@@ -327,6 +328,10 @@ class MainActivity : ComponentActivity() {
             val quality = settings.optString("quality", "high").lowercase()
             val bitrate = exportBitrate(width, height, fps, quality)
             val editedItems = ArrayList<EditedMediaItem>(clips.length())
+            val timelineDurationMs = (0 until clips.length()).sumOf { i ->
+                clips.getJSONObject(i).optLong("durationMs", 5000L).coerceAtLeast(200L)
+            }
+            val audioSequences = ArrayList<EditedMediaItemSequence>()
 
             for (index in 0 until clips.length()) {
                 val clip = clips.getJSONObject(index)
@@ -342,6 +347,7 @@ class MainActivity : ComponentActivity() {
                 val trimStartMs = clip.optLong("trimStartMs", 0L).coerceAtLeast(0L)
                 val trimEndMs = clip.optLong("trimEndMs", 0L)
                 val speed = clip.optDouble("speed", 1.0).toFloat().coerceIn(0.25f, 4.0f)
+                val sourceVolume = (clip.optDouble("audioVolume", 100.0) / 100.0).toFloat().coerceIn(0f, 1f)
                 val itemBuilder = MediaItem.Builder().setUri(uri)
 
                 if (isImage) {
@@ -362,9 +368,12 @@ class MainActivity : ComponentActivity() {
                         Presentation.LAYOUT_SCALE_TO_FIT
                     )
                 )
+                val videoAudioProcessors = if (!isImage && sourceVolume < 0.999f) {
+                    listOf(createNativeGainProcessor(sourceVolume, 0f, 0f, durationMs))
+                } else emptyList()
                 val editedBuilder = EditedMediaItem.Builder(itemBuilder.build())
                     .setFrameRate(fps)
-                    .setEffects(Effects(emptyList(), videoEffects))
+                    .setEffects(Effects(videoAudioProcessors, videoEffects))
 
                 if (!isImage && kotlin.math.abs(speed - 1f) > 0.001f) {
                     val speedProvider = object : SpeedProvider {
@@ -374,7 +383,7 @@ class MainActivity : ComponentActivity() {
                     val speedEffects = Effects.createExperimentalSpeedChangingEffect(speedProvider)
                     editedBuilder.setEffects(
                         Effects(
-                            listOf(speedEffects.first),
+                            listOf(speedEffects.first) + videoAudioProcessors,
                             listOf(speedEffects.second) + videoEffects
                         )
                     )
@@ -382,7 +391,44 @@ class MainActivity : ComponentActivity() {
                 editedItems.add(editedBuilder.build())
             }
 
-            val composition = Composition.Builder(EditedMediaItemSequence(editedItems)).build()
+            val audioTracks = project.optJSONArray("audioTracks") ?: JSONArray()
+            for (trackIndex in 0 until audioTracks.length()) {
+                val track = audioTracks.getJSONObject(trackIndex)
+                val uriText = track.optString("uri", "")
+                require(uriText.isNotBlank()) { "Audio track ${trackIndex + 1} is missing its Android media URI." }
+                val uri = Uri.parse(uriText)
+                require(uri.scheme == "content" || uri.scheme == "file" || uri.scheme == "https") {
+                    "Audio track ${trackIndex + 1} has an invalid media URI."
+                }
+                val startMs = (track.optDouble("startSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
+                val trimInMs = (track.optDouble("trimInSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
+                val requestedDurationMs = (track.optDouble("durationSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
+                val durationMs = if (requestedDurationMs > 0L) requestedDurationMs
+                    else (timelineDurationMs - startMs).coerceAtLeast(200L)
+                val volume = (track.optDouble("volume", 100.0) / 100.0).toFloat().coerceIn(0f, 1f)
+                val fadeInMs = (track.optDouble("fadeInSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
+                val fadeOutMs = (track.optDouble("fadeOutSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
+                val audioItem = MediaItem.Builder()
+                    .setUri(uri)
+                    .setClippingConfiguration(
+                        MediaItem.ClippingConfiguration.Builder()
+                            .setStartPositionMs(trimInMs)
+                            .setEndPositionMs(trimInMs + durationMs)
+                            .build()
+                    )
+                    .build()
+                val editedAudio = EditedMediaItem.Builder(audioItem)
+                    .setEffects(Effects(listOf(createNativeGainProcessor(volume, fadeInMs / 1000f, fadeOutMs / 1000f, durationMs)), emptyList()))
+                    .build()
+                val sequenceBuilder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+                if (startMs > 0L) sequenceBuilder.addGap(startMs * 1000L)
+                sequenceBuilder.addItem(editedAudio)
+                audioSequences.add(sequenceBuilder.build())
+            }
+
+            val sequences = arrayListOf(EditedMediaItemSequence(editedItems))
+            sequences.addAll(audioSequences)
+            val composition = Composition.Builder(sequences).build()
             val output = File(cacheDir, "vision-craft-native-export.mp4")
             if (output.exists()) output.delete()
             nativeExportFile = output
@@ -469,6 +515,32 @@ class MainActivity : ComponentActivity() {
                 null
             )
         }
+    }
+
+    private fun createNativeGainProcessor(
+        baseGain: Float,
+        fadeInSeconds: Float,
+        fadeOutSeconds: Float,
+        durationMs: Long
+    ): GainProcessor {
+        val safeGain = baseGain.coerceIn(0f, 1f)
+        val fadeIn = fadeInSeconds.coerceAtLeast(0f)
+        val fadeOut = fadeOutSeconds.coerceAtLeast(0f)
+        val totalDuration = durationMs.coerceAtLeast(0L) / 1000f
+        return GainProcessor(object : GainProcessor.GainProvider {
+            override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
+                if (sampleRate <= 0) return safeGain
+                val seconds = samplePosition.toFloat() / sampleRate.toFloat()
+                val inGain = if (fadeIn > 0f) (seconds / fadeIn).coerceIn(0f, 1f) else 1f
+                val remaining = totalDuration - seconds
+                val outGain = if (fadeOut > 0f) (remaining / fadeOut).coerceIn(0f, 1f) else 1f
+                return safeGain * minOf(inGain, outGain)
+            }
+
+            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long =
+                if (safeGain >= 0.999f && fadeIn <= 0f && fadeOut <= 0f) C.TIME_END_OF_SOURCE
+                else C.TIME_UNSET
+        })
     }
 
     private fun evenDimension(value: Int): Int =
