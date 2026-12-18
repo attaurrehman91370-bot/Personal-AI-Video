@@ -23,7 +23,7 @@ jobs:
           import re
           from pathlib import Path
           html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, re.IGNORECASE)
+          scripts = "".join(__import__("re").findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, __import__("re").I))
           if not scripts:
               raise SystemExit("No inline JavaScript blocks found")
           for index, script in enumerate(scripts):
