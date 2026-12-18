@@ -748,6 +748,7 @@ function updateGallerySelection(){
  items.forEach((item,i)=>{const selected=activePreviewType==='image'&&i===current;item.setAttribute('aria-pressed',String(selected));if(selected)item.setAttribute('aria-current','true');else item.removeAttribute('aria-current');item.setAttribute('aria-label',`Image ${i+1}${selected?' selected':' not selected'}: ${files[i]?.name||''}`)});
 }
 function showImage(i){
+ if(nativeTimelineTimer){clearInterval(nativeTimelineTimer);nativeTimelineTimer=null}
  nativePreviewActive=false;nativePreviewPlaying=false;window.AndroidMedia?.hidePlayer();activePreviewType='image';const pb=$('videoPlayToggle');if(pb){pb.disabled=true;pb.textContent='▶ Play';pb.setAttribute('aria-label','Video playback unavailable for photo preview')}if(previewVideoElement){try{previewVideoElement.pause();previewVideoElement.removeAttribute('src');previewVideoElement.load()}catch(e){}previewVideoElement=null}if(videoPreviewUrl){URL.revokeObjectURL(videoPreviewUrl);videoPreviewUrl=null}
  stopKeyframePreview(false);
  if(!files.length){current=0;$('preview').innerHTML='<div class="empty">No image selected.</div>';$('preview').setAttribute('aria-label','Preview area. No image selected.');announce('sceneAnnouncement','Scene 0 of 0. No image selected.');return}
@@ -794,9 +795,9 @@ function renderPreviewTimeline(){
  const seek=$('previewTimelineSeek'),label=$('previewTimelineLabel'),time=$('previewTimelineTime'),clips=$('previewTimelineClips');
  if(!seek||!label||!time||!clips)return;
  clips.innerHTML='';
- const total=scenePlan.length?scenePlan.reduce((sum,sc)=>sum+Math.max(.1,Number(sc.duration)||5),0):(activePreviewType==='video'&&previewVideoElement&&Number.isFinite(previewVideoElement.duration)?previewVideoElement.duration:0);
- const activeDuration=activePreviewType==='video'&&previewVideoElement&&Number.isFinite(previewVideoElement.duration)?previewVideoElement.duration:(scenePlan[selectedTimelineScene]?.duration||0);
- const currentTime=activePreviewType==='video'?(previewVideoElement?.currentTime||0):(scenePlan.slice(0,selectedTimelineScene).reduce((sum,sc)=>sum+Number(sc.duration||0),0));
+ const nativeDuration=nativePreviewActive&&window.AndroidMedia?Number(window.AndroidMedia.duration?.()||0)/1000:0;
+ const total=nativeDuration||(scenePlan.length?scenePlan.reduce((sum,sc)=>sum+Math.max(.1,Number(sc.duration)||5),0):(activePreviewType==='video'&&previewVideoElement&&Number.isFinite(previewVideoElement.duration)?previewVideoElement.duration:0));
+ const currentTime=activePreviewType==='video'?(nativePreviewActive&&window.AndroidMedia?Number(window.AndroidMedia.currentPosition?.()||0)/1000:(previewVideoElement?.currentTime||0)):(scenePlan.slice(0,selectedTimelineScene).reduce((sum,sc)=>sum+Number(sc.duration||0),0));
  seek.disabled=!(total>0);seek.max='1000';seek.value=String(total>0?Math.round(Math.min(1,currentTime/total)*1000):0);
  label.textContent=scenePlan.length?scenePlan.length+' timeline clip(s)':'Video playback timeline';
  time.textContent=formatPreviewClock(currentTime)+' / '+formatPreviewClock(total||activeDuration);
@@ -808,7 +809,7 @@ $('previewTimelineSeek')?.addEventListener('input',e=>{
  const seek=Number(e.target.value)/1000;
  if(activePreviewType==='video'){
   if(previewVideoElement&&Number.isFinite(previewVideoElement.duration))previewVideoElement.currentTime=previewVideoElement.duration*seek;
-  else if(nativePreviewActive&&window.AndroidMedia){const duration=Number(window.AndroidMedia.duration?.()||0);window.AndroidMedia.seekTo(Math.round(duration*seek*1000))}
+  else if(nativePreviewActive&&window.AndroidMedia){const duration=Number(window.AndroidMedia.duration?.()||0);window.AndroidMedia.seekTo(Math.round(duration*seek))}
  }else if(scenePlan.length){
   const total=scenePlan.reduce((sum,sc)=>sum+Math.max(.1,Number(sc.duration)||5),0);let target=total*seek,idx=0;
   while(idx<scenePlan.length-1&&target>Number(scenePlan[idx].duration||5)){target-=Number(scenePlan[idx].duration||5);idx++}
@@ -820,6 +821,7 @@ function nativeUriForVideo(file){const list=window.__nativeMediaSources||[];cons
 function positionNativePreview(){if(!nativePreviewActive||!window.AndroidMedia)return;const r=$('preview').getBoundingClientRect();window.AndroidMedia.positionPlayer(r.left,r.top,r.width,r.height)}
 function showVideoClip(i){
  if(!videoFiles.length)return;
+ if(nativeTimelineTimer){clearInterval(nativeTimelineTimer);nativeTimelineTimer=null}
  activePreviewType='video';currentVideoIndex=Math.max(0,Math.min(videoFiles.length-1,i));stopKeyframePreview(false);renderGallerySelectionOnly();
  if(previewVideoElement){try{previewVideoElement.pause();previewVideoElement.removeAttribute('src');previewVideoElement.load()}catch(e){}previewVideoElement=null}
  if(videoPreviewUrl){URL.revokeObjectURL(videoPreviewUrl);videoPreviewUrl=null}
@@ -829,7 +831,9 @@ function showVideoClip(i){
   nativePreviewActive=true;nativePreviewPlaying=false;
   const r=$('preview').getBoundingClientRect();window.AndroidMedia.showPlayer(uri,r.left,r.top,r.width,r.height);
   button.disabled=false;button.textContent='▶ Play';button.setAttribute('aria-label','Play video preview');
-  renderVideoTimeline();announce('sceneAnnouncement','Native video preview loading: '+file.name+'. Use Play to start playback.');return;
+  renderVideoTimeline();
+  nativeTimelineTimer=setInterval(()=>{if(!nativePreviewActive||!window.AndroidMedia)return;const duration=Number(window.AndroidMedia.duration?.()||0)/1000,position=Number(window.AndroidMedia.currentPosition?.()||0)/1000,seek=$('previewTimelineSeek');if(duration>0&&seek){seek.disabled=false;seek.value=String(Math.round(Math.min(1,position/duration)*1000));$('previewTimelineLabel').textContent='Video playback timeline';$('previewTimelineTime').textContent=formatPreviewClock(position)+' / '+formatPreviewClock(duration)}},250);
+  announce('sceneAnnouncement','Native video preview loading: '+file.name+'. Use Play to start playback.');return;
  }
  nativePreviewActive=false;window.AndroidMedia?.hidePlayer();
  videoPreviewUrl=URL.createObjectURL(file);
