@@ -104,7 +104,8 @@ jobs:
           required_kotlin = [
               "window.personalStudioHandleBack && window.personalStudioHandleBack()",
               'handled != "true"',
-              "finish()"
+              "onBackPressedDispatcher.onBackPressed()",
+              "isEnabled = false"
           ]
           for token in required_kotlin:
               if token not in kotlin:
