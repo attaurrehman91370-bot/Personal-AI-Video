@@ -232,6 +232,13 @@ class GalleryActivity : Activity() {
                     val bitmap = try {
                         if (Build.VERSION.SDK_INT >= 29) {
                             contentResolver.loadThumbnail(item.uri, Size(240, 240), null)
+                        } else if (item.isVideo) {
+                            MediaStore.Video.Thumbnails.getThumbnail(
+                                contentResolver,
+                                ContentUris.parseId(item.uri),
+                                MediaStore.Video.Thumbnails.MINI_KIND,
+                                null
+                            )
                         } else {
                             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                             contentResolver.openInputStream(item.uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
