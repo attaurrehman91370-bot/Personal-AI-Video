@@ -39,3 +39,6 @@
 - Original video audio can be muted or reduced through its per-clip gain processor. When automatic ducking is enabled for a voiceover/music combination, the app keeps the existing renderer because native ducking automation is not yet integrated.
 - The native fast path still falls back to the existing renderer when titles, subtitles, non-cut transitions or visual effects are active. Those visual features are not claimed as complete.
 - No APK has been built. Device compilation and export verification remain pending.
+
+- Native audio routing safeguard: projects with automatic voiceover ducking, audio gain above 100%, or background music set to run for the full export (duration 0, which requires looping) remain on the browser renderer. This avoids silently clipping gain or exporting a short non-looped music bed. Native Media3 audio mixing remains available when the requested mix fits its current capabilities.
+- Phase 2 verification remains source-level only. No Gradle build, device export test, or APK build has been run.
