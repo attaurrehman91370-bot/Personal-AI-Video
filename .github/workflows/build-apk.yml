@@ -25,7 +25,7 @@ jobs:
           if not scripts:
               raise SystemExit("No inline JavaScript blocks found")
           for index, script in enumerate(scripts):
-              path = Path(f"/tmp/personal-studio-script-{index}.js")
+              path = Path(f"/tmp/personal-studio-script-{index}.mjs")
               path.write_text(script, encoding="utf-8")
               print(f"Checking inline script {index + 1}/{len(scripts)}")
               import subprocess
