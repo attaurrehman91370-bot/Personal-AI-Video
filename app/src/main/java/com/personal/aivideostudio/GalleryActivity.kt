@@ -120,6 +120,16 @@ class GalleryActivity : Activity() {
             contentDescription = "Scrollable media gallery. Tap a photo or video to select or deselect it."
         }
         root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
+        val emptyView = TextView(this).apply {
+            text = "No accessible photos or videos found. Check media permission in Android settings."
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setPadding(20, 24, 20, 24)
+            contentDescription = text.toString()
+            visibility = View.GONE
+        }
+        root.addView(emptyView, LinearLayout.LayoutParams(-1, 0, 1f))
+        grid.emptyView = emptyView
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
@@ -199,15 +209,6 @@ class GalleryActivity : Activity() {
                 allItems.clear()
                 allItems.addAll(loaded)
                 setFilter(activeFilter)
-                if (loaded.isEmpty()) {
-                    val empty = TextView(this).apply {
-                        text = "No accessible photos or videos found. Check media permission in Android settings."
-                        setTextColor(Color.WHITE)
-                        textSize = 16f
-                        setPadding(20, 24, 20, 24)
-                    }
-                    (grid.parent as? ViewGroup)?.addView(empty)
-                }
             }
         }
     }
@@ -248,7 +249,7 @@ class GalleryActivity : Activity() {
         val chosen = selected.mapNotNull { uri -> allItems.firstOrNull { it.uri == uri } }
         val photoCount = chosen.count { !it.isVideo }
         val videoCount = chosen.count { it.isVideo }
-        countButton.text = "Add " + photoCount + " Photos, " + videoCount + " Videos"
+        countButton.text = "Add " + photoCount + (if (photoCount == 1) " Photo, " else " Photos, ") + videoCount + (if (videoCount == 1) " Video" else " Videos")
         countButton.contentDescription = "Add selected media: " + photoCount + " photos and " + videoCount + " videos"
         countButton.isEnabled = selected.isNotEmpty()
         countButton.alpha = if (selected.isEmpty()) 0.55f else 1f
@@ -339,7 +340,7 @@ class GalleryActivity : Activity() {
         super.onDestroy()
     }
 
-    private fun AbsListViewParams() = AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, 132)
+    private fun AbsListViewParams() = AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, (132 * resources.displayMetrics.density).toInt())
 
     companion object {
         private const val FILTER_PHOTOS = 0
