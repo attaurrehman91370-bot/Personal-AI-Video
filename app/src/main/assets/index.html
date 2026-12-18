@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#000000">
 <title>Personal AI Video Studio · 1.0.3</title>
 <style>
 :root{color-scheme:dark;--bg:#101827;--panel:#192538;--panel2:#223149;--text:#f4f7fb;--muted:#bdc9d8;--accent:#8fc7ff;--line:#3b4b62;--good:#a7e4bf}
@@ -739,10 +739,29 @@ function showImage(i){
  stopKeyframePreview(false);
  if(!files.length){current=0;$('preview').innerHTML='<div class="empty">No image selected.</div>';$('preview').setAttribute('aria-label','Preview area. No image selected.');announce('sceneAnnouncement','Scene 0 of 0. No image selected.');return}
  current=Math.max(0,Math.min(files.length-1,i));const f=files[current];if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}let url;if(aiCutoutCanvases.has(f)){url=URL.createObjectURL(aiCutoutCanvases.get(f));previewObjectUrl=url}else{url=URL.createObjectURL(f);previewObjectUrl=url}
- $('preview').innerHTML='';const im=document.createElement('img');im.src=url;im.alt=`Preview of image ${current+1}: ${f.name}${aiCutoutCanvases.has(f)?', AI background removed':''}`;im.id='previewImage';$('preview').append(im);$('preview').style.backgroundImage=replacementBackgroundUrl?`url("${replacementBackgroundUrl}")`:'';$('preview').style.backgroundSize='cover';$('preview').style.backgroundPosition='center';
- $('preview').setAttribute('aria-label',`Scene ${current+1} preview, image ${f.name}`);applyEffectsPreview();
+ $('preview').innerHTML='';const im=document.createElement('img');im.src=url;im.alt=`Preview of image ${current+1}: ${f.name}${aiCutoutCanvases.has(f)?', AI background removed':''}`;im.id='previewImage';im.onload=()=>{applyFrameValues(readControls());applyEffectsPreview()};im.onerror=()=>{announce('sceneAnnouncement','This photo could not be decoded for preview. Try another image format.');};$('preview').append(im);$('preview').style.backgroundImage=replacementBackgroundUrl?`url("${replacementBackgroundUrl}")`:'';$('preview').style.backgroundSize='cover';$('preview').style.backgroundPosition='center';
+ $('preview').setAttribute('aria-label',`Scene ${current+1} preview, image ${f.name}`);attachPreviewGestures();applyFrameValues(readControls());applyEffectsPreview();
  announce('sceneAnnouncement',`Scene ${current+1} of ${files.length}. ${f.name}.`);
  
+}
+let previewGestureState=null;
+function attachPreviewGestures(){
+ const host=$('preview');if(!host||host.dataset.gesturesAttached==='true')return;host.dataset.gesturesAttached='true';
+ host.addEventListener('touchstart',e=>{
+  if(e.touches.length!==2||!$('previewImage'))return;
+  const a=e.touches[0],b=e.touches[1],distance=Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY);
+  previewGestureState={distance:Math.max(1,distance),zoom:Number($('zoom').value)||100,posX:Number($('posX').value)||0,posY:Number($('posY').value)||0,midX:(a.clientX+b.clientX)/2,midY:(a.clientY+b.clientY)/2,width:Math.max(1,host.clientWidth),height:Math.max(1,host.clientHeight)};
+ },{passive:true});
+ host.addEventListener('touchmove',e=>{
+  if(!previewGestureState||e.touches.length!==2||!$('previewImage'))return;
+  e.preventDefault();const a=e.touches[0],b=e.touches[1],distance=Math.max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY));
+  const midX=(a.clientX+b.clientX)/2,midY=(a.clientY+b.clientY)/2,state=previewGestureState;
+  const zoom=Math.max(50,Math.min(300,Math.round(state.zoom*distance/state.distance)));
+  const posX=Math.max(-100,Math.min(100,Math.round(state.posX+(midX-state.midX)/state.width*100)));
+  const posY=Math.max(-100,Math.min(100,Math.round(state.posY+(midY-state.midY)/state.height*100)));
+  $('zoom').value=String(zoom);$('posX').value=String(posX);$('posY').value=String(posY);applyFrameValues({zoom,rotation:Number($('rotation').value)||0,posX,posY,opacity:Number($('opacity').value)||100});
+ },{passive:false});
+ const clear=()=>{previewGestureState=null};host.addEventListener('touchend',clear,{passive:true});host.addEventListener('touchcancel',clear,{passive:true});
 }
 function readControls(){return Object.fromEntries(fields.map(k=>[k,Number($(k).value)]))}
 function updateKeyframeList(){
@@ -751,7 +770,7 @@ function updateKeyframeList(){
 }
 function selectKeyframe(i){if(!keyframes.length)return;kfIndex=Math.max(0,Math.min(keyframes.length-1,i));const k=keyframes[kfIndex];if(Number.isInteger(Number(k.scene))&&Number(k.scene)!==current&&files.length)showImage(Number(k.scene));fields.forEach(f=>$(f).value=k[f]??$(f).value);$('keyframeEasing').value=k.easing||'ease';applyFrameValues(k);announce('keyframeStatus',`Keyframe ${kfIndex+1} of ${keyframes.length} selected for scene ${Number(k.scene)+1}.`);updateKeyframeList()}
 function frameValues(k){return {zoom:Number(k.zoom)||100,rotation:Number(k.rotation)||0,posX:Number(k.posX)||0,posY:Number(k.posY)||0,opacity:Number(k.opacity??100)}}
-function applyFrameValues(v){const im=$('previewImage');if(!im)return;im.style.transition='none';im.style.transform=`translate(${v.posX/3}px,${v.posY/3}px) scale(${v.zoom/100}) rotate(${v.rotation}deg)`;im.style.opacity=String(v.opacity/100)}
+function applyFrameValues(v){const im=$('previewImage');if(!im)return;im.style.transition='none';im.style.transformOrigin='center center';im.style.transform=`translate(${v.posX}%,${v.posY}%) scale(${v.zoom/100}) rotate(${v.rotation}deg)`;im.style.opacity=String(v.opacity/100)}
 function easeProgress(t,mode){t=Math.max(0,Math.min(1,t));if(mode==='linear')return t;if(mode==='ease-in')return t*t;if(mode==='ease-out')return 1-(1-t)*(1-t);return t*t*(3-2*t)}
 function interpolateFrame(a,b,t){const out={};['zoom','rotation','posX','posY','opacity'].forEach(k=>out[k]=a[k]+(b[k]-a[k])*t);return out}
 function stopKeyframePreview(announceStop=true){if(motionFrame!==null)cancelAnimationFrame(motionFrame);motionFrame=null;motionRun=null;motionPaused=false;const pause=$('pauseKeyframes');if(pause){pause.textContent='Pause preview';pause.hidden=true;}const stop=$('stopKeyframes');if(stop)stop.hidden=true;if(announceStop)announce('keyframeStatus','Keyframe preview stopped.')}
@@ -857,7 +876,7 @@ $('deleteKeyframe')?.addEventListener('click',()=>{if(kfIndex<0||!keyframes.leng
 $('playKeyframes')?.addEventListener('click',playKeyframeSequence);
 $('pauseKeyframes')?.addEventListener('click',()=>{if(!motionRun){playKeyframeSequence();return;}if(!motionPaused){motionPaused=true;motionRun.pausedAt=performance.now();if(motionFrame!==null)cancelAnimationFrame(motionFrame);motionFrame=null;$('pauseKeyframes').textContent='Resume preview';announce('keyframeStatus','Keyframe preview paused.');}else{const now=performance.now(),run=motionRun;if(run.segmentStart!==null&&run.pausedAt!==undefined)run.segmentStart+=now-run.pausedAt;motionPaused=false;delete run.pausedAt;$('pauseKeyframes').textContent='Pause preview';announce('keyframeStatus','Keyframe preview resumed.');motionFrame=requestAnimationFrame(tickKeyframePreview);}});
 $('stopKeyframes')?.addEventListener('click',()=>stopKeyframePreview(true));
-$('applyMotion')?.addEventListener('click',()=>{const im=$('previewImage');if(!im){announce('appStatus','Upload and select an image first.');return}const z=Number($('zoom').value),x=Number($('posX').value),y=Number($('posY').value),r=Number($('rotation').value),o=Number($('opacity').value)/100;im.style.transition=`transform ${Math.max(.2,Number($('duration').value))}s ease-in-out,opacity .3s`;im.style.transform=`translate(${x/3}px,${y/3}px) scale(${z/100}) rotate(${r}deg)`;im.style.opacity=o;announce('appStatus',`${$('motion').selectedOptions[0].text} preview applied to scene ${current+1}.`)});
+$('applyMotion')?.addEventListener('click',()=>{const im=$('previewImage');if(!im){announce('appStatus','Upload and select an image first.');return}const z=Number($('zoom').value),x=Number($('posX').value),y=Number($('posY').value),r=Number($('rotation').value),o=Number($('opacity').value)/100;im.style.transition=`transform ${Math.max(.2,Number($('duration').value))}s ease-in-out,opacity .3s`;im.style.transformOrigin='center center';im.style.transform=`translate(${x}%,${y}%) scale(${z/100}) rotate(${r}deg)`;im.style.opacity=o;announce('appStatus',`${$('motion').selectedOptions[0].text} preview applied to scene ${current+1}.`)});
 $('resetMotion')?.addEventListener('click',()=>{const im=$('previewImage');if(im){im.style.transform='none';im.style.opacity='1'}announce('appStatus','Preview motion reset.')});
 function projectData(){const names=files.length?files.map(f=>f.name):pendingImageNames;const manifest=files.length?files.map((f,i)=>({name:f.name,key:`${f.name}::${f.size}::${f.lastModified}`,type:f.type||'image/*',size:f.size||0,lastModified:f.lastModified||0,description:imageDescriptions[i]||''})):pendingImageNames.map((name,i)=>loadedImageManifest[i]||({name,key:'',type:'image/*',size:0,lastModified:0,description:loadedDescriptionByName[name]||''}));return {app:'Personal AI Video Studio',schemaVersion:38,build:'58',created:new Date().toISOString(),updated:new Date().toISOString(),mediaManifest:{images:manifest,audio:audioFile?{name:audioFile.name,type:audioFile.type||'audio/*',size:audioFile.size||0}:pendingAudioName?{name:pendingAudioName,type:'audio/*',size:0}:null,music:musicFile?{name:musicFile.name,type:musicFile.type||'audio/*',size:musicFile.size||0}:pendingMusicName?{name:pendingMusicName,type:'audio/*',size:0}:null,sfx:sfxTracks.length?sfxTracks.map(t=>({name:t.file.name,type:t.file.type||'audio/*',size:t.file.size||0,kind:t.kind||'effect',start:t.start,trimIn:t.trimIn||0,duration:t.duration||0,volume:t.volume,fadeIn:t.fadeIn||0,fadeOut:t.fadeOut||0})):pendingSfxNames},imageNames:names,audioName:audioFile?.name||pendingAudioName||null,currentScene:current,settings:{motion:$('motion').value,transition:$('transition').value,sceneSeconds:$('sceneSeconds').value,exportSize:$('exportSize').value,aspectRatio:$('aspectRatio')?.value||'16:9',exportFps:$('exportFps').value,voiceVolume:$('voiceVolume').value,musicVolume:$('musicVolume').value,voiceTrimIn:$('voiceTrimIn').value,musicTrimIn:$('musicTrimIn').value,voiceStartTime:$('voiceStartTime').value,musicStartTime:$('musicStartTime').value,voiceDuration:$('voiceDuration').value,voiceFadeIn:$('voiceFadeIn').value,voiceFadeOut:$('voiceFadeOut').value,musicDuration:$('musicDuration').value,videoClipVolume:$('videoClipVolume').value,duckingEnabled:$('duckingEnabled').checked,duckingAttack:$('duckingAttack').value,duckingRelease:$('duckingRelease').value,musicFadeIn:$('musicFadeIn').value,musicFadeOut:$('musicFadeOut').value,duckingAmount:$('duckingAmount').value,duckingThreshold:$('duckingThreshold').value,effectBrightness:$('effectBrightness').value,effectContrast:$('effectContrast').value,effectSaturation:$('effectSaturation').value,effectWarmth:$('effectWarmth').value,effectBlur:$('effectBlur').value,effectVignette:$('effectVignette').value,titleText:$('titleText').value,titleStart:$('titleStart').value,titleEnd:$('titleEnd').value,titleSize:$('titleSize').value,titlePosition:$('titlePosition').value,titleStyle:$('titleStyle').value,chromaEnabled:$('chromaEnabled')?.checked||false,chromaColor:$('chromaColor')?.value||'#00ff00',chromaTolerance:$('chromaTolerance')?.value||65,aiCutoutNames:[...aiCutoutCanvases.keys()].map(f=>f.name),replacementBackgroundName:replacementBackgroundFileName||null},transcript:$('transcript').value,imageDescriptions:files.length?imageDescriptions:manifest.map(x=>x.description),matchAssignments,keyframes,subtitleCues,subtitleStyle:$('subtitleStyle').value,selectedTimelineScene,videoNames:videoFiles.map(f=>f.name),scenePlan:scenePlan.map(sc=>sc.type==='video'?({...sc,videoName:sc.videoName||videoFiles[sc.videoIndex]?.name||null}):({...sc,type:'image',imageName:sc.imageName||files[sc.imageIndex]?.name||null,imageKey:sc.imageKey||`${files[sc.imageIndex]?.name||''}::${files[sc.imageIndex]?.size||0}::${files[sc.imageIndex]?.lastModified||0}`,imageSize:sc.imageSize||files[sc.imageIndex]?.size||0}))}}
 function splitCaptionText(text,maxChars=72){
@@ -1993,5 +2012,47 @@ body.setup-stage:not(.dashboard-stage) .panel{background:#15171a!important;color
  body.editing-stage .editor-tools button{flex:0 0 auto;min-width:82px}
  body.editing-stage .bottom-nav{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;white-space:nowrap;overscroll-behavior-x:contain}
  body.editing-stage .bottom-nav button{flex:0 0 auto}
+}
+/* Build 62: consistent dark editor, real horizontal swipe rails, and reliable photo framing. */
+:root{color-scheme:dark;--bg:#050505;--panel:#111315;--panel2:#202327;--text:#fff;--muted:#c5c9ce;--accent:#35d07f;--line:#383d43;--good:#78e6a2}
+html,body,body.editing-stage,body.setup-stage{background:#050505!important;color:#fff!important}
+body,main,header,.tab-page{background:#050505!important;color:#fff!important}
+.app-header{background:#050505!important;color:#fff!important;border-bottom:1px solid #34383d!important}
+.app-header h1,h1,h2,h3,label,.panel h2{color:#fff!important}
+main{max-width:100%!important;padding:8px 8px 12px!important}
+.panel,.workflow-card,.home-hero{background:#111315!important;color:#fff!important;border:1px solid #383d43!important;box-shadow:none!important}
+.help,small,.muted,header p,footer{color:#c5c9ce!important}
+input[type=text],input[type=number],input[type=file],select,textarea,.export-settings-panel select{background:#202327!important;color:#fff!important;border:1px solid #555b62!important}
+button{background:#f2f2f2!important;color:#101010!important;border:1px solid #f2f2f2!important}
+button.primary,.top-export,#continueToEditing,.home-hero button,.keyframe-dock button,#videoPlayToggle{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important}
+.preview{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:210px!important;max-height:none!important;aspect-ratio:16/9;background:#000!important;border:1px solid #4a4f55!important;overflow:hidden!important;isolation:isolate}
+#preview img{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center!important;transform-origin:center center!important;touch-action:pan-y!important;will-change:transform}
+#preview .empty{color:#d2d5d9!important}
+#preview-heading{color:#fff!important}
+#sceneAnnouncement,.status{background:#171c19!important;color:#9af0b7!important;border:1px solid #315d40!important}
+#page-edit>section[aria-label="Editing tool categories"]{order:3!important;background:transparent!important}
+#page-edit>section[aria-labelledby="preview-heading"]{order:1!important;background:#090a0c!important}
+.editor-tools,body.editing-stage .editor-tools{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:8px!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scroll-snap-type:x proximity!important;scrollbar-width:thin!important;padding:8px 2px 12px!important;margin:0!important;white-space:nowrap!important}
+.editor-tools button,body.editing-stage .editor-tools button{display:flex!important;flex:0 0 88px!important;min-width:88px!important;max-width:88px!important;height:68px!important;min-height:68px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;scroll-snap-align:start!important;background:#f1f1f1!important;color:#111!important;border:1px solid #777!important;border-radius:9px!important;padding:5px!important}
+.editor-tools button .tool-icon,.editor-tools button .tool-label{color:#111!important}
+.editor-tools button[aria-pressed=true]{background:#176b3b!important;border:2px solid #45dc83!important}
+.editor-tools button[aria-pressed=true] .tool-icon,.editor-tools button[aria-pressed=true] .tool-label{color:#fff!important}
+.keyframe-dock{background:#111315!important;border:1px solid #383d43!important;color:#fff!important}
+.keyframe-dock span{color:#d0d4d8!important}
+.bottom-nav,body.editing-stage .bottom-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1100!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scrollbar-width:thin!important;white-space:nowrap!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom))!important;background:#08090a!important;border-top:1px solid #42474d!important;box-shadow:none!important}
+.bottom-nav button,body.editing-stage .bottom-nav button{display:block!important;flex:0 0 84px!important;min-width:84px!important;max-width:84px!important;min-height:48px!important;background:#202327!important;color:#fff!important;border:1px solid #444a51!important;border-radius:8px!important;font-size:.75rem!important;white-space:nowrap!important}
+.bottom-nav button[aria-selected=true]{background:#176b3b!important;color:#fff!important;border:1px solid #45dc83!important}
+.export-settings-panel{background:#111315!important;color:#fff!important;border:1px solid #555!important}
+.export-settings-panel h2,.export-settings-panel label{color:#fff!important}
+.export-settings-panel select{background:#202327!important;color:#fff!important}
+.video-timeline-panel{background:#111315!important;color:#fff!important;border-color:#444!important}
+.video-timeline-panel h3{color:#fff!important}
+.video-timeline button{background:#202327!important;color:#fff!important;border-color:#555!important}
+#videoTimelineStatus{background:#171c19!important;color:#d5d9dd!important}
+body.editing-stage{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
+@media(max-width:699px){
+ body.editing-stage main{height:calc(100dvh - 116px - env(safe-area-inset-bottom))!important;min-height:0!important}
+ body.editing-stage .tab-page{height:100%!important;min-height:0!important}
+ body.editing-stage .tab-page>section.panel[aria-label="Editing tool categories"]{flex:0 0 auto!important;overflow:visible!important}
 }
 </style>
