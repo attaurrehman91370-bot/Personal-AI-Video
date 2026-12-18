@@ -353,7 +353,7 @@ class MainActivity : ComponentActivity() {
                     .setEffects(Effects(emptyList(), listOf(Presentation.createForWidthAndHeight(width.coerceAtLeast(2), height.coerceAtLeast(2), Presentation.LAYOUT_SCALE_TO_FIT))))
                     .build())
             }
-            val sequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)
+            val sequence = EditedMediaItemSequence(editedItems)
             val composition = Composition.Builder(sequence).build()
             val output = File(cacheDir, "vision-craft-native-export.mp4")
             if (output.exists()) output.delete()
