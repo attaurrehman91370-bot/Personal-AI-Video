@@ -154,6 +154,11 @@ class MainActivity : ComponentActivity() {
                         web.post { web.evaluateJavascript("window.__nativePlaybackEnded && window.__nativePlaybackEnded();", null) }
                     }
                 }
+
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    val message = JSONObject.quote(error.errorCodeName + ": " + (error.message ?: "Unsupported or damaged video"))
+                    web.post { web.evaluateJavascript("window.__nativePlaybackError && window.__nativePlaybackError($message);", null) }
+                }
             })
         }
     }
