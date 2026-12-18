@@ -662,7 +662,7 @@ let asrPipelinePromise = null, asrBusy = false;
 let pendingImageNames = [], pendingAudioName = null, pendingMusicName = null, pendingSfxNames = [], pendingAiCutoutNames=[], pendingReplacementBackgroundName=null, projectLoaded = false, loadedImageManifest=[];
 const fields=['zoom','rotation','posX','posY','opacity','duration'];
 function announce(id,msg){$(id).textContent=msg}
-function revoke(){urls.forEach(URL.revokeObjectURL);urls=[];if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}}
+function revoke(){urls.forEach(URL.revokeObjectURL);urls=[];galleryUrls.forEach(URL.revokeObjectURL);galleryUrls=[];if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}}
 function renderGallery(){
  galleryUrls.forEach(u=>URL.revokeObjectURL(u));galleryUrls=[];$('gallery').innerHTML='';
  const frag=document.createDocumentFragment();
