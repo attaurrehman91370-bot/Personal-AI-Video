@@ -37,27 +37,31 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 
 ## Phase 3: Real multi-track editing (first mixed-timeline slice committed; validation pending)
 - [~] Add a professional quick-edit dock below the preview with accessible Undo, Redo, Split, Duplicate, and Delete actions. Undo/Redo resolve dynamically after timeline rendering; TalkBack/device verification remains pending.
-- [ ] Replace the scene list with a true zoomable, frame-aware multi-lane timeline with clip thumbnails, audio waveforms, snapping, and numeric placement controls.
-- [ ] Add native video split and trim-in/trim-out operations with undo/redo history.
+- [ ] Replace the scene list with a true zoomable, frame-aware multi-lane timeline with clip thumbnails, audio waveforms, snapping, track headers, and numeric placement controls.
+- [~] Add midpoint splitting for video clips by creating two source-time ranges, with undo/redo and browser/native export trim offsets. Build and real-device verification pending.
+- [ ] Add frame-accurate trim-in/trim-out handles and numeric source-time controls with undo/redo history.
 - [~] One ordered timeline data model for image and video clips.
 - [~] Build the combined timeline from selected photos and videos, including video metadata durations.
 - [~] Reorder mixed photo/video clips with accessible Move Up and Move Down controls.
 - [~] Select and preview a video clip from the combined timeline.
 - [~] Export image and video clips in the exact combined timeline order.
 - [~] Save and restore photo/video clip types and video filenames in project JSON.
-- [ ] Separate image, video, voiceover, music, and SFX tracks with numeric positioning.
+- [~] Separate audio lane model supports dedicated voiceover/music plus up to 32 extra independently timed audio lanes; visual multi-lane timeline integration and native export mixing remain pending.
 - [ ] Add native video trim-in, trim-out, speed, and video split operations.
 - [~] Add bounded (50-step) undo/redo history for timeline creation, reset, reorder, duplicate, delete, and photo split operations. Clip property editing and native trim history remain to be added.
 - [ ] Add timeline thumbnail/proxy generation and frame-accurate seeking.
 - [ ] No drag-only operations; keep accessible button and numeric alternatives.
 
 ## Phase 4: Professional clip tools
-- Trim, split, crop, rotate, fit/fill, speed, mute, clip volume, fades, and transitions.
+- Trim, split, crop, rotate, fit/fill, speed, reverse, mute, clip volume, fades, and transitions.
+- Add per-track lock, hide, mute/solo, rename, color tags, and track height controls.
+- Add snapping, playhead markers, frame/timecode entry, zoom presets, and keyboard-accessible nudge controls.
 - Per-clip effects and color adjustments.
 - Keyframes for position, scale, rotation, opacity, and volume.
 - Preview quality controls and proxy/thumbnail generation for large source media.
 
 ## Phase 5: Audio and subtitles
+- Add native export mixing for voiceover, music, and SFX using Media3 Composition sequences where supported; preserve the browser renderer fallback for unsupported edits. Media3 Composition currently documents a single output audio track and does not support track crossfades, so mixdown/crossfade strategy must be validated before enabling it by default.
 - [~] Schedule imported sound effects at their configured start times during export, with per-effect volume; project JSON already stores sound-effect names, start times, and volume. This is a first audio-track slice, not yet a full multi-track timeline editor.
 - [~] Add independent numeric start positions for voiceover and background music; save and restore these settings and schedule playback at those timeline offsets during export.
 - [~] Decode sound effects before export, then schedule playback only after the recorder starts so Android's Save As delay does not shift SFX timing.
@@ -91,6 +95,8 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 
 ## Phase 7: Export pipeline
 - Native MP4/H.264 + AAC where device support allows.
+- Export profiles: social vertical 9:16, square 1:1, landscape 16:9, and custom dimensions; show estimated file size and device capability warnings.
+- Add optional HEVC only after codec capability checks; H.264 remains the compatibility default.
 - 720p default; 1080p and optional 4K only when supported.
 - 24/30/60 FPS, bitrate presets, aspect ratios, progress, cancel, and Save As.
 - Background/foreground behavior and recovery from interrupted exports.
@@ -99,11 +105,18 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 
 ## Phase 8: Accessibility and UX
 - [~] Add a compact professional quick-edit toolbar with explicit accessible labels and live status feedback.
+- Keep every clip action available through buttons and numeric fields; never require drag, pinch, or color-only cues.
+- Announce selected track/clip, source in/out, duration, playhead position, and completed edit actions without flooding TalkBack during playback.
 - Large high-contrast controls and simple editor layout.
 - TalkBack labels, roles, values, state announcements, logical focus order, and keyboard/screen-reader operation.
 - All timeline operations available without gestures.
 - Preserve current verified button announcement and activation behavior.
 - Reduced-motion support and responsive layouts.
+
+## Research-derived professional editor requirements
+- Reference workflows reviewed: KineMaster and LumaFusion multi-layer editing, keyframes, color grading, audio mixing, speed control, markers, and export presets.
+- Architecture reference: AndroidX Media3 Composition supports sequential visual clips, picture-in-picture sequences, and background audio sequences. Its documented limitations include no sequence crossfades and a single output video/audio track; plan a controlled mixdown rather than assuming unlimited native audio stems.
+- Accessibility reference: Android Developers recommends meaningful control labels, accessibility events for changed custom controls, and useful contextual information for TalkBack. Keep a parallel non-gesture workflow for blind users.
 
 ## Validation notation
 - `[~]` Code is committed but has not yet passed the consolidated Android build and real-device test.
