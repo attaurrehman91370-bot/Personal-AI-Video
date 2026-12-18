@@ -378,10 +378,22 @@ class MainActivity : ComponentActivity() {
         super.onSaveInstanceState(out)
     }
 
+    private var backDispatchPending = false
+
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-        // The editor has no in-app Dashboard destination. Android Back exits the editor/app.
-        finish()
+        if (backDispatchPending) return
+        if (!::web.isInitialized || isFinishing || isDestroyed) {
+            finish()
+            return
+        }
+        backDispatchPending = true
+        web.evaluateJavascript(
+            "(function(){try{return !!(window.personalStudioHandleBack && window.personalStudioHandleBack())}catch(e){return false}})()"
+        ) { handled ->
+            backDispatchPending = false
+            if (!isFinishing && !isDestroyed && handled != "true") finish()
+        }
     }
 
     override fun onDestroy() {
