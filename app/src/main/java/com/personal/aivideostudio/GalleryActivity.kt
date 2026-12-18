@@ -137,40 +137,47 @@ class GalleryActivity : Activity() {
         bottom.addView(hint, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(bottom, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
-        loadMedia()
         adapter = MediaAdapter()
         grid.adapter = adapter
+        loadMedia()
         grid.setOnItemClickListener { _, _, position, _ -> toggleSelection(items[position]) }
     }
 
     private fun loadMedia() {
-        items.clear()
-        val collection = MediaStore.Files.getContentUri("external")
-        val projection = arrayOf(
-            MediaStore.Files.FileColumns._ID,
-            MediaStore.Files.FileColumns.MIME_TYPE,
-            MediaStore.Files.FileColumns.MEDIA_TYPE,
-            MediaStore.Files.FileColumns.DISPLAY_NAME
-        )
-        val selection = "${MediaStore.Files.FileColumns.MEDIA_TYPE}=? OR ${MediaStore.Files.FileColumns.MEDIA_TYPE}=?"
-        val args = arrayOf(
-            MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(),
-            MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString()
-        )
-        try {
-            contentResolver.query(collection, projection, selection, args, "${MediaStore.Files.FileColumns.DATE_ADDED} DESC")?.use { c: Cursor ->
-                val idCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
-                val mimeCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MIME_TYPE)
-                val nameCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DISPLAY_NAME)
-                val typeCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
-                while (c.moveToNext()) {
-                    val id = c.getLong(idCol)
-                    val type = c.getInt(typeCol)
-                    val base = if (type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                    items.add(MediaItem(ContentUris.withAppendedId(base, id), c.getString(nameCol) ?: "Media", type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO))
+        thumbnailExecutor.execute {
+            val loaded = mutableListOf<MediaItem>()
+            val collection = MediaStore.Files.getContentUri("external")
+            val projection = arrayOf(
+                MediaStore.Files.FileColumns._ID,
+                MediaStore.Files.FileColumns.MIME_TYPE,
+                MediaStore.Files.FileColumns.MEDIA_TYPE,
+                MediaStore.Files.FileColumns.DISPLAY_NAME
+            )
+            val selection = "${MediaStore.Files.FileColumns.MEDIA_TYPE}=? OR ${MediaStore.Files.FileColumns.MEDIA_TYPE}=?"
+            val args = arrayOf(
+                MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(),
+                MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString()
+            )
+            try {
+                contentResolver.query(collection, projection, selection, args, "${MediaStore.Files.FileColumns.DATE_ADDED} DESC")?.use { c: Cursor ->
+                    val idCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
+                    val nameCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DISPLAY_NAME)
+                    val typeCol = c.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
+                    while (c.moveToNext()) {
+                        val id = c.getLong(idCol)
+                        val type = c.getInt(typeCol)
+                        val base = if (type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                        loaded.add(MediaItem(ContentUris.withAppendedId(base, id), c.getString(nameCol) ?: "Media", type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO))
+                    }
                 }
+            } catch (_: Exception) { }
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                items.clear()
+                items.addAll(loaded)
+                adapter.notifyDataSetChanged()
             }
-        } catch (_: Exception) { }
+        }
     }
 
     private fun toggleSelection(item: MediaItem) {
