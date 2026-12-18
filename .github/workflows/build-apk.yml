@@ -92,6 +92,10 @@ jobs:
               "activeEditorPage==='edit'&&activeEditTool!=='edit'",
               "['audio','timeline','export','subtitles','ai','more'].includes(activeEditorPage)",
               "Returned to the main Edit workspace. Your project is still open.",
+              "voiceRecorder.state==='recording'",
+              "speechStop&&!speechStop.hidden",
+              "backgroundRemovalBusy&&aiStop",
+              "exportStop&&!exportStop.hidden",
               "return false;"
           ]
           for token in required_html:
