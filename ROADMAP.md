@@ -12,36 +12,36 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - Existing tools include photo motion/keyframes, titles, effects, chroma key, audio, subtitles, project JSON, and AI-assisted tools.
 - Important limitation: the current browser recorder is not a full native non-linear editing engine. Codec support, long exports, and playback smoothness vary by Android device/WebView.
 
-## Phase 1: Stability and performance (implementation started)
-- [x] Reduce WebView gallery rendering work with lazy image decoding and isolated off-screen tiles.
-- [x] Release thumbnail object URLs deterministically.
-- [x] Bound decoded image dimensions during export and release decoded image memory after each scene.
-- [x] Use a low-latency canvas context where supported.
-- [x] Move Android gallery scanning and thumbnail decoding off the UI thread; use a bounded bitmap cache.
-- [x] Keep the WebView renderer at foreground priority and explicitly enable hardware acceleration.
-- [x] Add automated JavaScript syntax validation to CI (pending first CI execution).
+## Phase 1: Stability and performance (code changes committed; validation pending)
+- [~] Reduce WebView gallery rendering work with lazy image decoding and isolated off-screen tiles.
+- [~] Release thumbnail object URLs deterministically.
+- [~] Bound decoded image dimensions during export and release decoded image memory after each scene.
+- [~] Use a low-latency canvas context where supported.
+- [~] Move Android gallery scanning and thumbnail decoding off the UI thread; use a bounded bitmap cache.
+- [~] Keep the WebView renderer at foreground priority and explicitly enable hardware acceleration.
+- [~] Add automated JavaScript syntax validation to CI (pending first CI execution).
 - [ ] Test cancellation, native Save As, large images, and audio cleanup on a real device.
 
-## Phase 2: Native media foundation (implementation started)
-- [x] Add AndroidX Media3 ExoPlayer and PlayerView dependencies for native video playback.
-- [x] Add a native PlayerView surface above the WebView preview, positioned to the HTML preview bounds.
-- [x] Pass selected content URIs and display names from Android's document/gallery picker to the editor.
-- [x] Use Media3 native playback for selected video previews when a matching content URI exists; retain the HTML video fallback.
-- [x] Keep play/pause/replay controls in the accessible WebView UI and announce playback completion.
-- [x] Pause native playback when the app moves to the background and release the player on destruction.
-- [x] Add Media3 Transformer and Effect dependencies as the next native export foundation.
+## Phase 2: Native media foundation (code changes committed; validation pending)
+- [~] Add AndroidX Media3 ExoPlayer and PlayerView dependencies for native video playback.
+- [~] Add a native PlayerView surface above the WebView preview, positioned to the HTML preview bounds.
+- [~] Pass selected content URIs and display names from Android's document/gallery picker to the editor.
+- [~] Use Media3 native playback for selected video previews when a matching content URI exists; retain the HTML video fallback.
+- [~] Keep play/pause/replay controls in the accessible WebView UI and announce playback completion.
+- [~] Pause native playback when the app moves to the background and release the player on destruction.
+- [~] Add Media3 Transformer and Effect dependencies as the next native export foundation.
 - [ ] Implement native Transformer export with progress, cancellation, and destination handling.
 - [ ] Build a persistent media catalog with persistable content URI permissions and project relinking.
 - [ ] Verify codec and device compatibility before switching the default export path.
 - [ ] Compile and test on a real Android device before marking native playback complete.
 
-## Phase 3: Real multi-track editing (first mixed-timeline slice implemented)
-- [x] One ordered timeline data model for image and video clips.
-- [x] Build the combined timeline from selected photos and videos, including video metadata durations.
-- [x] Reorder mixed photo/video clips with accessible Move Up and Move Down controls.
-- [x] Select and preview a video clip from the combined timeline.
-- [x] Export image and video clips in the exact combined timeline order.
-- [x] Save and restore photo/video clip types and video filenames in project JSON.
+## Phase 3: Real multi-track editing (first mixed-timeline slice committed; validation pending)
+- [~] One ordered timeline data model for image and video clips.
+- [~] Build the combined timeline from selected photos and videos, including video metadata durations.
+- [~] Reorder mixed photo/video clips with accessible Move Up and Move Down controls.
+- [~] Select and preview a video clip from the combined timeline.
+- [~] Export image and video clips in the exact combined timeline order.
+- [~] Save and restore photo/video clip types and video filenames in project JSON.
 - [ ] Separate image, video, voiceover, music, and SFX tracks with numeric positioning.
 - [ ] Add native video trim-in, trim-out, speed, and video split operations.
 - [ ] Add full undo/redo history for mixed timeline edits.
@@ -81,6 +81,10 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - All timeline operations available without gestures.
 - Preserve current verified button announcement and activation behavior.
 - Reduced-motion support and responsive layouts.
+
+## Validation notation
+- `[~]` Code is committed but has not yet passed the consolidated Android build and real-device test.
+- `[x]` Feature has passed the required build and device validation.
 
 ## Phase 9: Quality gates and delivery
 - Automated HTML/JavaScript syntax checks and Android debug build.
