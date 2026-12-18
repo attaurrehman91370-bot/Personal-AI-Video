@@ -1,0 +1,88 @@
+# Personal AI Video Studio: Engineering Roadmap
+
+## Product target
+A private, accessible Android editor with a CapCut-inspired workflow. Priorities are responsive playback, predictable editing, reliable long exports, and complete TalkBack operation. APK size is not a constraint; paid APIs and subscriptions are not required.
+
+## Current baseline
+- Android shell: Kotlin Activity + Android WebView.
+- Editor UI and most editing logic: HTML/CSS/JavaScript.
+- Preview: HTML image/video elements.
+- Export: canvas captureStream + MediaRecorder, with an Android Save As streaming bridge.
+- Media intake: custom Android gallery, currently capped at 150 photos and 12 videos.
+- Existing tools include photo motion/keyframes, titles, effects, chroma key, audio, subtitles, project JSON, and AI-assisted tools.
+- Important limitation: the current browser recorder is not a full native non-linear editing engine. Codec support, long exports, and playback smoothness vary by Android device/WebView.
+
+## Phase 1: Stability and performance (in progress)
+- Reduce gallery rendering work with lazy image decoding and isolated off-screen tiles.
+- Release thumbnail object URLs deterministically.
+- Bound decoded image dimensions during export and release decoded image memory after each scene.
+- Use low-latency canvas context where supported.
+- Add automated JavaScript syntax validation to CI.
+- Test cancellation, native Save As, large images, and audio cleanup.
+
+## Phase 2: Native media foundation
+- Add AndroidX Media3 ExoPlayer for hardware-accelerated preview and audio/video playback.
+- Add Media3 Transformer for native export and supported video effects.
+- Add a native media catalog that retains content URIs and persistable read permissions instead of relying only on temporary WebView File objects.
+- Add a bridge with explicit lifecycle, progress, cancellation, and error reporting.
+- Keep the existing WebView editor as the accessible UI until the native pipeline is stable.
+- Verify codec and device compatibility before switching the default export path.
+
+## Phase 3: Real multi-track editing
+- One ordered timeline for image and video clips.
+- Separate video, image, voiceover, music, and SFX tracks.
+- Numeric clip position, duration, trim-in, trim-out, and track selection.
+- Reorder, split, duplicate, delete, replace, and undo/redo.
+- Mixed image/video playback and export in timeline order.
+- No drag-only operations; provide accessible button and numeric alternatives.
+
+## Phase 4: Professional clip tools
+- Trim, split, crop, rotate, fit/fill, speed, mute, clip volume, fades, and transitions.
+- Per-clip effects and color adjustments.
+- Keyframes for position, scale, rotation, opacity, and volume.
+- Preview quality controls and proxy/thumbnail generation for large source media.
+
+## Phase 5: Audio and subtitles
+- Multiple audio tracks, waveform display, gain, fade in/out, and ducking.
+- Voiceover recording and audio synchronization.
+- Speech-to-text captions, subtitle timing/editor, SRT import/export, and burned-in subtitles.
+- Audio/video synchronization checks.
+
+## Phase 6: Projects and recovery
+- Auto-save project metadata and edit history.
+- IndexedDB/native storage for project assets where quota permits.
+- Recovery after app process death.
+- Portable project package and media relinking.
+- Clear storage/quota warnings and safe cleanup.
+
+## Phase 7: Export pipeline
+- Native MP4/H.264 + AAC where device support allows.
+- 720p default; 1080p and optional 4K only when supported.
+- 24/30/60 FPS, bitrate presets, aspect ratios, progress, cancel, and Save As.
+- Background/foreground behavior and recovery from interrupted exports.
+- Memory-bounded processing for 150 photos and 12 videos, including 15–20 minute projects.
+- Validate output duration, track order, audio, frame rate, and playable file integrity.
+
+## Phase 8: Accessibility and UX
+- Large high-contrast controls and simple editor layout.
+- TalkBack labels, roles, values, state announcements, logical focus order, and keyboard/screen-reader operation.
+- All timeline operations available without gestures.
+- Preserve current verified button announcement and activation behavior.
+- Reduced-motion support and responsive layouts.
+
+## Phase 9: Quality gates and delivery
+- Automated HTML/JavaScript syntax checks and Android debug build.
+- Unit/instrumentation tests for timeline math, project serialization, and native bridge.
+- Real-device tests for TalkBack, gallery selection, codecs, playback, audio, export, app backgrounding, and low-memory behavior.
+- Build one consolidated APK after the planned batch, then fix issues reported from installation and device testing.
+
+## Acceptance criteria
+1. Mixed image/video clips export in the exact timeline order.
+2. Every imported video clip is included unless the user removes it.
+3. A 15–20 minute project can be exported on the target phone without app crash or truncated output.
+4. Playback and scrubbing remain responsive on representative media.
+5. All editing actions are operable with TalkBack and without drag gestures.
+6. Exported video opens and plays, with correct duration, audio, aspect ratio, and resolution.
+
+## Engineering rule
+Do not label a feature complete until it is implemented, built, and tested. A successful CI APK build proves compilation only; it does not prove device playback or long-export reliability.
