@@ -23,7 +23,7 @@ jobs:
           import re
           from pathlib import Path
           html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
-          scripts = "".join(__import__("re").findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, __import__("re").I))
+          script_text = "".join(scripts)
           if not scripts:
               raise SystemExit("No inline JavaScript blocks found")
           for index, script in enumerate(scripts):
@@ -69,7 +69,7 @@ jobs:
           if unnamed:
               raise SystemExit("Buttons without accessible names: " + ", ".join(unnamed))
           scripts = "\\n".join(__import__("re").findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>", html, __import__("re").I))
-          unreferenced = [b["id"] for b in audit.buttons if b["id"] and b["id"] not in scripts]
+          unreferenced = [b["id"] for b in audit.buttons if b["id"] and b["id"] not in script_text]
           if unreferenced:
               raise SystemExit("Button IDs not referenced by editor logic: " + ", ".join(unreferenced))
           required_hidden = ["stopVoiceoverRecording", "pauseKeyframes", "stopKeyframes", "stopAiRemove", "stopSpeech", "stopImageAnalysis", "stopAutoArrange", "stopAutoTranscribe", "cancelExport"]
