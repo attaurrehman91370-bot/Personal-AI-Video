@@ -113,6 +113,7 @@ jobs:
           print("Back navigation audit passed: nested editor tools return to Edit; app exits only when Back is unhandled at the editor root.")
           PY
       - name: Check whether stable signing is configured
+        if: github.event_name == 'workflow_dispatch'
         id: signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -127,6 +128,7 @@ jobs:
             echo "Stable signing secrets are not configured. Building a temporary debug APK for testing."
           fi
       - name: Prepare stable signing key
+        if: github.event_name == 'workflow_dispatch' && steps.signing.outputs.stable == 'true'
         if: steps.signing.outputs.stable == 'true'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -134,7 +136,7 @@ jobs:
           mkdir -p app/signing
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/signing/release.jks
       - name: Build signed release APK
-        if: steps.signing.outputs.stable == 'true'
+        if: github.event_name == 'workflow_dispatch' && steps.signing.outputs.stable == 'true'
         env:
           ANDROID_KEYSTORE_PATH: signing/release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -142,9 +144,10 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon --refresh-dependencies assembleRelease
       - name: Build temporary debug APK
-        if: steps.signing.outputs.stable != 'true'
+        if: github.event_name == 'workflow_dispatch' && steps.signing.outputs.stable != 'true'
         run: gradle --no-daemon --refresh-dependencies assembleDebug
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: Vision-Craft-Studio-APK
           path: |
