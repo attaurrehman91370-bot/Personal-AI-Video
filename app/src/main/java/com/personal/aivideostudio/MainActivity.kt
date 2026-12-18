@@ -345,7 +345,7 @@ class MainActivity : ComponentActivity() {
     override fun onBackPressed() {
         if (!::web.isInitialized) { super.onBackPressed(); return }
         web.evaluateJavascript("(document.body.classList.contains('dashboard-stage') ? 'home' : 'inside')") { result ->
-            if (result == "\"home\"") super.onBackPressed()
+            if (result == "\"home\"") finish()
             else web.evaluateJavascript("window.personalStudioNavigation && window.personalStudioNavigation.showHome(true)", null)
         }
     }
