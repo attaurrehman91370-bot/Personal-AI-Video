@@ -871,7 +871,7 @@ function renderVideoTimeline(){
  announce('videoTimelineStatus',videoFiles.length+' video clip(s) selected and available. '+(videoFiles.length?'Video 1: '+videoFiles[0].name+'. ':'')+'Select a video thumbnail or timeline item to preview and play.');
  renderPreviewTimeline();
 }
-function nativeUriForVideo(file){const list=window.__nativeMediaSources||[];const found=list.find(x=>x&&x.name===file.name&&(!x.size||Number(x.size)===Number(file.size)))||list.find(x=>x&&x.name===file.name);return found?.uri||null}
+function nativeUriForMedia(file){const list=window.__nativeMediaSources||[];const found=list.find(x=>x&&x.name===file.name&&(!x.size||Number(x.size)===Number(file.size)))||list.find(x=>x&&x.name===file.name);return found?.uri||null}\nfunction nativeUriForVideo(file){return nativeUriForMedia(file)}
 function positionNativePreview(){if(!nativePreviewActive||!window.AndroidMedia)return;const r=$('preview').getBoundingClientRect();window.AndroidMedia.positionPlayer(r.left,r.top,r.width,r.height)}
 function showVideoClip(i){
  if(!videoFiles.length)return;
@@ -914,6 +914,10 @@ let isExporting=false;
 async function runVideoExport(){if(isExporting){announce('exportProgress','An export is already running. Please wait.');return;}isExporting=true;try{return await runVideoExportInternal()}finally{isExporting=false;const b=$('exportVideo');if(b)b.disabled=false;const c=$('cancelExport');if(c){c.disabled=true;c.hidden=true;}}
 }
 
+window.__nativeExportProgress=function(percent,message){updateProgressUI('export',percent);announce('exportProgress',message+' '+percent+'%');};
+window.__nativeExportFinished=function(ok,message){window.__nativeExportActive=false;$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;if(!ok){announce('exportProgress','Native export failed: '+message);return}updateProgressUI('export',100);announce('exportProgress',message);};
+window.__nativeExportSaved=function(ok){$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress',ok?'Native MP4 saved successfully.':'Save was cancelled or failed. The exported file remains in temporary storage until the app closes.');};
+window.__nativeExportSaveFailed=function(){$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress','Export finished, but Android could not open the Save dialog.');};
 let appendMediaMode=false;
 $('images')?.addEventListener('change',e=>{
  const adding=appendMediaMode;appendMediaMode=false;
@@ -1378,7 +1382,7 @@ function drawTitleOverlay(ctx,elapsed,width,height){const text=$('titleText').va
 
 async function runVideoExportInternal(){
  if(!files.length&&!videoFiles.length){announce('exportProgress','Import photos or videos before exporting.');return}
- if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){announce('exportProgress','This WebView does not support video recording.');return}
+ if(!(window.AndroidMedia&&window.AndroidMedia.startNativeExport)&&(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)){announce('exportProgress','Video export is not supported on this device.');return}
  syncTopExportSettings?.();
  if(videoFiles.length&&!scenePlan.length){announce('exportProgress','Create the combined timeline first so photos and videos can be exported in the chosen order.');return}
  const scenes=scenePlan.length?scenePlan.map(x=>({...x,type:x.type||'image',duration:Math.max(.2,Number(x.duration)||5)})):files.map((f,i)=>({type:'image',imageIndex:i,duration:Math.max(1,Number($('sceneSeconds')?.value)||6)}));
@@ -1388,6 +1392,16 @@ async function runVideoExportInternal(){
  const ratios={'16:9':[16,9],'9:16':[9,16],'1:1':[1,1],'4:5':[4,5],'4:3':[4,3],'3:4':[3,4],'3:2':[3,2],'2:3':[2,3],'21:9':[21,9]},pair=ratios[ratio]||[16,9],long=Math.max(baseW,baseH);
  let width,height;if(pair[0]>=pair[1]){width=long;height=Math.round(long*pair[1]/pair[0])}else{height=long;width=Math.round(long*pair[0]/pair[1])}width=Math.max(2,Math.floor(width/2)*2);height=Math.max(2,Math.floor(height/2)*2);
  const fps=Number($('exportFps')?.value)||30,quality=$('exportQuality')?.value||'high',pixelRate=width*height*fps,baseBitrate=width>=1920?15000000:width>=1280?9000000:5000000,bitrate=Math.round(Math.min(18000000,Math.max(3000000,baseBitrate*(fps/30)*(quality==='standard'?.8:quality==='maximum'?1.2:1))));
+ // Native Media3 path handles photo/video timelines when no separately imported audio layers are present.
+ if(window.AndroidMedia&&window.AndroidMedia.startNativeExport&&!audioFile&&!musicFile&&!sfxTracks.length){
+  const nativeClips=scenes.map(scene=>{const file=scene.type==='video'?videoFiles[resolveTimelineVideoIndex(scene)]:files[scene.imageIndex];const uri=file?nativeUriForMedia(file):null;return {type:scene.type==='video'?'video':'image',uri,durationMs:Math.max(200,Math.round(Number(scene.duration)||5)*1000),trimStartMs:Math.max(0,Math.round(Number(scene.trimStart)||0)),trimEndMs:scene.type==='video'?Math.max(200,Math.round(Number(scene.duration)||5)*1000):0}});
+  if(nativeClips.some(clip=>!clip.uri)){announce('exportProgress','Native export needs Android media access. Re-select the missing photo or video from the Android gallery.');return}
+  exportCancelled=false;window.__nativeExportActive=true;$('exportVideo').disabled=true;$('cancelExport').disabled=false;$('cancelExport').hidden=false;$('downloadVideo').hidden=true;updateProgressUI('export',0);
+  const started=window.AndroidMedia.startNativeExport(JSON.stringify({clips:nativeClips}),width,height,fps,bitrate);
+  if(!started){window.__nativeExportActive=false;$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress','A native export is already running.');}
+  else announce('exportProgress','Native Android export started. Original video audio is preserved. Separate voiceover, music and sound effects require the next audio-mixing stage.');
+  return;
+ }
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
  if(!ctx){announce('exportProgress','Could not create export canvas.');return}
  const mime=chooseRecorderMime();if(!mime){announce('exportProgress','No supported MP4 or WebM format is available.');return}
@@ -1487,7 +1501,7 @@ async function runVideoExportInternal(){
 }
 renderSubtitleList();
 $('exportVideo')?.addEventListener('click',runVideoExport);$('aspectRatio')?.addEventListener('change',()=>{if($('topAspectRatio'))$('topAspectRatio').value=$('aspectRatio').value;syncTopExportSettings();});
-$('cancelExport')?.addEventListener('click',()=>{exportCancelled=true;announce('exportProgress','Cancelling export. Please wait.');});
+$('cancelExport')?.addEventListener('click',()=>{exportCancelled=true;if(window.__nativeExportActive&&window.AndroidMedia?.cancelNativeExport){window.AndroidMedia.cancelNativeExport();announce('exportProgress','Cancelling native export. Please wait.');return}announce('exportProgress','Cancelling export. Please wait.');});
 
 
 let autosaveTimer=null,autosaveDbPromise=null,autosaveRestoring=false;
