@@ -625,7 +625,7 @@ try{
   if(tool==='audio'){activate('audio',true);const h=document.getElementById('audio-page-heading');h?.scrollIntoView({behavior:'smooth',block:'start'});announce('editorToolStatus','Audio Studio opened. Select voiceover, background music or sound effects here.');return}
   if(tool==='timeline'){activate('timeline',true);document.getElementById('timeline-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('editorToolStatus','Timeline tools opened.');return}
   if(tool==='format'){activate('export',true);document.getElementById('exportSize')?.focus();document.getElementById('exportSize')?.scrollIntoView({behavior:'smooth',block:'center'});announce('editorToolStatus','Format controls opened in Export.');return}
-  if(tool==='background'){const info=document.getElementById('backgroundInfo');info?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('chromaEnabled')?.focus({preventScroll:true});announce('editorToolStatus','Background removal and replacement controls opened. Chroma key works best on a solid-color background.');return}
+  if(tool==='background'){showEditToolPanel('background');const info=document.getElementById('backgroundInfo');info?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('chromaEnabled')?.focus({preventScroll:true});announce('editorToolStatus','Background removal and replacement controls opened. Chroma key works best on a solid-color background.');return}
   showEditToolPanel(tool);
   const target=document.getElementById(toolTargets[tool]);if(tool==='text'&&target)target.focus({preventScroll:true});
  }));
@@ -655,17 +655,17 @@ try{
   <p class="help">The editing tools will appear after you select your media and continue.</p>
  `;
  main.insertBefore(home,main.firstChild);
- const nav=document.createElement('nav');nav.className='bottom-nav';nav.setAttribute('aria-label','Editing tools navigation');nav.setAttribute('role','tablist');nav.setAttribute('aria-orientation','horizontal');
+ const nav=document.createElement('nav');nav.className='bottom-nav';nav.setAttribute('aria-label','Editing tools navigation');nav.setAttribute('role','navigation');
  const buttons=[];
- const homeButton=document.createElement('button');homeButton.type='button';homeButton.id='tab-home';homeButton.className='home-nav';homeButton.setAttribute('role','tab');homeButton.setAttribute('aria-controls','homeScreen');homeButton.setAttribute('aria-selected','true');homeButton.tabIndex=0;homeButton.textContent='Dashboard';homeButton.addEventListener('click',()=>showHome(true));homeButton.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const step=e.key==='ArrowRight'?1:-1;const next=(buttons.indexOf(homeButton)+step+buttons.length)%buttons.length;buttons[next].focus();if(next===0)showHome(false);else activate(editorGroups[next-1].id,false);}});nav.appendChild(homeButton);buttons.push(homeButton);
+ const homeButton=document.createElement('button');homeButton.type='button';homeButton.id='tab-home';homeButton.className='home-nav';homeButton.setAttribute('aria-controls','homeScreen');homeButton.setAttribute('aria-current','page');homeButton.tabIndex=0;homeButton.textContent='Dashboard';homeButton.addEventListener('click',()=>showHome(true));homeButton.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const step=e.key==='ArrowRight'?1:-1;const next=(buttons.indexOf(homeButton)+step+buttons.length)%buttons.length;buttons[next].focus();if(next===0)showHome(false);else activate(editorGroups[next-1].id,false);}});nav.appendChild(homeButton);buttons.push(homeButton);
  const editorGroups=sectionGroups.filter(g=>g.id!=='media');
- editorGroups.forEach((g)=>{const b=document.createElement('button');b.type='button';b.id='tab-'+g.id;b.setAttribute('role','tab');b.setAttribute('aria-controls','page-'+g.id);b.setAttribute('aria-selected','false');b.tabIndex=-1;b.textContent=g.label;b.addEventListener('click',()=>activate(g.id,true));b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const step=e.key==='ArrowRight'?1:-1;const next=(buttons.indexOf(b)+step+buttons.length)%buttons.length;buttons[next].focus();if(next===0)showHome(false);else activate(editorGroups[next-1].id,false)}});nav.appendChild(b);buttons.push(b)});
+ editorGroups.forEach((g)=>{const b=document.createElement('button');b.type='button';b.id='tab-'+g.id;b.setAttribute('aria-controls','page-'+g.id);b.tabIndex=0;b.textContent=g.label;b.addEventListener('click',()=>activate(g.id,true));b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const step=e.key==='ArrowRight'?1:-1;const next=(buttons.indexOf(b)+step+buttons.length)%buttons.length;buttons[next].focus();if(next===0)showHome(false);else activate(editorGroups[next-1].id,false)}});nav.appendChild(b);buttons.push(b)});
  const hint=document.createElement('p');hint.className='nav-hint';hint.textContent='Editing tools. Swipe horizontally to browse.';
  document.body.appendChild(hint);document.body.appendChild(nav);
  const status=document.createElement('p');status.id='pageStatus';status.className='status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent='Dashboard. Start a new project.';main.insertBefore(status,home.nextSibling);
  const topExport=document.getElementById('topExportButton');
  function setStage(stage){const editing=stage==='editing',dashboard=stage==='dashboard';nav.hidden=!editing;hint.hidden=!editing;const actions=document.getElementById('editorTopActions');if(actions)actions.hidden=!editing;if(topExport)topExport.hidden=!editing;document.body.classList.toggle('editing-stage',editing);document.body.classList.toggle('setup-stage',!editing);document.body.classList.toggle('dashboard-stage',dashboard);}
- function selectNav(id){buttons.forEach((b,i)=>{const selected=(i===0?id==='home':b.id==='tab-'+id);b.setAttribute('aria-selected',selected?'true':'false');b.tabIndex=selected?0:-1})}
+ function selectNav(id){buttons.forEach((b,i)=>{const selected=(i===0?id==='home':b.id==='tab-'+id);if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');b.tabIndex=0})}
  function activate(id,shouldAnnounce){home.hidden=true;sectionGroups.forEach(g=>{pages[g.id].hidden=g.id!==id});selectNav(id);setStage(id==='media'?'import':'editing');if(shouldAnnounce)status.textContent=sectionGroups.find(g=>g.id===id).label+' tools opened.';}
  function showHome(shouldAnnounce){sectionGroups.forEach(g=>{pages[g.id].hidden=true});home.hidden=false;selectNav('home');setStage('dashboard');if(shouldAnnounce)status.textContent='Dashboard. New Project available.';}
  
@@ -2013,6 +2013,14 @@ body.setup-stage:not(.dashboard-stage) .panel{background:#15171a!important;color
  body.editing-stage .bottom-nav{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;white-space:nowrap;overscroll-behavior-x:contain}
  body.editing-stage .bottom-nav button{flex:0 0 auto}
 }
+/* Build 63: TalkBack-friendly navigation and visible keyboard/screen-reader focus. */
+:focus{outline:3px solid #45dc83!important;outline-offset:3px!important}
+button:focus, a:focus, input:focus, select:focus, textarea:focus{scroll-margin:90px!important}
+button,[role="button"],input,select,textarea{touch-action:manipulation}
+.bottom-nav button{flex:0 0 84px!important}
+.bottom-nav button[aria-current="page"]{background:#176b3b!important;color:#fff!important;border:2px solid #45dc83!important}
+.editor-tools button:focus-visible,.bottom-nav button:focus-visible{outline:3px solid #45dc83!important;outline-offset:3px!important}
+.editor-tools,.bottom-nav{-webkit-overflow-scrolling:touch}
 /* Build 62: consistent dark editor, real horizontal swipe rails, and reliable photo framing. */
 :root{color-scheme:dark;--bg:#050505;--panel:#111315;--panel2:#202327;--text:#fff;--muted:#c5c9ce;--accent:#35d07f;--line:#383d43;--good:#78e6a2}
 html,body,body.editing-stage,body.setup-stage{background:#050505!important;color:#fff!important}
