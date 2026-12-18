@@ -33,6 +33,49 @@ jobs:
               import subprocess
               subprocess.run(["node", "--check", str(path)], check=True)
           PY
+      - name: Validate editor controls and accessibility basics
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+                  self.buttons = []
+                  self.current_button = None
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if attrs.get("id"):
+                      self.ids.append(attrs["id"])
+                  if tag == "button":
+                      self.current_button = {"label": attrs.get("aria-label", ""), "text": "", "id": attrs.get("id", "")}
+              def handle_data(self, data):
+                  if self.current_button is not None:
+                      self.current_button["text"] += data
+              def handle_endtag(self, tag):
+                  if tag == "button" and self.current_button is not None:
+                      self.buttons.append(self.current_button)
+                      self.current_button = None
+
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          audit = Audit()
+          audit.feed(html)
+          duplicates = sorted({item for item in audit.ids if audit.ids.count(item) > 1})
+          if duplicates:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
+          unnamed = [b["id"] or "(no id)" for b in audit.buttons if not (b["label"].strip() or b["text"].strip())]
+          if unnamed:
+              raise SystemExit("Buttons without accessible names: " + ", ".join(unnamed))
+          required_hidden = ["stopVoiceoverRecording", "pauseKeyframes", "stopKeyframes", "stopAiRemove", "stopSpeech", "stopImageAnalysis", "stopAutoArrange", "stopAutoTranscribe", "cancelExport"]
+          for button_id in required_hidden:
+              import re
+              match = re.search(r'<button\\b(?=[^>]*\\bid=["\\']' + re.escape(button_id) + r'["\\'])([^>]*)>', html, re.I)
+              if not match or not re.search(r"\\bhidden\\b", match.group(1), re.I):
+                  raise SystemExit(f"Contextual control must start hidden: {button_id}")
+          print(f"Editor audit passed: {len(audit.ids)} unique IDs, {len(audit.buttons)} accessible buttons, contextual stop/cancel controls hidden.")
+          PY
       - name: Check whether stable signing is configured
         id: signing
         env:
