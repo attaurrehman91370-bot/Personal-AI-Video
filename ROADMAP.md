@@ -30,7 +30,7 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - [~] Keep play/pause/replay controls in the accessible WebView UI and announce playback completion.
 - [~] Pause native playback when the app moves to the background and release the player on destruction.
 - [~] Add Media3 Transformer and Effect dependencies as the next native export foundation.
-- [ ] Implement native Transformer export with progress, cancellation, and destination handling.
+- [~] Implement native Transformer export with progress, cancellation, and destination handling (release build passes; real-device codec/export validation remains pending).
 - [ ] Build a persistent media catalog with persistable content URI permissions and project relinking.
 - [ ] Verify codec and device compatibility before switching the default export path.
 - [ ] Compile and test on a real Android device before marking native playback complete.
