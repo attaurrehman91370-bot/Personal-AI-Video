@@ -6,19 +6,33 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.graphics.Color
+import android.provider.OpenableColumns
 import android.os.Bundle
 import android.os.Build
 import android.util.Base64
 import android.view.View
+import android.view.Gravity
+import android.widget.FrameLayout
 import android.webkit.*
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import androidx.media3.ui.AspectRatioFrameLayout
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.OutputStream
 
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
+    private lateinit var root: FrameLayout
+    private lateinit var nativePlayerView: PlayerView
+    private var nativePlayer: ExoPlayer? = null
+    private var nativePreviewUri: String? = null
     private var chooser: ValueCallback<Array<Uri>>? = null
     private var stream: OutputStream? = null
     private var pendingWebPermission: PermissionRequest? = null
@@ -29,6 +43,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        root = FrameLayout(this)
         web = WebView(this)
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -51,6 +66,7 @@ class MainActivity : ComponentActivity() {
                 loader.shouldInterceptRequest(r.url)
         }
         web.addJavascriptInterface(SaveBridge(), "AndroidSave")
+        web.addJavascriptInterface(NativeMediaBridge(), "AndroidMedia")
         web.webChromeClient = object : WebChromeClient() {
             override fun onJsConfirm(view: WebView, url: String, message: String, result: JsResult): Boolean {
                 AlertDialog.Builder(this@MainActivity)
@@ -108,9 +124,110 @@ class MainActivity : ComponentActivity() {
                 if (pendingWebPermission == request) pendingWebPermission = null
             }
         }
-        setContentView(web)
+        root.addView(web, FrameLayout.LayoutParams(-1, -1))
+        nativePlayerView = PlayerView(this).apply {
+            useController = false
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            setShutterBackgroundColor(Color.BLACK)
+            visibility = View.GONE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            isFocusable = false
+        }
+        root.addView(nativePlayerView, FrameLayout.LayoutParams(0, 0))
+        setContentView(root)
         if (savedInstanceState == null) web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
         else web.restoreState(savedInstanceState)
+    }
+
+    private fun dp(value: Double): Int = (value * resources.displayMetrics.density).toInt().coerceAtLeast(0)
+
+    private fun ensureNativePlayer(): ExoPlayer {
+        val existing = nativePlayer
+        if (existing != null) return existing
+        return ExoPlayer.Builder(this).build().also {
+            nativePlayer = it
+            nativePlayerView.player = it
+        }
+    }
+
+    private fun showNativePreview(uriText: String, x: Double, y: Double, width: Double, height: Double) {
+        if (!uriText.startsWith("content://") || width <= 0 || height <= 0) return
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            val player = ensureNativePlayer()
+            if (nativePreviewUri != uriText) {
+                nativePreviewUri = uriText
+                player.setMediaItem(MediaItem.fromUri(Uri.parse(uriText)))
+                player.prepare()
+            }
+            val params = FrameLayout.LayoutParams(dp(width), dp(height)).apply {
+                leftMargin = dp(x)
+                topMargin = dp(y)
+                gravity = Gravity.TOP or Gravity.START
+            }
+            nativePlayerView.layoutParams = params
+            nativePlayerView.visibility = View.VISIBLE
+            nativePlayerView.bringToFront()
+        }
+    }
+
+    private fun hideNativePreview() {
+        runOnUiThread {
+            nativePlayer?.pause()
+            nativePlayerView.visibility = View.GONE
+        }
+    }
+
+    inner class NativeMediaBridge {
+        @JavascriptInterface
+        fun showPlayer(uri: String, x: Double, y: Double, width: Double, height: Double) {
+            showNativePreview(uri, x, y, width, height)
+        }
+
+        @JavascriptInterface
+        fun positionPlayer(x: Double, y: Double, width: Double, height: Double) {
+            runOnUiThread {
+                if (nativePlayerView.visibility != View.VISIBLE || width <= 0 || height <= 0) return@runOnUiThread
+                nativePlayerView.layoutParams = FrameLayout.LayoutParams(dp(width), dp(height)).apply {
+                    leftMargin = dp(x)
+                    topMargin = dp(y)
+                    gravity = Gravity.TOP or Gravity.START
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun hidePlayer() = hideNativePreview()
+
+        @JavascriptInterface
+        fun play() { runOnUiThread { nativePlayer?.play() } }
+
+        @JavascriptInterface
+        fun pause() { runOnUiThread { nativePlayer?.pause() } }
+
+        @JavascriptInterface
+        fun seekTo(positionMs: Long) { runOnUiThread { nativePlayer?.seekTo(positionMs.coerceAtLeast(0)) } }
+    }
+
+    private fun registerNativeMedia(uris: Array<Uri>?) {
+        if (uris == null || uris.isEmpty()) return
+        val entries = JSONArray()
+        uris.forEach { uri ->
+            var name = uri.lastPathSegment ?: "Media"
+            try {
+                contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (index >= 0) name = cursor.getString(index) ?: name
+                    }
+                }
+            } catch (_: Exception) { }
+            entries.put(JSONObject().put("name", name).put("uri", uri.toString()))
+        }
+        val payload = entries.toString()
+        web.post {
+            web.evaluateJavascript("window.__nativeMediaSources = $payload; window.__onNativeMediaSourcesChanged && window.__onNativeMediaSourcesChanged();", null)
+        }
     }
 
     inner class SaveBridge {
@@ -168,6 +285,7 @@ class MainActivity : ComponentActivity() {
             } else null
             chooser?.onReceiveValue(arr)
             chooser = null
+            registerNativeMedia(arr)
         } else if (req == saveReq) {
             if (res == Activity.RESULT_OK && data?.data != null) {
                 try {
@@ -209,6 +327,9 @@ class MainActivity : ComponentActivity() {
         pendingWebPermission?.deny()
         pendingWebPermission = null
         synchronized(this) { try { stream?.close() } catch (_: Exception) {}; stream = null }
+        nativePlayerView.player = null
+        nativePlayer?.release()
+        nativePlayer = null
         web.destroy()
         super.onDestroy()
     }
