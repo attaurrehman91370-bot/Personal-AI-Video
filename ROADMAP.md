@@ -55,6 +55,7 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - Preview quality controls and proxy/thumbnail generation for large source media.
 
 ## Phase 5: Audio and subtitles
+- [~] Schedule imported sound effects at their configured start times during export, with per-effect volume; project JSON already stores sound-effect names, start times, and volume. This is a first audio-track slice, not yet a full multi-track timeline editor.
 - Multiple audio tracks, waveform display, gain, fade in/out, and ducking.
 - Voiceover recording and audio synchronization.
 - Speech-to-text captions, subtitle timing/editor, SRT import/export, and burned-in subtitles.
