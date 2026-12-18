@@ -272,6 +272,7 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
                 nativeProgressTask = null
+                stopNativeExportService()
                 nativeTransformer?.cancel()
             }
         }
@@ -468,6 +469,7 @@ class MainActivity : ComponentActivity() {
                         nativeProgressTask = null
                         nativeTransformer = null
                         nativeExportBusy.set(false)
+                        stopNativeExportService()
                         val message = JSONObject.quote(
                             exportException.message ?: "Native export failed."
                         )
