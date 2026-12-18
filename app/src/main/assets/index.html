@@ -513,6 +513,30 @@ p.help,.muted,.tile-desc,.tool-label{color:var(--text-muted)}
 @media(max-width:390px){.home-screen{gap:17px}.home-hero{padding:18px}.home-hero h3{font-size:1.35rem}.home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-tool{min-height:70px;flex-direction:row;align-items:center}}
 
 </style>
+
+<style id="media-import-design">
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.media-import-ui{display:grid;gap:14px;padding:14px 0 18px;color:var(--text-primary)}
+.import-topbar{display:flex;align-items:center;gap:12px}
+.import-topbar>div{flex:1;min-width:0}.import-topbar h2{font-size:19px;margin:0}.import-topbar p{font-size:12px;color:var(--text-muted);margin:3px 0 0}
+.import-topbar button{min-width:44px;min-height:44px;border:1px solid var(--stroke);border-radius:12px;background:var(--surface-1);color:var(--text-primary);font-size:18px}
+.import-topbar .import-add{padding:0 14px;background:var(--brand);border-color:var(--brand);font-size:14px;font-weight:700}
+.import-album-row{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text-muted);font-size:13px}
+.import-album-row select{min-height:44px;min-width:150px;padding:0 12px;border:1px solid var(--stroke);border-radius:10px;background:var(--surface-1);color:var(--text-primary)}
+.import-filter{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;background:var(--surface-1);border:1px solid var(--stroke);border-radius:12px}
+.import-filter button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--text-muted);font-weight:600}
+.import-filter button[aria-pressed="true"]{background:var(--surface-2);color:var(--text-primary);outline:1px solid var(--brand)}
+.import-selection-summary{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--text-muted)}
+#page-media #gallery,#page-media #videoGallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#page-media #gallery>* ,#page-media #videoGallery>*{min-width:0}
+#page-media #gallery img,#page-media #videoGallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px}
+#page-media [aria-labelledby="photoGalleryHeading"],#page-media [aria-labelledby="videoGalleryHeading"]{margin-top:12px}
+#page-media #mediaStatus{font-size:12px;color:var(--text-muted)}
+#page-media #continueToEditing{position:sticky;bottom:8px;z-index:4;width:100%;min-height:48px;background:var(--brand);border-radius:13px}
+#page-media #image-help{display:none}
+@media(min-width:700px){#page-media #gallery,#page-media #videoGallery{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}}
+</style>
+
 </head>
 <body>
 <header class="app-header"><div class="brand-title"><h1>Vision Craft Studio</h1><p>Private mobile editing workspace</p></div><div class="editor-top-actions" id="editorTopActions" hidden><button type="button" id="editorAddMedia" aria-label="Add more photos or videos to the current project">＋ Add media</button><button type="button" id="topExportButton" class="top-export" aria-label="Export current video">Export</button><button type="button" id="openExportSettings" aria-label="Open export settings">Settings</button><label class="ratio-top-label" for="topAspectRatio">Ratio</label><select id="topAspectRatio" aria-label="Video aspect ratio"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="3:2">3:2</option><option value="2:3">2:3</option><option value="21:9">21:9</option></select></div></header>
@@ -954,6 +978,39 @@ try{
   if(tool==='subtitles')document.getElementById('subtitle-heading')?.scrollIntoView({behavior:'smooth',block:'start'});
   if(tool==='audio')document.getElementById('audio-page-heading')?.scrollIntoView({behavior:'smooth',block:'start'});
  }));
+
+ // Redesigned media import workspace. Keep the original input and gallery renderers
+ // so native Android picking, media processing and screen-reader announcements remain intact.
+ const mediaSection=main.querySelector('section[aria-labelledby="start-heading"]');
+ if(mediaSection&&!document.getElementById('mediaImportHeader')){
+  const importUI=document.createElement('div');importUI.id='mediaImportHeader';importUI.className='media-import-ui';
+  importUI.innerHTML=`
+   <div class="import-topbar"><button type="button" id="closeMediaImport" aria-label="Back to dashboard">←</button><div><h2>Choose media</h2><p>Photos and videos</p></div><button type="button" id="openMediaPicker" class="import-add">＋ Add</button></div>
+   <div class="import-album-row"><label for="mediaAlbum">Album</label><select id="mediaAlbum" aria-label="Media album"><option value="all">All media</option><option value="photos">Photos</option><option value="videos">Videos</option></select></div>
+   <div class="import-filter" role="group" aria-label="Filter media"><button type="button" data-media-filter="all" aria-pressed="true">All</button><button type="button" data-media-filter="videos" aria-pressed="false">Videos</button><button type="button" data-media-filter="photos" aria-pressed="false">Photos</button></div>
+   <div class="import-selection-summary"><span id="importSelectedCount" aria-live="polite">No media selected</span><span>Choose multiple items</span></div>`;
+  mediaSection.prepend(importUI);
+  const originalLabel=mediaSection.querySelector('label[for="images"]');if(originalLabel)originalLabel.classList.add('visually-hidden');
+  const imageInput=document.getElementById('images');if(imageInput){imageInput.classList.add('visually-hidden');imageInput.setAttribute('aria-label','Choose photos and videos');}
+  const help=document.getElementById('image-help');if(help)help.classList.add('visually-hidden');
+  const close=importUI.querySelector('#closeMediaImport');close.addEventListener('click',()=>showHome(true));
+  importUI.querySelector('#openMediaPicker').addEventListener('click',()=>{if(imageInput){imageInput.value='';imageInput.click();}});
+  function setMediaFilter(filter){
+   importUI.querySelectorAll('[data-media-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mediaFilter===filter?'true':'false'));
+   const photoGallery=document.getElementById('gallery'),videoGallery=document.getElementById('videoGallery');
+   const photoHeading=document.getElementById('photoGalleryHeading'),videoHeading=document.getElementById('videoGalleryHeading');
+   const photos=filter!=='videos',videos=filter!=='photos';
+   if(photoGallery)photoGallery.hidden=!photos;if(photoHeading)photoHeading.hidden=!photos;
+   if(videoGallery)videoGallery.hidden=!videos;if(videoHeading)videoHeading.hidden=!videos;
+   importUI.dataset.filter=filter;
+  }
+  importUI.querySelectorAll('[data-media-filter]').forEach(b=>b.addEventListener('click',()=>{setMediaFilter(b.dataset.mediaFilter);const album=document.getElementById('mediaAlbum');if(album)album.value=b.dataset.mediaFilter;}));
+  importUI.querySelector('#mediaAlbum').addEventListener('change',e=>setMediaFilter(e.target.value));
+  const mediaStatus=document.getElementById('mediaStatus');
+  if(mediaStatus){const observer=new MutationObserver(()=>{const p=typeof files!=='undefined'?files.length:0;const v=typeof videoFiles!=='undefined'?videoFiles.length:0;const total=p+v;importUI.querySelector('#importSelectedCount').textContent=total?total+' item'+(total===1?'':'s')+' imported':'No media selected';});observer.observe(mediaStatus,{childList:true,subtree:true,characterData:true});}
+  setMediaFilter('all');
+ }
+
  const continueBtn=document.createElement('button');continueBtn.type='button';continueBtn.id='continueToEditing';continueBtn.className='primary';continueBtn.textContent='Continue to Editing';continueBtn.setAttribute('aria-label','Continue to Editing. Open the editing workspace after selecting media');const mediaSection=main.querySelector('section[aria-labelledby="start-heading"]');if(mediaSection){const actions=document.createElement('div');actions.className='row';actions.appendChild(continueBtn);const gallery=document.getElementById('gallery');if(gallery)gallery.after(actions);else mediaSection.appendChild(actions);}
  continueBtn.addEventListener('click',()=>{if(!files.length&&!videoFiles.length){announce('mediaStatus','Please select at least one photo or video before opening the editor.');document.getElementById('images')?.focus();return;}if(!scenePlan.length&&files.length){const each=Math.max(3,Number(document.getElementById('sceneSeconds')?.value)||5);scenePlan=files.map((f,i)=>({imageIndex:i,imageName:f.name,imageKey:`${f.name}::${f.size}::${f.lastModified}`,imageSize:f.size,duration:each,start:i*each}));if(typeof renderScenePlan==='function')renderScenePlan();}if(!files.length&&videoFiles.length)showVideoClip(0);renderVideoTimeline();activate('timeline',true);document.getElementById('timeline-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('pageStatus',`Timeline ready with ${scenePlan.length} clips. Photo duration is ${Number(document.getElementById('sceneSeconds')?.value)||5} seconds by default.`);});
  topExport?.addEventListener('click',()=>{syncTopExportSettings();runVideoExport();});
