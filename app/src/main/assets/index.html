@@ -1744,7 +1744,7 @@ function balancedNarrationSegments(text,count,duration){
 }
 function timestampedNarrationSegments(result,transcript,count,duration){
  const cues=makeTimestampedCues(result,duration).filter(c=>c.text&&Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start).sort((a,b)=>a.start-b.start);
- if(!cues.length)return balancedNarrationSegments(transcript,count,duration);
+ if(!cues.length||cues.length<count)return balancedNarrationSegments(transcript,count,duration);
  // Partition chronological speech cues by word load, not arbitrary equal-time buckets.
  const weights=cues.map(c=>Math.max(1,tokenize(c.text).length||String(c.text).trim().length/12));
  const total=weights.reduce((a,b)=>a+b,0),groups=[];let cursor=0,used=0;
