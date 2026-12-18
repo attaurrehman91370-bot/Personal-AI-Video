@@ -621,7 +621,14 @@ try{
  const voicePanel=document.createElement('div');voicePanel.className='kf';voicePanel.setAttribute('aria-label','Voiceover audio import');if(voiceLabel)voicePanel.appendChild(voiceLabel);if(voiceInput)voicePanel.appendChild(voiceInput);if(voicePlayer)voicePanel.appendChild(voicePlayer);
  const audioStudio=main.querySelector('#audioStudioHeading');
  if(audioStudio){const block=audioStudio.closest('.kf');const panel=document.createElement('section');panel.className='panel wide';panel.setAttribute('aria-labelledby','audio-page-heading');
-  const h=document.createElement('h2');h.id='audio-page-heading';h.textContent='Audio Studio';panel.appendChild(h);panel.appendChild(voicePanel);panel.appendChild(block);pages.audio.appendChild(panel);
+  const h=document.createElement('h2');h.id='audio-page-heading';h.textContent='Audio Studio';panel.appendChild(h);
+  const recordRow=document.getElementById('recordVoiceover')?.parentElement;
+  const recordStatus=document.getElementById('voiceRecordingStatus');
+  if(recordRow)voicePanel.appendChild(recordRow);
+  if(recordStatus)voicePanel.appendChild(recordStatus);
+  const continueAudio=document.getElementById('continueWithAudio');
+  if(continueAudio){continueAudio.textContent='Import voiceover audio';voicePanel.appendChild(continueAudio);}
+  panel.appendChild(voicePanel);if(block)panel.appendChild(block);pages.audio.appendChild(panel);
  }
  const footer=document.querySelector('footer');if(footer)pages.more.appendChild(footer);
  const home=document.createElement('section');home.id='homeScreen';home.className='home-screen';home.setAttribute('aria-labelledby','home-title');
@@ -645,7 +652,7 @@ try{
  document.body.appendChild(hint);document.body.appendChild(nav);
  const status=document.createElement('p');status.id='pageStatus';status.className='status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent='Dashboard. Start a new project.';main.insertBefore(status,home.nextSibling);
  const topExport=document.getElementById('topExportButton');
- function setStage(stage){const editing=stage==='editing';nav.hidden=!editing;hint.hidden=!editing;const actions=document.getElementById('editorTopActions');if(actions)actions.hidden=!editing;if(topExport)topExport.hidden=!editing;document.body.classList.toggle('editing-stage',editing);document.body.classList.toggle('setup-stage',!editing);}
+ function setStage(stage){const editing=stage==='editing',dashboard=stage==='dashboard';nav.hidden=!editing;hint.hidden=!editing;const actions=document.getElementById('editorTopActions');if(actions)actions.hidden=!editing;if(topExport)topExport.hidden=!editing;document.body.classList.toggle('editing-stage',editing);document.body.classList.toggle('setup-stage',!editing);document.body.classList.toggle('dashboard-stage',dashboard);}
  function selectNav(id){buttons.forEach((b,i)=>{const selected=(i===0?id==='home':b.id==='tab-'+id);b.setAttribute('aria-selected',selected?'true':'false');b.tabIndex=selected?0:-1})}
  function activate(id,shouldAnnounce){home.hidden=true;sectionGroups.forEach(g=>{pages[g.id].hidden=g.id!==id});selectNav(id);setStage(id==='media'?'import':'editing');if(shouldAnnounce)status.textContent=sectionGroups.find(g=>g.id===id).label+' tools opened.';}
  function showHome(shouldAnnounce){sectionGroups.forEach(g=>{pages[g.id].hidden=true});home.hidden=false;selectNav('home');setStage('dashboard');if(shouldAnnounce)status.textContent='Dashboard. New Project available.';}
@@ -1859,7 +1866,7 @@ $('aiRemoveAll')?.addEventListener('click',()=>runAiBackgroundRemoval(true));
 $('stopAiRemove')?.addEventListener('click',()=>{cancelBackgroundRemoval=true;$('stopAiRemove').disabled=true;announce('aiBackgroundStatus','Stop requested. Current image inference will finish before stopping.');});
 $('clearAiCutouts')?.addEventListener('click',()=>{aiCutoutCanvases.clear();showImage(current);announce('aiBackgroundStatus','AI background cutouts cleared. Original images will be used again.');});
 
-$('continueWithoutAudio')?.addEventListener('click',()=>{if(!files.length){announce('mediaStatus','Select at least one image first.');return}announce('mediaStatus',`${files.length} images ready. You can create a photo video without audio. Set the scene duration, then create a timeline or export.`);window.personalStudioNavigation?.activate('timeline',true);});
+$('continueWithoutAudio')?.addEventListener('click',()=>{if(!files.length&&!videoFiles.length){announce('mediaStatus','Select at least one photo or video first.');return}if(!scenePlan.length&&files.length){const each=Math.max(1,Number($('sceneSeconds')?.value)||8);scenePlan=files.map((f,i)=>({imageIndex:i,imageName:f.name,imageKey:f.name+'::'+f.size+'::'+f.lastModified,imageSize:f.size,duration:each,start:i*each}));if(typeof renderScenePlan==='function')renderScenePlan();}if(!files.length&&videoFiles.length)showVideoClip(0);renderVideoTimeline();announce('mediaStatus',files.length+' photo(s) and '+videoFiles.length+' video(s) ready. Audio tools are available in the Audio tab.');window.personalStudioNavigation?.activate(videoFiles.length&&!files.length?'edit':'timeline',true);});
 $('continueWithAudio')?.addEventListener('click',()=>{$('audio')?.focus();$('audio')?.click();});
 $('backgroundRemoveInfo')?.addEventListener('click',()=>{if(!$('chromaEnabled').checked){$('chromaEnabled').checked=true;}announce('backgroundStatus','Color removal enabled. Best results require a plain green, blue or solid-color background behind the subject. This setting applies to preview and export; it is not AI person cutout.');});
 $('backgroundChangeInfo')?.addEventListener('click',()=>{$('replacementBackground')?.click();});
@@ -1878,3 +1885,26 @@ window.addEventListener('DOMContentLoaded',()=>{
 });
 </script>
 <script>(function(){if(!window.AndroidSave)return;let streamJob=null,writeChain=Promise.resolve();const queue=[];let active=null;function next(){if(active||!queue.length)return;active=queue.shift();window.AndroidSave.saveBlobStart(active.name,active.blob.type||'application/octet-stream');}window.__beginNativeStreamSave=function(name,mime){return new Promise(resolve=>{streamJob={name,mime,ready:false,resolve};window.AndroidSave.saveBlobStart(name,mime);});};window.__writeNativeStreamChunk=function(blob){if(!streamJob||!streamJob.ready)return Promise.resolve();writeChain=writeChain.then(async()=>{const a=new Uint8Array(await blob.arrayBuffer()),z=192*1024;for(let o=0;o<a.length;o+=z){const p=a.subarray(o,Math.min(a.length,o+z));let s='';for(let i=0;i<p.length;i++)s+=String.fromCharCode(p[i]);window.AndroidSave.saveChunk(btoa(s));}});return writeChain;};window.__finishNativeStreamSave=async function(){await writeChain;window.AndroidSave.saveFinish();streamJob=null;};window.__nativeSaveReady=async function(ok){if(streamJob&&!streamJob.ready){const job=streamJob;if(!ok){streamJob=null;job.resolve(false);return;}job.ready=true;job.resolve(true);return;}if(!active)return;const item=active;if(!ok){active=null;next();return;}try{const a=new Uint8Array(await item.blob.arrayBuffer()),z=192*1024;for(let o=0;o<a.length;o+=z){const p=a.subarray(o,Math.min(a.length,o+z));let s='';for(let i=0;i<p.length;i++)s+=String.fromCharCode(p[i]);window.AndroidSave.saveChunk(btoa(s));}window.AndroidSave.saveFinish();const q=document.getElementById('appStatus');if(q)q.textContent='File saved: '+item.name;}catch(e){try{window.AndroidSave.saveFinish()}catch(_){}const q=document.getElementById('appStatus');if(q)q.textContent='Save failed: '+e.message;}active=null;next();};document.addEventListener('click',e=>{const a=e.target&&e.target.closest?e.target.closest('a[download]'):null;if(!a||!a.href.startsWith('blob:'))return;e.preventDefault();e.stopPropagation();const name=a.download||'download.bin';fetch(a.href).then(r=>r.blob()).then(blob=>{queue.push({name,blob});next();}).catch(x=>{const q=document.getElementById('appStatus');if(q)q.textContent='File preparation failed: '+x.message})},true)})();</script></body></html>
+<style>
+/* Build 60: dashboard-only light theme; editor and import stay dark. */
+html,body{height:100%;overscroll-behavior:none}
+body{overflow:hidden!important}
+body.dashboard-stage,body.dashboard-stage html{background:#fff!important;color:#171717!important}
+body.dashboard-stage header{background:#fff!important;color:#171717!important;border-color:#ddd!important}
+body.dashboard-stage main{background:#fff!important}
+body.dashboard-stage .home-screen{color:#171717!important}
+body.dashboard-stage .home-hero{background:#fff!important;border:1px solid #ddd!important}
+body.dashboard-stage .home-hero h2{color:#171717!important}
+body.dashboard-stage .home-hero p,body.dashboard-stage .home-screen>.help{color:#555!important}
+body.dashboard-stage .home-tile{background:#d92323!important;color:#fff!important;border-color:#d92323!important}
+body.dashboard-stage .home-tile .tile-title,body.dashboard-stage .home-tile .tile-desc,body.dashboard-stage .home-tile .tile-icon{color:#fff!important}
+body.setup-stage:not(.dashboard-stage){background:#08090b!important;color:#f7f7f7!important}
+body.editing-stage{height:100dvh;display:flex;flex-direction:column;overflow:hidden!important}
+body.editing-stage header{flex:0 0 auto}
+body.editing-stage main{flex:1 1 auto;min-height:0;height:auto;overflow:hidden!important}
+body.editing-stage .tab-page{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding-bottom:8px}
+body.editing-stage .bottom-nav{flex:0 0 auto;position:fixed}
+body.setup-stage main{overflow-y:auto}
+body.setup-stage:not(.dashboard-stage) .home-screen{display:none!important}
+body.setup-stage:not(.dashboard-stage) .panel{background:#15171a!important;color:#fff!important}
+</style>
