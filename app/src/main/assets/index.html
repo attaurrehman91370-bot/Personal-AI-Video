@@ -1569,11 +1569,10 @@ function scoreMatch(segment, file, description){
   let nameHits=0,visualHits=0;
   name.forEach(w=>{if(segSet.has(w))nameHits++});
   visual.forEach(w=>{if(segSet.has(w))visualHits++});
-  const uniqueVisual=new Set(visual),uniqueName=new Set(name);
-  const coverage=seg.length?new Set([...name,...visual].filter(w=>segSet.has(w)).size/seg.length:0;
+  const coverage=seg.length?new Set([...name,...visual].filter(w=>segSet.has(w))).size/seg.length:0;
   const phrase=(file.name+' '+description).toLowerCase();
   let phraseHits=0;seg.forEach(w=>{if(w.length>3&&phrase.includes(w))phraseHits++});
-  return nameHits*2.5+visualHits*1.5+phraseHits*.35+coverage*4+(uniqueVisual.size+uniqueName.size)*0;
+  return nameHits*2.5+visualHits*1.5+phraseHits*.35+coverage*4;
 }
 function runLocalMatching(){
   if(!files.length){announce('matchingStatus','Upload images first.');return}
