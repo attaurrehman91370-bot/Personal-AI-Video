@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
                 chooser?.onReceiveValue(null)
                 chooser = cb
                 return try {
-                    val visualMedia = p.acceptTypes?.any { it.startsWith("image/") || it.startsWith("video/") } == true
+                    val visualMedia = p.acceptTypes?.flatMap { it.split(",") }?.any { it.trim().startsWith("image/") || it.trim().startsWith("video/") } == true
                     if (visualMedia) {
                         val i = Intent(this@MainActivity, GalleryActivity::class.java)
                         startActivityForResult(i, galleryReq)
