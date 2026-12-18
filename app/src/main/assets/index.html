@@ -1740,9 +1740,11 @@ function renderScenePlan(){
    mediaSelect.addEventListener('change',()=>{const idx=Number(mediaSelect.value),file=files[idx];if(!file)return;recordTimelineEdit();scene.imageIndex=idx;scene.imageName=file.name;scene.imageKey=`${file.name}::${file.size}::${file.lastModified}`;scene.imageSize=file.size;renderScenePlan();announce('timelineSummary',`Clip ${i+1} image changed to ${file.name}.`)});
   }
   const actions=document.createElement('div');actions.className='row';
-  const choose=document.createElement('button');choose.type='button';choose.textContent=`Select clip ${i+1}`;choose.setAttribute('aria-pressed',String(i===selectedTimelineScene));choose.addEventListener('click',()=>selectTimelineScene(i,true));
+  const choose=document.createElement('button');choose.type='button';choose.textContent=`Select clip ${i+1}`;choose.dataset.clipSelect=String(i);choose.setAttribute('aria-pressed',String(i===selectedTimelineScene));choose.addEventListener('click',()=>selectTimelineScene(i,true));
   const preview=document.createElement('button');preview.type='button';preview.textContent=`Preview clip ${i+1}`;preview.addEventListener('click',()=>{selectTimelineScene(i,true)});
-  actions.append(choose,preview);wrap.append(mediaLabel,mediaSelect,actions);host.append(wrap);
+  const moveUp=document.createElement('button');moveUp.type='button';moveUp.textContent='Move earlier';moveUp.disabled=i===0;moveUp.setAttribute('aria-label',`Move clip ${i+1} earlier in the timeline`);moveUp.addEventListener('click',()=>{if(i<=0||i>=scenePlan.length)return;recordTimelineEdit();[scenePlan[i-1],scenePlan[i]]=[scenePlan[i],scenePlan[i-1]];selectedTimelineScene=i-1;recalculateStarts();announce('timelineSummary',`Clip moved earlier to position ${i}. ${scenePlan.length} clips total.`);host.querySelector(`[data-clip-select="${i-1}"]`)?.focus()});
+  const moveDown=document.createElement('button');moveDown.type='button';moveDown.textContent='Move later';moveDown.disabled=i===scenePlan.length-1;moveDown.setAttribute('aria-label',`Move clip ${i+1} later in the timeline`);moveDown.addEventListener('click',()=>{if(i<0||i>=scenePlan.length-1)return;recordTimelineEdit();[scenePlan[i+1],scenePlan[i]]=[scenePlan[i],scenePlan[i+1]];selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Clip moved later to position ${i+2}. ${scenePlan.length} clips total.`);host.querySelector(`[data-clip-select="${i+1}"]`)?.focus()});
+  actions.append(choose,preview,moveUp,moveDown);wrap.append(mediaLabel,mediaSelect,actions);host.append(wrap);
  });
 }
 async function getVideoDuration(file){
