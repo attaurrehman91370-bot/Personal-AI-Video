@@ -524,6 +524,21 @@ p.help,.muted,.tile-desc,.tool-label{color:var(--text-muted)}
 .keyframe-dock button{min-height:44px}
 .tab-page .panel[hidden]{display:none!important}
 @media(max-width:600px){.editor-tools{margin-inline:-4px;padding-inline:4px}.editor-tools button{flex-basis:76px;min-width:76px}.editor-tools .tool-label{font-size:10px}}
+
+/* Export configuration, estimate and completion */
+.export-estimate{display:grid;gap:5px;margin:14px 0;padding:14px;border:1px solid var(--stroke);border-radius:14px;background:var(--surface-2)}
+.export-estimate span{color:var(--text-muted);font-size:12px}
+.export-estimate strong{font-size:18px;color:var(--text-primary);font-variant-numeric:tabular-nums}
+.export-estimate small{color:var(--text-muted);line-height:1.4}
+.export-download-link{display:flex;align-items:center;justify-content:center;min-height:48px;margin:12px 0;padding:10px 16px;border-radius:12px;background:var(--brand);color:#fff;font-weight:700;text-decoration:none}
+.export-complete-panel{margin-top:14px;padding:20px;border:1px solid #23865b;border-radius:16px;background:var(--surface-1);text-align:center}
+.export-complete-panel[hidden]{display:none}
+.export-success-mark{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 10px;border-radius:50%;background:#14532d;color:#bbf7d0;font-size:28px;font-weight:800}
+.export-complete-panel h3{margin:8px 0;color:var(--text-primary)}
+.export-complete-panel p{color:var(--text-muted)}
+.export-complete-panel button{min-height:46px}
+#exportBar{accent-color:var(--brand);border-radius:999px;overflow:hidden}
+#exportPercent{font-variant-numeric:tabular-nums;font-weight:700}
 </style>
 
 <style id="media-import-design">
@@ -880,7 +895,13 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 <div id="exportProgress" class="status" role="status" aria-live="polite">Video is not being exported.</div>
 <progress id="exportBar" max="100" value="0" aria-label="Video export progress" style="width:100%;height:18px"></progress>
 <label for="exportSeek">Video rendering and export progress</label><input id="exportSeek" type="range" min="0" max="100" step="1" value="0" disabled aria-label="Video export progress percentage"><div id="exportPercent" class="match-meta">0% complete</div>
-<a id="downloadVideo" hidden download>Download rendered video</a>
+<a id="downloadVideo" class="export-download-link" hidden download>Download rendered video</a>
+<div class="export-estimate" aria-live="polite"><span>Estimated file size</span><strong id="exportEstimate">Choose export settings</strong><small>Estimate only. Actual size depends on video length, content and encoder.</small></div>
+<section id="exportCompletePanel" class="export-complete-panel" aria-labelledby="exportCompleteHeading" hidden>
+ <div class="export-success-mark" aria-hidden="true">✓</div><h3 id="exportCompleteHeading">Export complete</h3>
+ <p id="exportCompleteMessage">Your video is ready to save.</p>
+ <button type="button" id="exportAgainButton">Export another video</button>
+</section>
 </section>
 
 <section class="panel wide" aria-labelledby="next-heading">
@@ -2592,6 +2613,44 @@ window.addEventListener('DOMContentLoaded',()=>{
  bind('proSplitAction','splitScene','Split clip');
  bind('proDuplicateAction','duplicateScene','Duplicate clip');
  bind('proDeleteAction','deleteScene','Delete clip');
+})();
+</script>
+
+<script>
+/* Export settings summary and completion state. */
+(function setupExportPresentation(){
+ const byId=id=>document.getElementById(id);
+ const ratio=byId('aspectRatio'),size=byId('exportSize'),fps=byId('exportFps');
+ const estimate=byId('exportEstimate'),download=byId('downloadVideo'),complete=byId('exportCompletePanel');
+ const progress=byId('exportProgress'),again=byId('exportAgainButton');
+ if(!ratio||!size||!fps||!estimate||!download||!complete)return;
+ function updateEstimate(){
+  const [w,h]=String(size.value||'1280x720').split('x').map(Number);
+  const rate=w>=1920?14:(w>=1280?8:4);
+  const frameFactor=Number(fps.value||30)/30;
+  const mbps=rate*frameFactor;
+  const duration=Number(document.getElementById('videoPreview')?.duration||document.getElementById('previewVideo')?.duration||0);
+  const estimateMb=duration>0?((mbps*duration)/8):null;
+  estimate.textContent=(estimateMb?estimateMb.toFixed(1)+' MB (approx.)':'Based on '+w+' × '+h+' · '+fps.value+' fps')+' · '+ratio.value;
+ }
+ [ratio,size,fps].forEach(el=>el.addEventListener('change',updateEstimate));
+ updateEstimate();
+ const observer=new MutationObserver(()=>{
+  if(!download.hidden&&download.href){
+   complete.hidden=false;
+   const detail=download.textContent||'Video ready to download.';
+   byId('exportCompleteMessage').textContent=detail+' Save the exported file to your device.';
+  }
+ });
+ observer.observe(download,{attributes:true,childList:true,characterData:true,subtree:true});
+ again?.addEventListener('click',()=>{
+  complete.hidden=true;download.hidden=true;
+  if(progress)progress.textContent='Ready for another export.';
+  byId('exportBar')?.setAttribute('value','0');
+  const seek=byId('exportSeek');if(seek)seek.value='0';
+  const percent=byId('exportPercent');if(percent)percent.textContent='0% complete';
+  byId('exportVideo')?.focus();
+ });
 })();
 </script>
 </body></html>
