@@ -483,6 +483,35 @@ p.help,.muted,.tile-desc,.tool-label{color:var(--text-muted)}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
 
+
+/* Home dashboard layout */
+.home-screen{gap:22px;padding:4px 0 20px;max-width:760px;margin:0 auto}
+.home-dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.home-brand{display:flex;align-items:center;gap:11px;min-width:0}
+.home-brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#3B82F6,#1d4ed8);color:#fff;font-weight:850;letter-spacing:-1px}
+.home-brand h2{font-size:1.08rem;line-height:1.2;margin:0}
+.home-brand p{margin:3px 0 0;color:var(--text-muted);font-size:.78rem}
+.home-settings{min-height:42px;padding:7px 13px}
+.home-hero{display:flex;flex-direction:column;align-items:flex-start;gap:18px;padding:22px;border:1px solid #29466e;border-radius:20px;background:radial-gradient(ellipse at 90% 0%,#1b3c68 0%,transparent 58%),linear-gradient(135deg,#17263c,#12151c)}
+.home-eyebrow,.home-section-head>span{font-size:.68rem;font-weight:750;letter-spacing:.11em;color:#93bdf8}
+.home-hero h3{font-size:1.55rem;line-height:1.16;max-width:380px;margin:9px 0}
+.home-hero p{margin:0;color:#c5d0df;max-width:420px;font-size:.9rem}
+.home-new-project{background:var(--brand);border-color:var(--brand);color:#fff;min-height:50px;padding:0 20px;border-radius:13px}
+.home-new-project span{font-size:1.2rem;margin-right:7px}
+.home-section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.home-section-head h3{margin:0;font-size:1rem}
+.home-section-head>span{color:var(--text-muted);font-size:.62rem}
+.home-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.quick-tool{min-width:0;min-height:88px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;padding:12px 10px;text-align:left;background:var(--surface-1);border-color:var(--stroke);font-size:.75rem}
+.quick-tool-icon{width:31px;height:31px;display:grid;place-items:center;border-radius:9px;background:#1e3555;color:#93bdf8;font-size:.78rem;font-weight:800}
+.home-empty-projects{display:flex;flex-direction:column;align-items:center;text-align:center;padding:25px 16px;border:1px dashed #41414b;border-radius:16px;background:#111115}
+.empty-project-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--surface-2);color:var(--text-muted);font-size:1.35rem;margin-bottom:11px}
+.home-empty-projects strong{font-size:.9rem}
+.home-empty-projects p{margin:5px 0 13px;color:var(--text-muted);font-size:.78rem}
+.home-empty-projects button{background:transparent;border-color:#45618a;color:#a9caff;font-size:.78rem}
+.home-footnote{margin:0;text-align:center;color:var(--text-muted);font-size:.7rem}
+@media(max-width:390px){.home-screen{gap:17px}.home-hero{padding:18px}.home-hero h3{font-size:1.35rem}.home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-tool{min-height:70px;flex-direction:row;align-items:center}}
+
 </style>
 </head>
 <body>
@@ -876,14 +905,28 @@ try{
  const footer=document.querySelector('footer');if(footer)pages.more.appendChild(footer);
  const home=document.createElement('section');home.id='homeScreen';home.className='home-screen';home.setAttribute('aria-labelledby','home-title');
  home.innerHTML=`
-  <div class="home-hero">
-   <h2 id="home-title">Vision Craft Studio</h2>
-   <p>Create a project first. Choose photos first. Add voiceover or music later from Audio in the editor.</p>
-   <button type="button" class="home-tile" data-home-action="new" aria-label="New Project. Start a fresh video editing project">
-    <span class="tile-icon" aria-hidden="true">＋</span><span class="tile-title">New Project</span><span class="tile-desc">Start a new video project</span>
-   </button>
+  <div class="home-dashboard-head">
+   <div class="home-brand"><span class="home-brand-mark" aria-hidden="true">VC</span><div><h2 id="home-title">Vision Craft Studio</h2><p>Professional video editing</p></div></div>
+   <button type="button" class="home-settings" data-home-action="settings" aria-label="Settings and app options">Settings</button>
   </div>
-  <p class="help">The editing tools will appear after you select your media and continue.</p>
+  <section class="home-hero" aria-label="Create a project">
+   <div><span class="home-eyebrow">YOUR CREATIVE WORKSPACE</span><h3>Turn your moments into stories.</h3><p>Start with photos or videos. Edit, add sound and export in one place.</p></div>
+   <button type="button" class="home-new-project" data-home-action="new" aria-label="New Project. Start a fresh video editing project"><span aria-hidden="true">＋</span> New Project</button>
+  </section>
+  <section class="home-quick-tools" aria-labelledby="quick-tools-title">
+   <div class="home-section-head"><h3 id="quick-tools-title">Quick Tools</h3><span>SHORTCUTS</span></div>
+   <div class="home-quick-grid">
+    <button type="button" class="quick-tool" data-home-tool="subtitles"><span class="quick-tool-icon" aria-hidden="true">CC</span><span>Auto Captions</span></button>
+    <button type="button" class="quick-tool" data-home-tool="background"><span class="quick-tool-icon" aria-hidden="true">BG</span><span>Remove BG</span></button>
+    <button type="button" class="quick-tool" data-home-tool="ratio"><span class="quick-tool-icon" aria-hidden="true">▣</span><span>Aspect Ratio</span></button>
+    <button type="button" class="quick-tool" data-home-tool="audio"><span class="quick-tool-icon" aria-hidden="true">♫</span><span>Audio Studio</span></button>
+   </div>
+  </section>
+  <section class="home-projects" aria-labelledby="home-projects-title">
+   <div class="home-section-head"><h3 id="home-projects-title">Your Projects</h3><span>RECENT</span></div>
+   <div class="home-empty-projects" id="homeEmptyProjects"><span class="empty-project-icon" aria-hidden="true">▧</span><strong>No projects yet</strong><p>Your saved editing projects will appear here.</p><button type="button" data-home-action="new">Create your first project</button></div>
+  </section>
+  <p class="home-footnote">Your media stays on this device. No uploads to an external server.</p>
  `;
  main.insertBefore(home,main.firstChild);
  const nav=document.createElement('nav');nav.className='bottom-nav';nav.setAttribute('aria-label','Editing tools navigation');nav.setAttribute('role','navigation');
@@ -903,6 +946,15 @@ try{
  function showHome(shouldAnnounce){activeEditorPage='home';activeEditTool='edit';sectionGroups.forEach(g=>{pages[g.id].hidden=true});home.hidden=false;selectNav('home');setStage('dashboard');if(shouldAnnounce)status.textContent='Dashboard. New Project available.';}
  
  home.querySelector('[data-home-action="new"]')?.addEventListener('click',()=>{const picker=document.getElementById('images');if(picker){activate('media',false);picker.value='';status.textContent='Choose one or more photos from your gallery.';picker.click();}});
+ home.querySelectorAll('[data-home-action="new"]').forEach(button=>button.addEventListener('click',()=>{const picker=document.getElementById('images');if(picker){activate('media',false);picker.value='';status.textContent='Choose one or more photos from your gallery.';picker.click();}}));
+ home.querySelector('[data-home-action="settings"]')?.addEventListener('click',()=>{activate('more',true);});
+ home.querySelectorAll('[data-home-tool]').forEach(button=>button.addEventListener('click',()=>{
+  const tool=button.dataset.homeTool;
+  if(tool==='ratio'){const ratio=document.getElementById('topAspectRatio');activate('edit',true);ratio?.focus();announce('pageStatus','Choose the project aspect ratio from the editor toolbar.');return;}
+  activate(tool==='background'?'background':tool,true);
+  if(tool==='subtitles')document.getElementById('subtitle-heading')?.scrollIntoView({behavior:'smooth',block:'start'});
+  if(tool==='audio')document.getElementById('audio-page-heading')?.scrollIntoView({behavior:'smooth',block:'start'});
+ }));
  const continueBtn=document.createElement('button');continueBtn.type='button';continueBtn.id='continueToEditing';continueBtn.className='primary';continueBtn.textContent='Continue to Editing';continueBtn.setAttribute('aria-label','Continue to Editing. Open the editing workspace after selecting media');const mediaSection=main.querySelector('section[aria-labelledby="start-heading"]');if(mediaSection){const actions=document.createElement('div');actions.className='row';actions.appendChild(continueBtn);const gallery=document.getElementById('gallery');if(gallery)gallery.after(actions);else mediaSection.appendChild(actions);}
  continueBtn.addEventListener('click',()=>{if(!files.length&&!videoFiles.length){announce('mediaStatus','Please select at least one photo or video before opening the editor.');document.getElementById('images')?.focus();return;}if(!scenePlan.length&&files.length){const each=Math.max(3,Number(document.getElementById('sceneSeconds')?.value)||5);scenePlan=files.map((f,i)=>({imageIndex:i,imageName:f.name,imageKey:`${f.name}::${f.size}::${f.lastModified}`,imageSize:f.size,duration:each,start:i*each}));if(typeof renderScenePlan==='function')renderScenePlan();}if(!files.length&&videoFiles.length)showVideoClip(0);renderVideoTimeline();activate('timeline',true);document.getElementById('timeline-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('pageStatus',`Timeline ready with ${scenePlan.length} clips. Photo duration is ${Number(document.getElementById('sceneSeconds')?.value)||5} seconds by default.`);});
  topExport?.addEventListener('click',()=>{syncTopExportSettings();runVideoExport();});
