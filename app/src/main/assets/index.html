@@ -1123,7 +1123,7 @@ async function runVideoExport(){
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
  if(!ctx){announce('exportProgress','Could not create export canvas.');return}
  const mime=chooseRecorderMime();if(!mime){announce('exportProgress','No supported MP4 or WebM format is available.');return}
- let recorder=null,stream=null,chunks=[],videoEls=[],audioNodes=[],audioCtx=null,audioDestination=null,voiceEl=null,musicEl=null,mixEls=[],audioStartTimers=[];
+ let recorder=null,stream=null,chunks=[],videoEls=[],audioNodes=[],audioCtx=null,audioDestination=null,preparedSfx=[],voiceEl=null,musicEl=null,mixEls=[],audioStartTimers=[];
  const videos=videoFiles.slice(0,12),steps=scenes.length;
  try{
   announce('exportProgress','Preparing combined timeline: '+scenes.filter(x=>x.type==='image').length+' photos and '+scenes.filter(x=>x.type==='video').length+' videos in timeline order.');
@@ -1140,7 +1140,7 @@ async function runVideoExport(){
    if(audioFile){voiceEl=new Audio(URL.createObjectURL(audioFile));voiceEl.preload='auto';const src=audioCtx.createMediaElementSource(voiceEl),gain=audioCtx.createGain();src.connect(gain);gain.connect(dest);gain.gain.value=0;mixEls.push({el:voiceEl,src,gain,start:Math.max(0,Number($('voiceStartTime')?.value)||0),volume:Math.max(0,Math.min(2,Number($('voiceVolume')?.value||100)/100))});}
    if(musicFile){musicEl=new Audio(URL.createObjectURL(musicFile));musicEl.preload='auto';musicEl.loop=true;const src=audioCtx.createMediaElementSource(musicEl),gain=audioCtx.createGain();src.connect(gain);gain.connect(dest);gain.gain.value=0;mixEls.push({el:musicEl,src,gain,start:Math.max(0,Number($('musicStartTime')?.value)||0),volume:Math.max(0,Math.min(2,Number($('musicVolume')?.value||30)/100))});}
    // Decode effects before recording, but defer their start until the recorder clock begins.
-   const preparedSfx=[];
+   preparedSfx=[];
    for(const track of sfxTracks){
     if(!track.file||!Number.isFinite(Number(track.start))||Number(track.volume)<=0)continue;
     const bytes=await track.file.arrayBuffer();
