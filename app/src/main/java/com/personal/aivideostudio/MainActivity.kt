@@ -403,6 +403,7 @@ class MainActivity : ComponentActivity() {
                         nativeProgressTask = null
                         nativeTransformer = null
                         nativeExportBusy.set(false)
+                        stopNativeExportService()
                         web.post {
                             web.evaluateJavascript(
                                 "window.__nativeExportFinished && window.__nativeExportFinished(true, 'Native MP4 export finished. Choose where to save it.');",
@@ -435,6 +436,7 @@ class MainActivity : ComponentActivity() {
                 .build()
 
             nativeTransformer = transformer
+            startNativeExportService()
             web.evaluateJavascript(
                 "window.__nativeExportProgress && window.__nativeExportProgress(1, 'Preparing native export');",
                 null
@@ -445,6 +447,7 @@ class MainActivity : ComponentActivity() {
                     val holder = androidx.media3.transformer.ProgressHolder()
                     if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
                         val value = holder.progress.coerceIn(0, 99)
+                        updateNativeExportService(value)
                         web.evaluateJavascript(
                             "window.__nativeExportProgress && window.__nativeExportProgress($value, 'Native hardware-accelerated export');",
                             null
@@ -459,6 +462,7 @@ class MainActivity : ComponentActivity() {
         } catch (error: Exception) {
             nativeExportBusy.set(false)
             nativeTransformer = null
+            stopNativeExportService()
             val message = JSONObject.quote(error.message ?: "Could not start native export.")
             web.evaluateJavascript(
                 "window.__nativeExportFinished && window.__nativeExportFinished(false, $message);",
@@ -484,6 +488,29 @@ class MainActivity : ComponentActivity() {
             else -> 1.0
         }
         return (base * multiplier).toInt().coerceIn(2_000_000, 40_000_000)
+    }
+
+    private fun startNativeExportService() {
+        val intent = Intent(this, NativeExportService::class.java).apply {
+            action = NativeExportService.ACTION_START
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
+        else startService(intent)
+    }
+
+    private fun updateNativeExportService(progress: Int) {
+        val intent = Intent(this, NativeExportService::class.java).apply {
+            action = NativeExportService.ACTION_PROGRESS
+            putExtra(NativeExportService.EXTRA_PROGRESS, progress.coerceIn(0, 100))
+        }
+        startService(intent)
+    }
+
+    private fun stopNativeExportService() {
+        val intent = Intent(this, NativeExportService::class.java).apply {
+            action = NativeExportService.ACTION_STOP
+        }
+        startService(intent)
     }
 
     private fun promptSaveNativeExport(file: File) {
@@ -665,6 +692,7 @@ class MainActivity : ComponentActivity() {
         nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
         nativeTransformer?.cancel()
         nativeTransformer = null
+        stopNativeExportService()
         nativeExportBusy.set(false)
         nativePlayerView.player = null
         nativePlayer?.release()
