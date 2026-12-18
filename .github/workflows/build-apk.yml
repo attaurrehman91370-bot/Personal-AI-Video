@@ -80,6 +80,33 @@ jobs:
                   raise SystemExit(f"Contextual control must start hidden: {button_id}")
           print(f"Editor audit passed: {len(audit.ids)} IDs, {len(audit.buttons)} accessible buttons, all ID buttons referenced, and contextual stop/cancel controls hidden.")
           PY
+      - name: Validate Android Back navigation hierarchy
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          kotlin = Path("app/src/main/java/com/personal/aivideostudio/MainActivity.kt").read_text(encoding="utf-8")
+          required_html = [
+              "window.personalStudioHandleBack=function()",
+              "activeEditorPage==='edit'&&activeEditTool!=='edit'",
+              "['audio','timeline','export','subtitles','ai','more'].includes(activeEditorPage)",
+              "Returned to the main Edit workspace. Your project is still open.",
+              "return false;"
+          ]
+          for token in required_html:
+              if token not in html:
+                  raise SystemExit("Missing Back-navigation behavior: " + token)
+          required_kotlin = [
+              "window.personalStudioHandleBack && window.personalStudioHandleBack()",
+              'handled != "true"',
+              "finish()"
+          ]
+          for token in required_kotlin:
+              if token not in kotlin:
+                  raise SystemExit("Missing Android Back bridge behavior: " + token)
+          print("Back navigation audit passed: nested editor tools return to Edit; app exits only when Back is unhandled at the editor root.")
+          PY
       - name: Check whether stable signing is configured
         id: signing
         env:
