@@ -67,6 +67,7 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - [~] Add original video-clip audio volume control.
 - [~] Support up to 32 independently timed sound-effect tracks with per-track volume, duration limit, fade-in, fade-out, preview, remove, project persistence, and export scheduling aligned after Android Save As.
 - [~] Add microphone voiceover recording through WebView media capture, with accessible start/stop controls and imported/recorded audio preview.
+- [~] Allow recorded voiceover to be saved as a reusable audio file through Android Save As; project JSON retains the filename metadata, while the media file remains separately stored by the user.
 - [~] Add an audio timing check that reports voiceover, music, and sound-effect positions against the video timeline.
 - [~] Voiceover waveform display, speech-to-text transcription, timestamped subtitle cues, subtitle timing/editor, SRT import/export, and burned-in subtitles are implemented in the browser editor; device validation remains pending.
 - [ ] Expand voiceover and music to independently managed multi-lane tracks; current design has one voiceover, one music bed, and up to 32 sound-effect tracks.
