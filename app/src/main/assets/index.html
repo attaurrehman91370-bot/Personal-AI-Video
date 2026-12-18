@@ -1323,7 +1323,7 @@ async function runVideoExport(){
    elapsedTimeline+=Math.max(.2,Number(sc.duration)||5);updateProgressUI('export',8+Math.min(90,(elapsedTimeline/Math.max(.1,timelineDuration))*90));
    announce('exportProgress','Rendered timeline clip '+(i+1)+' of '+scenes.length+'. '+Math.round(8+Math.min(90,(elapsedTimeline/Math.max(.1,timelineDuration))*90))+'% complete.');
   }
-  updateProgressUI('export',99);announce('exportProgress','All timeline frames rendered (98%). Finalizing video encoding and saving. The browser encoder does not expose a reliable live percentage for this final stage.');
+  updateProgressUI('export',99);announce('exportProgress','Timeline rendering is complete. Finalizing video encoding and saving (99%). The browser encoder does not expose a reliable live percentage for this final stage.');
   if(recorder.state!=='inactive')recorder.stop();await stopped;
   if(exportCancelled){announce('exportProgress','Export cancelled.');return}
   if(nativeStreamSave){await window.__finishNativeStreamSave();updateProgressUI('export',100);announce('exportProgress','Complete project saved in timeline order. Included '+scenes.filter(x=>x.type==='image').length+' photo clips and '+scenes.filter(x=>x.type==='video').length+' video clips.');return}
