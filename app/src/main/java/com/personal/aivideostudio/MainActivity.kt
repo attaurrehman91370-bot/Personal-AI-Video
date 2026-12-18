@@ -254,6 +254,10 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun seekTo(positionMs: Long) { runOnUiThread { nativePlayer?.seekTo(positionMs.coerceAtLeast(0)) } }
+        @JavascriptInterface
+        fun duration(): Long = nativePlayer?.duration?.takeIf { it != androidx.media3.common.C.TIME_UNSET } ?: 0L
+        @JavascriptInterface
+        fun currentPosition(): Long = nativePlayer?.currentPosition?.coerceAtLeast(0L) ?: 0L
     }
 
     private fun registerNativeMedia(uris: Array<Uri>?) {
@@ -276,7 +280,7 @@ class MainActivity : ComponentActivity() {
         }
         val payload = entries.toString()
         web.post {
-            web.evaluateJavascript("window.__nativeMediaSources = $payload; window.__onNativeMediaSourcesChanged && window.__onNativeMediaSourcesChanged();", null)
+            web.evaluateJavascript("window.__nativeMediaSources = [...(window.__nativeMediaSources || []), ...$payload].filter((item, index, all) => all.findIndex(other => other.name === item.name && Number(other.size || 0) === Number(item.size || 0)) === index); window.__onNativeMediaSourcesChanged && window.__onNativeMediaSourcesChanged();", null)
         }
     }
 
@@ -376,11 +380,8 @@ class MainActivity : ComponentActivity() {
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-        if (!::web.isInitialized) { super.onBackPressed(); return }
-        web.evaluateJavascript("(document.body.classList.contains('dashboard-stage') ? 'home' : 'inside')") { result ->
-            if (result == "\"home\"") finish()
-            else web.evaluateJavascript("window.personalStudioNavigation && window.personalStudioNavigation.showHome(true)", null)
-        }
+        // The editor has no in-app Dashboard destination. Android Back exits the editor/app.
+        finish()
     }
 
     override fun onDestroy() {
