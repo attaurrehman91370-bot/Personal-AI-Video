@@ -20,6 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -144,9 +145,16 @@ class MainActivity : ComponentActivity() {
     private fun ensureNativePlayer(): ExoPlayer {
         val existing = nativePlayer
         if (existing != null) return existing
-        return ExoPlayer.Builder(this).build().also {
-            nativePlayer = it
-            nativePlayerView.player = it
+        return ExoPlayer.Builder(this).build().also { player ->
+            nativePlayer = player
+            nativePlayerView.player = player
+            player.addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_ENDED) {
+                        web.post { web.evaluateJavascript("window.__nativePlaybackEnded && window.__nativePlaybackEnded();", null) }
+                    }
+                }
+            })
         }
     }
 
@@ -200,7 +208,7 @@ class MainActivity : ComponentActivity() {
         fun hidePlayer() = hideNativePreview()
 
         @JavascriptInterface
-        fun play() { runOnUiThread { nativePlayer?.play() } }
+        fun play() { runOnUiThread { nativePlayer?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() } } }
 
         @JavascriptInterface
         fun pause() { runOnUiThread { nativePlayer?.pause() } }
@@ -311,6 +319,11 @@ class MainActivity : ComponentActivity() {
                 if (granted) request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else request.deny()
             }
         }
+    }
+
+    override fun onPause() {
+        nativePlayer?.pause()
+        super.onPause()
     }
 
     override fun onSaveInstanceState(out: Bundle) {
