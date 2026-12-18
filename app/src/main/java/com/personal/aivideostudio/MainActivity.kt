@@ -222,15 +222,18 @@ class MainActivity : ComponentActivity() {
         val entries = JSONArray()
         uris.forEach { uri ->
             var name = uri.lastPathSegment ?: "Media"
+            var size = 0L
             try {
-                contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
                     if (cursor.moveToFirst()) {
-                        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                        if (index >= 0) name = cursor.getString(index) ?: name
+                        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                        if (nameIndex >= 0) name = cursor.getString(nameIndex) ?: name
+                        if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) size = cursor.getLong(sizeIndex)
                     }
                 }
             } catch (_: Exception) { }
-            entries.put(JSONObject().put("name", name).put("uri", uri.toString()))
+            entries.put(JSONObject().put("name", name).put("size", size).put("uri", uri.toString()))
         }
         val payload = entries.toString()
         web.post {
