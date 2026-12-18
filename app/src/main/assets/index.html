@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Vision Craft Studio · 1.1.1</title>
+
 <style>
+
 :root{color-scheme:dark;--bg:#101827;--panel:#192538;--panel2:#223149;--text:#f4f7fb;--muted:#bdc9d8;--accent:#8fc7ff;--line:#3b4b62;--good:#a7e4bf}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,sans-serif}
 header{padding:18px 16px;background:#0b1220;border-bottom:1px solid var(--line)}h1{font-size:1.35rem;margin:0 0 4px}header p{margin:0;color:var(--muted);font-size:.92rem}
@@ -293,6 +295,193 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #page-edit>section[aria-labelledby="preview-heading"]{order:1}
 #page-edit>section[aria-label="Editing tool categories"]{order:3}
 #page-edit>section[aria-labelledby="keyframe-heading"]{order:5}.keyframe-dock{order:4}
+
+
+
+
+/* Build 60: dashboard-only light theme; editor and import stay dark. */
+html,body{height:100%;overscroll-behavior:none}
+body{overflow:hidden!important}
+body.dashboard-stage,body.dashboard-stage html{background:#050505!important;color:#fff!important}
+body.dashboard-stage header{background:#050505!important;color:#fff!important;border-color:#383d43!important}
+body.dashboard-stage main{background:#050505!important}
+body.dashboard-stage .home-screen{color:#fff!important}
+body.dashboard-stage .home-hero{background:#111315!important;border:1px solid #383d43!important}
+body.dashboard-stage .home-hero h2{color:#fff!important}
+body.dashboard-stage .home-hero p,body.dashboard-stage .home-screen>.help{color:#c5c9ce!important}
+body.dashboard-stage .home-tile{background:#171a1d!important;color:#fff!important;border-color:#454b52!important}
+body.dashboard-stage .home-tile .tile-title,body.dashboard-stage .home-tile .tile-desc,body.dashboard-stage .home-tile .tile-icon{color:#fff!important}
+body.setup-stage:not(.dashboard-stage){background:#08090b!important;color:#f7f7f7!important}
+body.editing-stage{height:100dvh;display:flex;flex-direction:column;overflow:hidden!important}
+body.editing-stage header{flex:0 0 auto}
+body.editing-stage main{flex:1 1 auto;min-height:0;height:auto;overflow:hidden!important}
+body.editing-stage .tab-page{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding-bottom:8px}
+body.editing-stage .bottom-nav{flex:0 0 auto;position:fixed}
+body.setup-stage main{overflow-y:auto}
+body.setup-stage:not(.dashboard-stage) .home-screen{display:none!important}
+body.setup-stage:not(.dashboard-stage) .panel{background:#15171a!important;color:#fff!important}
+
+
+
+/* Build 61: fixed editor canvas; only the selected tool workspace may scroll internally. */
+@media (min-width:0px){
+ body.editing-stage{overflow:hidden!important;height:100dvh!important;min-height:0!important}
+ body.editing-stage main{overflow:hidden!important;min-height:0!important}
+ body.editing-stage .tab-page{display:flex;flex-direction:column;overflow:hidden!important;min-height:0!important;height:100%;overscroll-behavior:none}
+ body.editing-stage .tab-page>section.panel{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:24px}
+ body.editing-stage .tab-page>section.panel[hidden]{display:none!important}
+ body.editing-stage .tab-page>section.panel[aria-label="Editing tool categories"]{flex:0 0 auto;overflow:visible;padding-bottom:8px}
+ body.editing-stage .editor-tools{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-x:contain;scrollbar-width:thin;max-width:100%;padding-bottom:5px}
+ body.editing-stage .editor-tools button{flex:0 0 auto;min-width:82px}
+ body.editing-stage .bottom-nav{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;white-space:nowrap;overscroll-behavior-x:contain}
+ body.editing-stage .bottom-nav button{flex:0 0 auto}
+}
+/* Build 65: editor add-media workflow and white playback timeline. */
+#editorAddMedia{background:#fff!important;color:#111!important;border:2px solid #fff!important;font-weight:800!important;min-height:42px!important}
+.preview-timeline{display:block!important;margin:8px 0 14px!important;padding:10px!important;background:#101214!important;border:1px solid #555!important;border-radius:10px!important;color:#fff!important}
+.preview-timeline-meta{display:flex!important;justify-content:space-between!important;gap:8px!important;color:#fff!important;font-size:.78rem!important;margin-bottom:7px!important}
+#previewTimelineSeek{display:block!important;width:100%!important;height:22px!important;accent-color:#fff!important;cursor:pointer!important;touch-action:pan-x!important}
+#previewTimelineSeek:disabled{opacity:.45!important}
+.preview-timeline-clips{display:flex!important;gap:3px!important;overflow-x:auto!important;min-height:13px!important;margin-top:7px!important;padding:2px!important;background:#fff!important;border:1px solid #fff!important;border-radius:5px!important}
+.preview-timeline-clip{flex:1 0 30px!important;min-width:30px!important;min-height:12px!important;height:12px!important;padding:0!important;border:0!important;border-right:2px solid #111!important;border-radius:0!important;background:#fff!important;color:#111!important;font-size:0!important}
+.preview-timeline-clip[aria-pressed=true]{background:#35d07f!important;outline:2px solid #35d07f!important}
+#videoTimelinePanel{background:#101214!important;color:#fff!important;border-color:#555!important}
+#videoTimelinePanel h3{color:#fff!important}
+#videoTimeline button{background:#fff!important;color:#111!important;border:2px solid #fff!important}
+#videoTimeline button[aria-pressed=true]{background:#35d07f!important;color:#07130b!important;border:2px solid #fff!important}
+#videoTimelineStatus{background:#171a1d!important;color:#fff!important;border-color:#555!important}
+.bottom-nav #tab-home{display:none!important}
+@media(max-width:480px){.editor-top-actions #editorAddMedia{min-width:88px!important;padding:7px 8px!important;font-size:.78rem!important}.preview-timeline{padding:8px!important}}
+/* Build 64: explicit selected-media state for TalkBack and sighted users. */
+#gallery .thumb{position:relative!important;display:flex!important;flex-direction:column!important;min-width:0!important;width:100%!important;padding:3px!important;overflow:hidden!important;background:#171a1d!important;color:#fff!important;border:2px solid #454b52!important;border-radius:9px!important;text-align:left!important}
+#gallery .thumb img{display:block!important;width:100%!important;object-fit:cover!important;border-radius:5px!important}
+#gallery .thumb span{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;color:#e5e7eb!important}
+#gallery .thumb[aria-pressed="true"]{background:#12452b!important;border:3px solid #35d07f!important;box-shadow:0 0 0 2px #35d07f!important}
+#gallery .thumb[aria-pressed="true"] span{color:#8df0b5!important;font-weight:800!important}
+#gallery .thumb[aria-pressed="true"]::after{content:"✓ SELECTED";display:block!important;padding:4px 2px!important;color:#8df0b5!important;font-size:.68rem!important;font-weight:900!important;letter-spacing:.3px}
+#gallery .thumb:focus-visible,#videoTimeline button:focus-visible{outline:3px solid #35d07f!important;outline-offset:3px!important}
+#videoTimeline button[aria-pressed="true"]{background:#14532d!important;color:#fff!important;border:2px solid #35d07f!important;font-weight:800!important}
+#videoTimeline button[aria-pressed="true"]::after{content:" ✓ SELECTED"}
+/* Build 63: TalkBack-friendly navigation and visible keyboard/screen-reader focus. */
+:focus{outline:3px solid #45dc83!important;outline-offset:3px!important}
+button:focus, a:focus, input:focus, select:focus, textarea:focus{scroll-margin:90px!important}
+button,[role="button"],input,select,textarea{touch-action:manipulation}
+.bottom-nav button{flex:0 0 84px!important}
+.bottom-nav button[aria-current="page"]{background:#176b3b!important;color:#fff!important;border:2px solid #45dc83!important}
+.editor-tools button:focus-visible,.bottom-nav button:focus-visible{outline:3px solid #45dc83!important;outline-offset:3px!important}
+.editor-tools,.bottom-nav{-webkit-overflow-scrolling:touch}
+/* Build 62: consistent dark editor, real horizontal swipe rails, and reliable photo framing. */
+:root{color-scheme:dark;--bg:#050505;--panel:#111315;--panel2:#202327;--text:#fff;--muted:#c5c9ce;--accent:#35d07f;--line:#383d43;--good:#78e6a2}
+html,body,body.editing-stage,body.setup-stage{background:#050505!important;color:#fff!important}
+body,main,header,.tab-page{background:#050505!important;color:#fff!important}
+.app-header{background:#050505!important;color:#fff!important;border-bottom:1px solid #34383d!important}
+.app-header h1,h1,h2,h3,label,.panel h2{color:#fff!important}
+main{max-width:100%!important;padding:8px 8px 12px!important}
+.panel,.workflow-card,.home-hero{background:#111315!important;color:#fff!important;border:1px solid #383d43!important;box-shadow:none!important}
+.help,small,.muted,header p,footer{color:#c5c9ce!important}
+input[type=text],input[type=number],input[type=file],select,textarea,.export-settings-panel select{background:#202327!important;color:#fff!important;border:1px solid #555b62!important}
+button{background:#f2f2f2!important;color:#101010!important;border:1px solid #f2f2f2!important}
+button.primary,.top-export,#continueToEditing,.home-hero button,.keyframe-dock button,#videoPlayToggle{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important}
+.preview{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:210px!important;max-height:none!important;aspect-ratio:16/9;background:#000!important;border:1px solid #4a4f55!important;overflow:hidden!important;isolation:isolate}
+#preview img{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center!important;transform-origin:center center!important;touch-action:pan-y!important;will-change:transform}
+#preview .empty{color:#d2d5d9!important}
+#preview-heading{color:#fff!important}
+#sceneAnnouncement,.status{background:#171c19!important;color:#9af0b7!important;border:1px solid #315d40!important}
+#page-edit>section[aria-label="Editing tool categories"]{order:3!important;background:transparent!important}
+#page-edit>section[aria-labelledby="preview-heading"]{order:1!important;background:#090a0c!important}
+.editor-tools,body.editing-stage .editor-tools{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:8px!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scroll-snap-type:x proximity!important;scrollbar-width:thin!important;padding:8px 2px 12px!important;margin:0!important;white-space:nowrap!important}
+.editor-tools button,body.editing-stage .editor-tools button{display:flex!important;flex:0 0 88px!important;min-width:88px!important;max-width:88px!important;height:68px!important;min-height:68px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;scroll-snap-align:start!important;background:#f1f1f1!important;color:#111!important;border:1px solid #777!important;border-radius:9px!important;padding:5px!important}
+.editor-tools button .tool-icon,.editor-tools button .tool-label{color:#111!important}
+.editor-tools button[aria-pressed=true]{background:#176b3b!important;border:2px solid #45dc83!important}
+.editor-tools button[aria-pressed=true] .tool-icon,.editor-tools button[aria-pressed=true] .tool-label{color:#fff!important}
+.keyframe-dock{background:#111315!important;border:1px solid #383d43!important;color:#fff!important}
+.keyframe-dock span{color:#d0d4d8!important}
+.bottom-nav,body.editing-stage .bottom-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1100!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scrollbar-width:thin!important;white-space:nowrap!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom))!important;background:#08090a!important;border-top:1px solid #42474d!important;box-shadow:none!important}
+.bottom-nav button,body.editing-stage .bottom-nav button{display:block!important;flex:0 0 84px!important;min-width:84px!important;max-width:84px!important;min-height:48px!important;background:#202327!important;color:#fff!important;border:1px solid #444a51!important;border-radius:8px!important;font-size:.75rem!important;white-space:nowrap!important}
+.bottom-nav button[aria-selected=true]{background:#176b3b!important;color:#fff!important;border:1px solid #45dc83!important}
+.export-settings-panel{background:#111315!important;color:#fff!important;border:1px solid #555!important}
+.export-settings-panel h2,.export-settings-panel label{color:#fff!important}
+.export-settings-panel select{background:#202327!important;color:#fff!important}
+.video-timeline-panel{background:#111315!important;color:#fff!important;border-color:#444!important}
+.video-timeline-panel h3{color:#fff!important}
+.video-timeline button{background:#202327!important;color:#fff!important;border-color:#555!important}
+#videoTimelineStatus{background:#171c19!important;color:#d5d9dd!important}
+body.editing-stage{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
+@media(max-width:699px){
+ body.editing-stage main{height:calc(100dvh - 116px - env(safe-area-inset-bottom))!important;min-height:0!important}
+ body.editing-stage .tab-page{height:100%!important;min-height:0!important}
+ body.editing-stage .tab-page>section.panel[aria-label="Editing tool categories"]{flex:0 0 auto!important;overflow:visible!important}
+}
+
+/* Professional editing dock: direct, accessible clip actions without gesture-only controls. */
+.pro-action-dock{display:grid;gap:7px;margin:10px 0 12px;padding:11px;background:#15191d;border:1px solid #3b444c;border-radius:10px}
+.pro-action-dock h3{margin:0;color:#fff;font-size:.9rem;font-weight:750}
+.pro-action-hint{margin:0;color:#d1d7dc;font-size:.76rem;line-height:1.4}
+.pro-action-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pro-action-buttons button{min-width:0;min-height:48px!important;padding:8px 4px!important;background:#252b31!important;color:#fff!important;border:1px solid #68727b!important;border-radius:8px!important;font-size:.78rem!important;font-weight:750!important}
+.pro-action-buttons button:focus-visible{outline:3px solid #54e58c!important;outline-offset:2px!important}
+#proUndoAction,#proRedoAction{border-color:#4c9bd4!important}
+#proSplitAction{background:#174d35!important;border-color:#45d68a!important}
+#proDeleteAction{border-color:#d56a6a!important}
+.pro-action-status{margin:0;padding:7px 8px;background:#101d16;color:#b9f5ce;border:1px solid #356748;border-radius:7px;font-size:.75rem;line-height:1.4}
+@media(max-width:360px){.pro-action-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}.pro-action-buttons button{min-height:46px!important}}
+@media(min-width:700px){.pro-action-dock{max-width:100%}.pro-action-buttons{max-width:560px}}
+
+
+/* Vision Craft Studio design system: consolidated dark editor foundation */
+:root{
+ color-scheme:dark;
+ --app-bg:#0B0B0D;--surface-1:#16161A;--surface-2:#24242B;
+ --stroke:#2C2C35;--brand:#3B82F6;--brand-soft:#19365f;
+ --text-primary:#F4F4F5;--text-muted:#9CA3AF;--danger:#EF4444;
+ --success:#22C55E;--focus:#7CB4FF;
+ --bg:var(--app-bg);--panel:var(--surface-1);--panel2:var(--surface-2);
+ --text:var(--text-primary);--muted:var(--text-muted);--accent:var(--brand);
+ --line:var(--stroke);--good:var(--success);
+}
+html{height:100%;background:var(--app-bg);overscroll-behavior:none}
+body{
+ min-width:320px;min-height:100%;margin:0;background:var(--app-bg);
+ color:var(--text-primary);font-family:Inter,Roboto,system-ui,-apple-system,sans-serif;
+ font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums;
+}
+*,*::before,*::after{box-sizing:border-box}
+button,input,select,textarea{font:inherit}
+button{
+ min-width:44px;min-height:44px;padding:9px 12px;border:1px solid var(--stroke);
+ border-radius:12px;background:var(--surface-2);color:var(--text-primary);
+ font-weight:600;touch-action:manipulation;
+}
+button.primary,.primary,.top-export{
+ background:var(--brand);border-color:var(--brand);color:#fff;
+}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:2px solid var(--focus);outline-offset:2px;
+}
+input,select,textarea{
+ max-width:100%;border:1px solid var(--stroke);border-radius:10px;
+ background:var(--surface-2);color:var(--text-primary);
+}
+input[type=range]{accent-color:var(--brand);min-height:32px}
+input[type=file]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.panel,.workflow-card,.home-hero,.kf,.keyframe-dock,#videoTimelinePanel{
+ background:var(--surface-1);color:var(--text-primary);border-color:var(--stroke);
+}
+header{background:var(--app-bg);border-color:var(--stroke);color:var(--text-primary)}
+p.help,.muted,.tile-desc,.tool-label{color:var(--text-muted)}
+.status,#pageStatus,#sceneAnnouncement{
+ background:#14251b;color:#86efac;border:1px solid #245438;
+}
+#gallery,#videoGallery{gap:6px}
+#gallery .thumb,#videoGallery .thumb{border-color:var(--stroke);border-radius:10px}
+#gallery .thumb[aria-pressed=true],#videoGallery .thumb[aria-pressed=true],
+.editor-tools button[aria-pressed=true],.bottom-nav button[aria-selected=true]{
+ border:2px solid var(--brand);background:var(--brand-soft);color:#fff;
+}
+#page-edit{min-height:0}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
 
 </style>
 </head>
@@ -2198,33 +2387,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 });
 </script>
 <script>(function(){if(!window.AndroidSave)return;let streamJob=null,writeChain=Promise.resolve();const queue=[];let active=null;function next(){if(active||!queue.length)return;active=queue.shift();window.AndroidSave.saveBlobStart(active.name,active.blob.type||'application/octet-stream');}window.__beginNativeStreamSave=function(name,mime){return new Promise(resolve=>{streamJob={name,mime,ready:false,resolve};window.AndroidSave.saveBlobStart(name,mime);});};window.__writeNativeStreamChunk=function(blob){if(!streamJob||!streamJob.ready)return Promise.resolve();writeChain=writeChain.then(async()=>{const a=new Uint8Array(await blob.arrayBuffer()),z=192*1024;for(let o=0;o<a.length;o+=z){const p=a.subarray(o,Math.min(a.length,o+z));let s='';for(let i=0;i<p.length;i++)s+=String.fromCharCode(p[i]);window.AndroidSave.saveChunk(btoa(s));}});return writeChain;};window.__finishNativeStreamSave=async function(){await writeChain;window.AndroidSave.saveFinish();streamJob=null;};window.__nativeSaveReady=async function(ok){if(streamJob&&!streamJob.ready){const job=streamJob;if(!ok){streamJob=null;job.resolve(false);return;}job.ready=true;job.resolve(true);return;}if(!active)return;const item=active;if(!ok){active=null;next();return;}try{const a=new Uint8Array(await item.blob.arrayBuffer()),z=192*1024;for(let o=0;o<a.length;o+=z){const p=a.subarray(o,Math.min(a.length,o+z));let s='';for(let i=0;i<p.length;i++)s+=String.fromCharCode(p[i]);window.AndroidSave.saveChunk(btoa(s));}window.AndroidSave.saveFinish();const q=document.getElementById('appStatus');if(q)q.textContent='File saved: '+item.name;}catch(e){try{window.AndroidSave.saveFinish()}catch(_){}const q=document.getElementById('appStatus');if(q)q.textContent='Save failed: '+e.message;}active=null;next();};document.addEventListener('click',e=>{const a=e.target&&e.target.closest?e.target.closest('a[download]'):null;if(!a||!a.href.startsWith('blob:'))return;e.preventDefault();e.stopPropagation();const name=a.download||'download.bin';fetch(a.href).then(r=>r.blob()).then(blob=>{queue.push({name,blob});next();}).catch(x=>{const q=document.getElementById('appStatus');if(q)q.textContent='File preparation failed: '+x.message})},true)})();</script>
-<style>
-/* Build 66: unified black workspace, ordered tools, and mixed-media gallery. */
-:root{color-scheme:dark!important;--bg:#000!important;--panel:#090a0b!important;--panel2:#151719!important;--text:#fff!important;--muted:#c5c9ce!important;--accent:#35d07f!important;--line:#383d43!important;--good:#78e6a2!important}
-html,body,body.dashboard-stage,body.setup-stage,body.editing-stage,header,main,.tab-page{background:#000!important;color:#fff!important}
-.panel,.workflow-card,.home-hero,.kf,.keyframe-dock,#videoTimelinePanel{background:#090a0b!important;color:#fff!important;border-color:#383d43!important}
-.home-tile,.home-grid .home-tile,.editor-tools button,.bottom-nav button,#videoTimeline button,#gallery .thumb,#videoGallery .thumb{background:#151719!important;color:#fff!important;border:1px solid #454b52!important}
-.home-tile .tile-title,.home-tile .tile-desc,.home-tile .tile-icon,.editor-tools button .tool-label,.editor-tools button .tool-icon{color:#fff!important}
-button{background:#151719!important;color:#fff!important;border-color:#454b52!important}
-button.primary,.top-export,#continueToEditing,.home-hero button,#videoPlayToggle{background:#176b3b!important;color:#fff!important;border-color:#35d07f!important}
-.editor-tools button[aria-pressed=true],.bottom-nav button[aria-selected=true],#gallery .thumb[aria-pressed=true],#videoGallery .thumb[aria-pressed=true],#videoTimeline button[aria-pressed=true]{background:#12452b!important;color:#fff!important;border:2px solid #35d07f!important}
-#page-edit{display:flex!important;flex-direction:column!important;gap:8px!important}
-#page-edit>section[aria-labelledby="preview-heading"]{order:1!important}
-#page-edit>section[aria-label="Editing tool categories"]{order:2!important;display:block!important;flex:0 0 auto!important}
-#page-edit>section.panel:not([aria-labelledby="preview-heading"]):not([aria-label="Editing tool categories"]){order:3!important}
-#page-edit>section[aria-label="Editing tool categories"] .keyframe-dock{margin-top:8px!important}
-#page-edit>section[hidden],.tab-page>section[hidden]{display:none!important}
-#gallery,#videoGallery{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;margin:8px 0 12px!important}
-#gallery[hidden],#videoGallery[hidden]{display:none!important}
-#gallery .thumb,#videoGallery .thumb{min-width:0!important;width:100%!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;text-align:left!important;padding:4px!important}
-#gallery .thumb img,#videoGallery .video-thumb video{display:block!important;width:100%!important;height:86px!important;object-fit:cover!important;background:#000!important;border-radius:5px!important}
-#gallery .thumb span,#videoGallery .thumb span{display:block!important;color:#fff!important;font-size:.72rem!important;overflow-wrap:anywhere!important;white-space:normal!important}
-#photoGalleryHeading,#videoGalleryHeading{margin:12px 0 5px!important;color:#fff!important;font-size:.9rem!important}
-.preview,#preview{background:#000!important;color:#fff!important}
-input,select,textarea{background:#111315!important;color:#fff!important;border-color:#454b52!important}
-.status,#pageStatus,#sceneAnnouncement{background:#101a13!important;color:#a5f0bd!important;border-color:#315d40!important}
-@media(max-width:480px){#gallery,#videoGallery{grid-template-columns:repeat(3,minmax(0,1fr))!important}.tab-page{gap:8px!important}}
-</style>
+
 <script>
 (function(){
  const bind=(quickId,targetId,description)=>{
@@ -2245,132 +2408,6 @@ input,select,textarea{background:#111315!important;color:#fff!important;border-c
 })();
 </script>
 </body></html>
-<style>
-/* Build 60: dashboard-only light theme; editor and import stay dark. */
-html,body{height:100%;overscroll-behavior:none}
-body{overflow:hidden!important}
-body.dashboard-stage,body.dashboard-stage html{background:#050505!important;color:#fff!important}
-body.dashboard-stage header{background:#050505!important;color:#fff!important;border-color:#383d43!important}
-body.dashboard-stage main{background:#050505!important}
-body.dashboard-stage .home-screen{color:#fff!important}
-body.dashboard-stage .home-hero{background:#111315!important;border:1px solid #383d43!important}
-body.dashboard-stage .home-hero h2{color:#fff!important}
-body.dashboard-stage .home-hero p,body.dashboard-stage .home-screen>.help{color:#c5c9ce!important}
-body.dashboard-stage .home-tile{background:#171a1d!important;color:#fff!important;border-color:#454b52!important}
-body.dashboard-stage .home-tile .tile-title,body.dashboard-stage .home-tile .tile-desc,body.dashboard-stage .home-tile .tile-icon{color:#fff!important}
-body.setup-stage:not(.dashboard-stage){background:#08090b!important;color:#f7f7f7!important}
-body.editing-stage{height:100dvh;display:flex;flex-direction:column;overflow:hidden!important}
-body.editing-stage header{flex:0 0 auto}
-body.editing-stage main{flex:1 1 auto;min-height:0;height:auto;overflow:hidden!important}
-body.editing-stage .tab-page{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding-bottom:8px}
-body.editing-stage .bottom-nav{flex:0 0 auto;position:fixed}
-body.setup-stage main{overflow-y:auto}
-body.setup-stage:not(.dashboard-stage) .home-screen{display:none!important}
-body.setup-stage:not(.dashboard-stage) .panel{background:#15171a!important;color:#fff!important}
-</style>
 
-<style>
-/* Build 61: fixed editor canvas; only the selected tool workspace may scroll internally. */
-@media (min-width:0px){
- body.editing-stage{overflow:hidden!important;height:100dvh!important;min-height:0!important}
- body.editing-stage main{overflow:hidden!important;min-height:0!important}
- body.editing-stage .tab-page{display:flex;flex-direction:column;overflow:hidden!important;min-height:0!important;height:100%;overscroll-behavior:none}
- body.editing-stage .tab-page>section.panel{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:24px}
- body.editing-stage .tab-page>section.panel[hidden]{display:none!important}
- body.editing-stage .tab-page>section.panel[aria-label="Editing tool categories"]{flex:0 0 auto;overflow:visible;padding-bottom:8px}
- body.editing-stage .editor-tools{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-x:contain;scrollbar-width:thin;max-width:100%;padding-bottom:5px}
- body.editing-stage .editor-tools button{flex:0 0 auto;min-width:82px}
- body.editing-stage .bottom-nav{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;white-space:nowrap;overscroll-behavior-x:contain}
- body.editing-stage .bottom-nav button{flex:0 0 auto}
-}
-/* Build 65: editor add-media workflow and white playback timeline. */
-#editorAddMedia{background:#fff!important;color:#111!important;border:2px solid #fff!important;font-weight:800!important;min-height:42px!important}
-.preview-timeline{display:block!important;margin:8px 0 14px!important;padding:10px!important;background:#101214!important;border:1px solid #555!important;border-radius:10px!important;color:#fff!important}
-.preview-timeline-meta{display:flex!important;justify-content:space-between!important;gap:8px!important;color:#fff!important;font-size:.78rem!important;margin-bottom:7px!important}
-#previewTimelineSeek{display:block!important;width:100%!important;height:22px!important;accent-color:#fff!important;cursor:pointer!important;touch-action:pan-x!important}
-#previewTimelineSeek:disabled{opacity:.45!important}
-.preview-timeline-clips{display:flex!important;gap:3px!important;overflow-x:auto!important;min-height:13px!important;margin-top:7px!important;padding:2px!important;background:#fff!important;border:1px solid #fff!important;border-radius:5px!important}
-.preview-timeline-clip{flex:1 0 30px!important;min-width:30px!important;min-height:12px!important;height:12px!important;padding:0!important;border:0!important;border-right:2px solid #111!important;border-radius:0!important;background:#fff!important;color:#111!important;font-size:0!important}
-.preview-timeline-clip[aria-pressed=true]{background:#35d07f!important;outline:2px solid #35d07f!important}
-#videoTimelinePanel{background:#101214!important;color:#fff!important;border-color:#555!important}
-#videoTimelinePanel h3{color:#fff!important}
-#videoTimeline button{background:#fff!important;color:#111!important;border:2px solid #fff!important}
-#videoTimeline button[aria-pressed=true]{background:#35d07f!important;color:#07130b!important;border:2px solid #fff!important}
-#videoTimelineStatus{background:#171a1d!important;color:#fff!important;border-color:#555!important}
-.bottom-nav #tab-home{display:none!important}
-@media(max-width:480px){.editor-top-actions #editorAddMedia{min-width:88px!important;padding:7px 8px!important;font-size:.78rem!important}.preview-timeline{padding:8px!important}}
-/* Build 64: explicit selected-media state for TalkBack and sighted users. */
-#gallery .thumb{position:relative!important;display:flex!important;flex-direction:column!important;min-width:0!important;width:100%!important;padding:3px!important;overflow:hidden!important;background:#171a1d!important;color:#fff!important;border:2px solid #454b52!important;border-radius:9px!important;text-align:left!important}
-#gallery .thumb img{display:block!important;width:100%!important;object-fit:cover!important;border-radius:5px!important}
-#gallery .thumb span{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;color:#e5e7eb!important}
-#gallery .thumb[aria-pressed="true"]{background:#12452b!important;border:3px solid #35d07f!important;box-shadow:0 0 0 2px #35d07f!important}
-#gallery .thumb[aria-pressed="true"] span{color:#8df0b5!important;font-weight:800!important}
-#gallery .thumb[aria-pressed="true"]::after{content:"✓ SELECTED";display:block!important;padding:4px 2px!important;color:#8df0b5!important;font-size:.68rem!important;font-weight:900!important;letter-spacing:.3px}
-#gallery .thumb:focus-visible,#videoTimeline button:focus-visible{outline:3px solid #35d07f!important;outline-offset:3px!important}
-#videoTimeline button[aria-pressed="true"]{background:#14532d!important;color:#fff!important;border:2px solid #35d07f!important;font-weight:800!important}
-#videoTimeline button[aria-pressed="true"]::after{content:" ✓ SELECTED"}
-/* Build 63: TalkBack-friendly navigation and visible keyboard/screen-reader focus. */
-:focus{outline:3px solid #45dc83!important;outline-offset:3px!important}
-button:focus, a:focus, input:focus, select:focus, textarea:focus{scroll-margin:90px!important}
-button,[role="button"],input,select,textarea{touch-action:manipulation}
-.bottom-nav button{flex:0 0 84px!important}
-.bottom-nav button[aria-current="page"]{background:#176b3b!important;color:#fff!important;border:2px solid #45dc83!important}
-.editor-tools button:focus-visible,.bottom-nav button:focus-visible{outline:3px solid #45dc83!important;outline-offset:3px!important}
-.editor-tools,.bottom-nav{-webkit-overflow-scrolling:touch}
-/* Build 62: consistent dark editor, real horizontal swipe rails, and reliable photo framing. */
-:root{color-scheme:dark;--bg:#050505;--panel:#111315;--panel2:#202327;--text:#fff;--muted:#c5c9ce;--accent:#35d07f;--line:#383d43;--good:#78e6a2}
-html,body,body.editing-stage,body.setup-stage{background:#050505!important;color:#fff!important}
-body,main,header,.tab-page{background:#050505!important;color:#fff!important}
-.app-header{background:#050505!important;color:#fff!important;border-bottom:1px solid #34383d!important}
-.app-header h1,h1,h2,h3,label,.panel h2{color:#fff!important}
-main{max-width:100%!important;padding:8px 8px 12px!important}
-.panel,.workflow-card,.home-hero{background:#111315!important;color:#fff!important;border:1px solid #383d43!important;box-shadow:none!important}
-.help,small,.muted,header p,footer{color:#c5c9ce!important}
-input[type=text],input[type=number],input[type=file],select,textarea,.export-settings-panel select{background:#202327!important;color:#fff!important;border:1px solid #555b62!important}
-button{background:#f2f2f2!important;color:#101010!important;border:1px solid #f2f2f2!important}
-button.primary,.top-export,#continueToEditing,.home-hero button,.keyframe-dock button,#videoPlayToggle{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important}
-.preview{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:210px!important;max-height:none!important;aspect-ratio:16/9;background:#000!important;border:1px solid #4a4f55!important;overflow:hidden!important;isolation:isolate}
-#preview img{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center!important;transform-origin:center center!important;touch-action:pan-y!important;will-change:transform}
-#preview .empty{color:#d2d5d9!important}
-#preview-heading{color:#fff!important}
-#sceneAnnouncement,.status{background:#171c19!important;color:#9af0b7!important;border:1px solid #315d40!important}
-#page-edit>section[aria-label="Editing tool categories"]{order:3!important;background:transparent!important}
-#page-edit>section[aria-labelledby="preview-heading"]{order:1!important;background:#090a0c!important}
-.editor-tools,body.editing-stage .editor-tools{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:8px!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scroll-snap-type:x proximity!important;scrollbar-width:thin!important;padding:8px 2px 12px!important;margin:0!important;white-space:nowrap!important}
-.editor-tools button,body.editing-stage .editor-tools button{display:flex!important;flex:0 0 88px!important;min-width:88px!important;max-width:88px!important;height:68px!important;min-height:68px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;scroll-snap-align:start!important;background:#f1f1f1!important;color:#111!important;border:1px solid #777!important;border-radius:9px!important;padding:5px!important}
-.editor-tools button .tool-icon,.editor-tools button .tool-label{color:#111!important}
-.editor-tools button[aria-pressed=true]{background:#176b3b!important;border:2px solid #45dc83!important}
-.editor-tools button[aria-pressed=true] .tool-icon,.editor-tools button[aria-pressed=true] .tool-label{color:#fff!important}
-.keyframe-dock{background:#111315!important;border:1px solid #383d43!important;color:#fff!important}
-.keyframe-dock span{color:#d0d4d8!important}
-.bottom-nav,body.editing-stage .bottom-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1100!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scrollbar-width:thin!important;white-space:nowrap!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom))!important;background:#08090a!important;border-top:1px solid #42474d!important;box-shadow:none!important}
-.bottom-nav button,body.editing-stage .bottom-nav button{display:block!important;flex:0 0 84px!important;min-width:84px!important;max-width:84px!important;min-height:48px!important;background:#202327!important;color:#fff!important;border:1px solid #444a51!important;border-radius:8px!important;font-size:.75rem!important;white-space:nowrap!important}
-.bottom-nav button[aria-selected=true]{background:#176b3b!important;color:#fff!important;border:1px solid #45dc83!important}
-.export-settings-panel{background:#111315!important;color:#fff!important;border:1px solid #555!important}
-.export-settings-panel h2,.export-settings-panel label{color:#fff!important}
-.export-settings-panel select{background:#202327!important;color:#fff!important}
-.video-timeline-panel{background:#111315!important;color:#fff!important;border-color:#444!important}
-.video-timeline-panel h3{color:#fff!important}
-.video-timeline button{background:#202327!important;color:#fff!important;border-color:#555!important}
-#videoTimelineStatus{background:#171c19!important;color:#d5d9dd!important}
-body.editing-stage{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
-@media(max-width:699px){
- body.editing-stage main{height:calc(100dvh - 116px - env(safe-area-inset-bottom))!important;min-height:0!important}
- body.editing-stage .tab-page{height:100%!important;min-height:0!important}
- body.editing-stage .tab-page>section.panel[aria-label="Editing tool categories"]{flex:0 0 auto!important;overflow:visible!important}
-}
 
-/* Professional editing dock: direct, accessible clip actions without gesture-only controls. */
-.pro-action-dock{display:grid;gap:7px;margin:10px 0 12px;padding:11px;background:#15191d;border:1px solid #3b444c;border-radius:10px}
-.pro-action-dock h3{margin:0;color:#fff;font-size:.9rem;font-weight:750}
-.pro-action-hint{margin:0;color:#d1d7dc;font-size:.76rem;line-height:1.4}
-.pro-action-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.pro-action-buttons button{min-width:0;min-height:48px!important;padding:8px 4px!important;background:#252b31!important;color:#fff!important;border:1px solid #68727b!important;border-radius:8px!important;font-size:.78rem!important;font-weight:750!important}
-.pro-action-buttons button:focus-visible{outline:3px solid #54e58c!important;outline-offset:2px!important}
-#proUndoAction,#proRedoAction{border-color:#4c9bd4!important}
-#proSplitAction{background:#174d35!important;border-color:#45d68a!important}
-#proDeleteAction{border-color:#d56a6a!important}
-.pro-action-status{margin:0;padding:7px 8px;background:#101d16;color:#b9f5ce;border:1px solid #356748;border-radius:7px;font-size:.75rem;line-height:1.4}
-@media(max-width:360px){.pro-action-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}.pro-action-buttons button{min-height:46px!important}}
-@media(min-width:700px){.pro-action-dock{max-width:100%}.pro-action-buttons{max-width:560px}}
-</style>
+
