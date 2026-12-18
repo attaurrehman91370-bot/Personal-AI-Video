@@ -68,6 +68,10 @@ jobs:
           unnamed = [b["id"] or "(no id)" for b in audit.buttons if not (b["label"].strip() or b["text"].strip())]
           if unnamed:
               raise SystemExit("Buttons without accessible names: " + ", ".join(unnamed))
+          scripts = "\\n".join(__import__("re").findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>", html, __import__("re").I))
+          unreferenced = [b["id"] for b in audit.buttons if b["id"] and b["id"] not in scripts]
+          if unreferenced:
+              raise SystemExit("Button IDs not referenced by editor logic: " + ", ".join(unreferenced))
           required_hidden = ["stopVoiceoverRecording", "pauseKeyframes", "stopKeyframes", "stopAiRemove", "stopSpeech", "stopImageAnalysis", "stopAutoArrange", "stopAutoTranscribe", "cancelExport"]
           by_id = {button["id"]: button for button in audit.buttons if button["id"]}
           for button_id in required_hidden:
