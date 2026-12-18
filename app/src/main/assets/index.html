@@ -812,7 +812,7 @@ function renderSfxTracks(){
 }
 $('musicFile')?.addEventListener('change',e=>{const f=e.target.files?.[0]||null;if(musicFile&&$('musicPlayer').src)URL.revokeObjectURL($('musicPlayer').src);musicFile=f;if(f){$('musicPlayer').src=URL.createObjectURL(f);$('musicPlayer').hidden=false;announce('audioStudioStatus',`Background music selected: ${f.name}.`)}else{$('musicPlayer').removeAttribute('src');$('musicPlayer').hidden=true;announce('audioStudioStatus','Background music cleared.')}updateRestoreStatus()});
 $('sfxFiles')?.addEventListener('change',e=>{const added=Array.from(e.target.files||[]);added.forEach(file=>{const saved=pendingSfxNames.find(x=>x.name===file.name);sfxTracks.push({file,url:URL.createObjectURL(file),start:Number(saved?.start)||0,volume:saved?.volume===undefined?100:Number(saved.volume)});pendingSfxNames=pendingSfxNames.filter(x=>x.name!==file.name)});renderSfxTracks();announce('audioStudioStatus',`${added.length} sound effect(s) added. ${sfxTracks.length} total. Set each start time and volume.`);updateRestoreStatus();e.target.value=''});
-$('clearMedia')?.addEventListener('click',()=>{musicFile=null;sfxTracks=[];$('musicFile').value='';$('sfxFiles').value='';});
+
 $('subtitleStyle')?.addEventListener('change',()=>announce('subtitleStatus',`Subtitle appearance changed to ${$('subtitleStyle').selectedOptions[0].text}.`));
 // Real-time canvas export. MP4 is used only when MediaRecorder reports support.
 let exportCancelled=false, exportObjectUrl=null, audioContext=null, audioSourceNode=null, voiceGainNode=null, voiceAnalyser=null, musicSourceNode=null, musicGainNode=null, sfxNodes=[];
