@@ -1925,3 +1925,19 @@ body.setup-stage main{overflow-y:auto}
 body.setup-stage:not(.dashboard-stage) .home-screen{display:none!important}
 body.setup-stage:not(.dashboard-stage) .panel{background:#15171a!important;color:#fff!important}
 </style>
+
+<style>
+/* Build 61: fixed editor canvas; only the selected tool workspace may scroll internally. */
+@media (min-width:0px){
+ body.editing-stage{overflow:hidden!important;height:100dvh!important;min-height:0!important}
+ body.editing-stage main{overflow:hidden!important;min-height:0!important}
+ body.editing-stage .tab-page{display:flex;flex-direction:column;overflow:hidden!important;min-height:0!important;height:100%;overscroll-behavior:none}
+ body.editing-stage .tab-page>section.panel{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:24px}
+ body.editing-stage .tab-page>section.panel[hidden]{display:none!important}
+ body.editing-stage .tab-page>section.panel[aria-label="Editing tool categories"]{flex:0 0 auto;overflow:visible;padding-bottom:8px}
+ body.editing-stage .editor-tools{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-x:contain;scrollbar-width:thin;max-width:100%;padding-bottom:5px}
+ body.editing-stage .editor-tools button{flex:0 0 auto;min-width:82px}
+ body.editing-stage .bottom-nav{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;white-space:nowrap;overscroll-behavior-x:contain}
+ body.editing-stage .bottom-nav button{flex:0 0 auto}
+}
+</style>
