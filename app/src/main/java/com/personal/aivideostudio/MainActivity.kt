@@ -136,8 +136,9 @@ class MainActivity : ComponentActivity() {
         }
         root.addView(nativePlayerView, FrameLayout.LayoutParams(0, 0))
         setContentView(root)
-        if (savedInstanceState == null) web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
-        else web.restoreState(savedInstanceState)
+        // Always start at the clean dashboard. Do not restore a stale WebView import/editor page after process recreation.
+        web.clearHistory()
+        web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
     }
 
     private fun dp(value: Double): Int = (value * resources.displayMetrics.density).toInt().coerceAtLeast(0)
@@ -336,13 +337,17 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onSaveInstanceState(out: Bundle) {
-        web.saveState(out)
+        // The editor deliberately restarts at the dashboard instead of restoring a stale picker page.
         super.onSaveInstanceState(out)
     }
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-        if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
+        if (!::web.isInitialized) { super.onBackPressed(); return }
+        web.evaluateJavascript("(document.body.classList.contains('dashboard-stage') ? 'home' : 'inside')") { result ->
+            if (result == "\"home\"") super.onBackPressed()
+            else web.evaluateJavascript("window.personalStudioNavigation && window.personalStudioNavigation.showHome(true)", null)
+        }
     }
 
     override fun onDestroy() {
