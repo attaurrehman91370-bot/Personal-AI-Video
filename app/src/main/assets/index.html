@@ -606,7 +606,17 @@ try{
  const keyframeDock=editToolbar.querySelector('.keyframe-dock');
  const previewPanel=pages.edit.querySelector('section[aria-labelledby="preview-heading"]');
  if(previewPanel&&keyframeDock)previewPanel.after(keyframeDock);
- editToolbar.querySelector('#openKeyframing')?.addEventListener('click',()=>{const panel=document.getElementById('keyframe-heading')?.closest('section');panel?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('addKeyframe')?.focus({preventScroll:true});announce('editorToolStatus','Keyframing controls opened at the bottom of the Edit workspace.');});
+ function showEditToolPanel(tool){
+  const targetMap={edit:'preview-heading',adjust:'effects-heading',effects:'effects-heading',text:'titleText',background:'backgroundInfo',keyframes:'keyframe-heading'};
+  const target=document.getElementById(targetMap[tool]||'preview-heading');
+  const panel=target?.closest('section.panel')||previewPanel;
+  pages.edit.querySelectorAll(':scope > section.panel').forEach(section=>{section.hidden=section!==editToolbar&&section!==panel;});
+  if(panel)panel.hidden=false;
+  editToolbar.querySelectorAll('[data-tool]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.tool===tool?'true':'false'));
+  announce('editorToolStatus',(tool==='keyframes'?'Keyframing':tool.charAt(0).toUpperCase()+tool.slice(1))+' controls opened.');
+ }
+ showEditToolPanel('edit');
+ editToolbar.querySelector('#openKeyframing')?.addEventListener('click',()=>{showEditToolPanel('keyframes');document.getElementById('addKeyframe')?.focus({preventScroll:true});});
  const toolTargets={edit:'preview-heading',adjust:'effects-heading',effects:'effects-heading',text:'titleText',audio:'audio-page-heading',background:'backgroundInfo',format:'exportSize',timeline:'timeline-heading'};
  editToolbar.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{
   const tool=btn.dataset.tool;editToolbar.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',x===btn?'true':'false'));
@@ -614,8 +624,8 @@ try{
   if(tool==='timeline'){activate('timeline',true);document.getElementById('timeline-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('editorToolStatus','Timeline tools opened.');return}
   if(tool==='format'){activate('export',true);document.getElementById('exportSize')?.focus();document.getElementById('exportSize')?.scrollIntoView({behavior:'smooth',block:'center'});announce('editorToolStatus','Format controls opened in Export.');return}
   if(tool==='background'){const info=document.getElementById('backgroundInfo');info?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('chromaEnabled')?.focus({preventScroll:true});announce('editorToolStatus','Background removal and replacement controls opened. Chroma key works best on a solid-color background.');return}
-  const target=document.getElementById(toolTargets[tool]);if(target){target.scrollIntoView({behavior:'smooth',block:'start'});if(tool==='text')target.focus();}
-  announce('editorToolStatus',tool.charAt(0).toUpperCase()+tool.slice(1)+' controls selected.');
+  showEditToolPanel(tool);
+  const target=document.getElementById(toolTargets[tool]);if(tool==='text'&&target)target.focus({preventScroll:true});
  }));
  const voiceLabel=main.querySelector('label[for="audio"]'),voiceInput=document.getElementById('audio'),voicePlayer=document.getElementById('audioPlayer');
  const voicePanel=document.createElement('div');voicePanel.className='kf';voicePanel.setAttribute('aria-label','Voiceover audio import');if(voiceLabel)voicePanel.appendChild(voiceLabel);if(voiceInput)voicePanel.appendChild(voiceInput);if(voicePlayer)voicePanel.appendChild(voicePlayer);
