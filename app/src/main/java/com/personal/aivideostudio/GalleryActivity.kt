@@ -14,6 +14,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Size
+import android.os.Handler
+import android.os.Looper
+import android.util.LruCache
+import java.util.concurrent.Executors
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -35,6 +39,11 @@ class GalleryActivity : Activity() {
     private lateinit var countButton: Button
     private lateinit var adapter: MediaAdapter
     private val permissionRequest = 5201
+    private val thumbnailExecutor = Executors.newFixedThreadPool(3)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val thumbnailCache = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 8).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -209,18 +218,36 @@ class GalleryActivity : Activity() {
             }
             val image = (frame.getChildAt(0) as? ImageView) ?: ImageView(this@GalleryActivity).also {
                 it.scaleType = ImageView.ScaleType.CENTER_CROP
+                it.setBackgroundColor(Color.rgb(38, 38, 38))
                 frame.addView(it, FrameLayout.LayoutParams(-1, -1))
             }
-            try {
-                val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= 29) {
-                    contentResolver.loadThumbnail(item.uri, Size(240, 240), null)
-                } else {
-                    contentResolver.openInputStream(item.uri)?.use { BitmapFactory.decodeStream(it) } ?: Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
-                }
-                image.setImageBitmap(bitmap)
-            } catch (_: Exception) {
+            val cacheKey = item.uri.toString()
+            image.tag = cacheKey
+            val cached = thumbnailCache.get(cacheKey)
+            if (cached != null && !cached.isRecycled) {
+                image.setImageBitmap(cached)
+            } else {
                 image.setImageDrawable(null)
-                frame.setBackgroundColor(Color.LTGRAY)
+                thumbnailExecutor.execute {
+                    val bitmap = try {
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            contentResolver.loadThumbnail(item.uri, Size(240, 240), null)
+                        } else {
+                            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                            contentResolver.openInputStream(item.uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                            var sample = 1
+                            while (bounds.outWidth / sample > 480 || bounds.outHeight / sample > 480) sample *= 2
+                            val options = BitmapFactory.Options().apply { inSampleSize = sample.coerceAtLeast(1); inPreferredConfig = Bitmap.Config.RGB_565 }
+                            contentResolver.openInputStream(item.uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                        }
+                    } catch (_: Exception) { null }
+                    if (bitmap != null) {
+                        thumbnailCache.put(cacheKey, bitmap)
+                        mainHandler.post {
+                            if (image.tag == cacheKey && !isFinishing) image.setImageBitmap(bitmap)
+                        }
+                    }
+                }
             }
             val badge = (frame.getChildAt(1) as? TextView) ?: TextView(this@GalleryActivity).also {
                 it.gravity = Gravity.CENTER
@@ -239,6 +266,11 @@ class GalleryActivity : Activity() {
             frame.isClickable = true
             return frame
         }
+    }
+
+    override fun onDestroy() {
+        thumbnailExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     private fun AbsListViewParams() = AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, 132)
