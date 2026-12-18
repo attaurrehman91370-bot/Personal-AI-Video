@@ -280,7 +280,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .export-settings-panel button{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important;width:100%;margin-top:10px}
 .preview-play-row{display:flex;justify-content:center;align-items:center;padding:8px 0 10px}
 #videoPlayToggle{min-width:138px;min-height:48px!important;border-radius:24px!important;background:#dc2626!important;color:#fff!important;border:0!important;font-size:1rem!important}
-#videoPlayToggle:disabled{opacity:.5}
+#videoPlayToggle:disabled{opacity:.5}#exportVideo{display:none!important}
 .video-timeline-panel{margin:4px 0 12px;padding:10px;background:#f6f6f6;border:1px solid #dedede;border-radius:10px;color:#171717}
 .video-timeline-panel[hidden]{display:none!important}
 .video-timeline-panel h3{color:#171717!important;margin:0 0 8px;font-size:.9rem}
@@ -292,7 +292,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 /* Preview first, playback and timeline immediately below */
 #page-edit>section[aria-labelledby="preview-heading"]{order:1}
 #page-edit>section[aria-label="Editing tool categories"]{order:3}
-#page-edit>section[aria-labelledby="keyframe-heading"]{order:4}
+#page-edit>section[aria-labelledby="keyframe-heading"]{order:5}.keyframe-dock{order:4}
 
 </style>
 </head>
@@ -1075,7 +1075,7 @@ async function runVideoExport(){
    sfxTracks.forEach((track,i)=>{const el=new Audio(track.url);el.preload='auto';const src=audioContext.createMediaElementSource(el),gain=audioContext.createGain();src.connect(gain);gain.connect(audioContext.destination);gain.connect(dest);gain.gain.value=Math.max(0,Math.min(2,Number(track.volume)/100));sfxNodes.push({el,gain,src,track,started:false,index:i});});
    audioStream=dest.stream;audioStream.getAudioTracks().forEach(t=>stream.addTrack(t));
   }
-  recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.min(12000000,Math.max(2500000,width*height*fps/7))});
+  const exportQuality=$('exportQuality')?.value||'high';const qualityBitrate=exportQuality==='standard'?3000000:exportQuality==='maximum'?12000000:6500000;recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.min(qualityBitrate,Math.max(2500000,width*height*fps/7))});
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=e=>reject(e.error||new Error('Recorder error'))});
   exportCancelled=false;$('exportVideo').disabled=true;$('cancelExport').disabled=false;$('exportBar').value=0;$('downloadVideo').hidden=true;
