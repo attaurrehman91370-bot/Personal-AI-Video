@@ -1024,6 +1024,39 @@ $('musicFile')?.addEventListener('change',e=>{const f=e.target.files?.[0]||null;
 $('sfxFiles')?.addEventListener('change',e=>{const added=Array.from(e.target.files||[]);added.forEach(file=>{const saved=pendingSfxNames.find(x=>x.name===file.name);sfxTracks.push({file,url:URL.createObjectURL(file),start:Number(saved?.start)||0,duration:Math.max(0,Number(saved?.duration)||0),volume:saved?.volume===undefined?100:Number(saved.volume),fadeIn:Math.max(0,Number(saved?.fadeIn)||0),fadeOut:Math.max(0,Number(saved?.fadeOut)||0)});pendingSfxNames=pendingSfxNames.filter(x=>x.name!==file.name)});renderSfxTracks();announce('audioStudioStatus',`${added.length} sound effect(s) added. ${sfxTracks.length} total. Set each start time and volume.`);updateRestoreStatus();e.target.value=''});
 
 $('subtitleStyle')?.addEventListener('change',()=>announce('subtitleStatus',`Subtitle appearance changed to ${$('subtitleStyle').selectedOptions[0].text}.`));
+// Build a compact, offline voice-activity envelope for deterministic music ducking.
+async function createVoiceDuckingEnvelope(audioCtx,file,thresholdPercent){
+ if(!file||!audioCtx)return null;
+ const bytes=await file.arrayBuffer();
+ const buffer=await audioCtx.decodeAudioData(bytes.slice(0));
+ const step=.05,frames=Math.max(1,Math.ceil(buffer.duration/step)),channels=buffer.numberOfChannels;
+ const channelData=Array.from({length:channels},(_,i)=>buffer.getChannelData(i));
+ const threshold=Math.max(.001,Math.min(.5,Number(thresholdPercent||4)/100));
+ const strength=Math.max(0,Math.min(1,Number($('duckingAmount')?.value??75)/100));
+ const attack=Math.max(.02,Math.min(2,Number($('duckingAttack')?.value)||.08));
+ const release=Math.max(.05,Math.min(3,Number($('duckingRelease')?.value)||.45));
+ const values=new Float32Array(frames);let current=1;
+ for(let frame=0;frame<frames;frame++){
+  const from=Math.floor(frame*step*buffer.sampleRate),to=Math.min(buffer.length,Math.max(from+1,Math.floor((frame+1)*step*buffer.sampleRate)));
+  let sum=0,count=0;
+  for(let c=0;c<channels;c++){const data=channelData[c];for(let i=from;i<to;i+=4){const v=data[i]||0;sum+=v*v;count++;}}
+  const rms=count?Math.sqrt(sum/count):0;
+  const activity=Math.max(0,Math.min(1,(rms-threshold)/(threshold*2)));
+  const target=1-strength*activity;
+  const tau=target<current?attack:release;
+  const alpha=1-Math.exp(-step/tau);
+  current+=((target-current)*alpha);
+  values[frame]=current;
+ }
+ return {step,values,duration:buffer.duration};
+}
+function duckGainAt(envelope,globalTime,voiceStart){
+ if(!envelope||$('duckingEnabled')?.checked===false)return 1;
+ const local=globalTime-voiceStart;
+ if(local<0||local>=envelope.duration)return 1;
+ const index=Math.max(0,Math.min(envelope.values.length-1,Math.floor(local/envelope.step)));
+ return envelope.values[index];
+}
 // Real-time canvas export. MP4 is used only when MediaRecorder reports support.
 let exportCancelled=false, exportObjectUrl=null, audioContext=null, audioSourceNode=null, voiceGainNode=null, voiceAnalyser=null, musicSourceNode=null, musicGainNode=null, sfxNodes=[];
 function chooseRecorderMime(){
@@ -1132,7 +1165,7 @@ async function runVideoExport(){
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
  if(!ctx){announce('exportProgress','Could not create export canvas.');return}
  const mime=chooseRecorderMime();if(!mime){announce('exportProgress','No supported MP4 or WebM format is available.');return}
- let recorder=null,stream=null,chunks=[],videoEls=[],audioNodes=[],audioCtx=null,audioDestination=null,preparedSfx=[],voiceEl=null,musicEl=null,mixEls=[],audioStartTimers=[];
+ let recorder=null,stream=null,chunks=[],videoEls=[],audioNodes=[],audioCtx=null,audioDestination=null,preparedSfx=[],voiceEl=null,musicEl=null,mixEls=[],audioStartTimers=[],voiceDuckingEnvelope=null;
  const videos=videoFiles.slice(0,12),steps=scenes.length;
  try{
   announce('exportProgress','Preparing combined timeline: '+scenes.filter(x=>x.type==='image').length+' photos and '+scenes.filter(x=>x.type==='video').length+' videos in timeline order.');
@@ -1154,7 +1187,7 @@ async function runVideoExport(){
     if(!track.file||!Number.isFinite(Number(track.start))||Number(track.volume)<=0)continue;
     const bytes=await track.file.arrayBuffer();
     const buffer=await audioCtx.decodeAudioData(bytes.slice(0));
-    preparedSfx.push({buffer,start:Math.max(0,Number(track.start)||0),duration:Math.max(0,Number(track.duration)||0),volume:Math.max(0,Math.min(2,Number(track.volume||100)/100))});
+    preparedSfx.push({buffer,start:Math.max(0,Number(track.start)||0),duration:Math.max(0,Number(track.duration)||0),fadeIn:Math.max(0,Number(track.fadeIn)||0),fadeOut:Math.max(0,Number(track.fadeOut)||0),volume:Math.max(0,Math.min(2,Number(track.volume||100)/100))});
    }
    dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
   }else{
@@ -1166,11 +1199,10 @@ async function runVideoExport(){
   exportCancelled=false;$('exportVideo').disabled=true;$('cancelExport').disabled=false;$('exportBar').value=0;$('downloadVideo').hidden=true;
   if(window.AndroidSave&&window.__beginNativeStreamSave){nativeStreamSave=await window.__beginNativeStreamSave('personal-ai-video-studio-complete-project.'+(mime.includes('mp4')?'mp4':'webm'),mime);if(!nativeStreamSave)announce('exportProgress','Save As was cancelled. Export will use temporary browser storage instead.')}
   recorder.start(1000);
-  mixEls.forEach(track=>{const start=Math.max(0,track.start),timelineRemaining=Math.max(0,scenes.reduce((sum,scene)=>sum+Math.max(.2,Number(scene.duration)||5),0)-start),effectiveDuration=track.isVoice?Math.min(track.duration>0?track.duration:(Number.isFinite(track.el.duration)?track.el.duration:timelineRemaining),timelineRemaining):(track.duration>0?track.duration:timelineRemaining),fadeOut=Math.min(track.fadeOut||0,effectiveDuration),fadeIn=Math.min(track.fadeIn||0,Math.max(0,effectiveDuration-fadeOut));const timer=setTimeout(()=>{if(exportCancelled)return;const now=audioCtx.currentTime,g=track.gain.gain;g.cancelScheduledValues(now);g.setValueAtTime(fadeIn>0?0:track.volume,now);if(fadeIn>0)g.linearRampToValueAtTime(track.volume,now+fadeIn);track.el.play().catch(()=>{})},start*1000);audioStartTimers.push(timer);if(fadeOut>0){const fadeTimer=setTimeout(()=>{try{const now=audioCtx.currentTime,g=track.gain.gain;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+fadeOut)}catch(e){}},Math.max(start,start+effectiveDuration-fadeOut)*1000);audioStartTimers.push(fadeTimer)}if(track.duration>0||track.isMusic){const stopTimer=setTimeout(()=>{try{track.gain.gain.setTargetAtTime(0,audioCtx.currentTime,.03);track.el.pause()}catch(e){}},(start+effectiveDuration)*1000);audioStartTimers.push(stopTimer)}});
+  mixEls.forEach(track=>{const start=Math.max(0,track.start),timelineRemaining=Math.max(0,scenes.reduce((sum,scene)=>sum+Math.max(.2,Number(scene.duration)||5),0)-start),effectiveDuration=track.isVoice?Math.min(track.duration>0?track.duration:(Number.isFinite(track.el.duration)?track.el.duration:timelineRemaining),timelineRemaining):(track.duration>0?track.duration:timelineRemaining),fadeOut=Math.min(track.fadeOut||0,effectiveDuration),fadeIn=Math.min(track.fadeIn||0,Math.max(0,effectiveDuration-fadeOut));const timer=setTimeout(()=>{if(exportCancelled)return;const now=audioCtx.currentTime,g=track.gain.gain;g.cancelScheduledValues(now);if(track.isMusic){const step=.05,voiceStart=Math.max(0,Number($('voiceStartTime')?.value)||0),base=now;g.setValueAtTime(0,base);for(let t=0;t<effectiveDuration;t+=step){const at=Math.min(effectiveDuration,t+step),fadeInGain=fadeIn>0?Math.min(1,at/fadeIn):1,fadeOutGain=fadeOut>0?Math.max(0,Math.min(1,(effectiveDuration-at)/fadeOut)):1,duck=duckGainAt(voiceDuckingEnvelope,start+at,voiceStart),value=track.volume*fadeInGain*fadeOutGain*duck;g.linearRampToValueAtTime(value,base+at);} }else{g.setValueAtTime(fadeIn>0?0:track.volume,now);if(fadeIn>0)g.linearRampToValueAtTime(track.volume,now+fadeIn);}track.el.play().catch(()=>{})},start*1000);audioStartTimers.push(timer);if(fadeOut>0&&!track.isMusic){const fadeTimer=setTimeout(()=>{try{const now=audioCtx.currentTime,g=track.gain.gain;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+fadeOut)}catch(e){}},Math.max(start,start+effectiveDuration-fadeOut)*1000);audioStartTimers.push(fadeTimer)}if(track.duration>0||track.isMusic){const stopTimer=setTimeout(()=>{try{track.gain.gain.setTargetAtTime(0,audioCtx.currentTime,.03);track.el.pause()}catch(e){}},(start+effectiveDuration)*1000);audioStartTimers.push(stopTimer)}});
   if(audioCtx&&typeof preparedSfx!=='undefined')preparedSfx.forEach(track=>{
    const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();
-   source.buffer=track.buffer;gain.gain.value=track.volume;source.connect(gain);gain.connect(audioDestination);
-   source.start(audioCtx.currentTime+track.start);if(track.duration>0)source.stop(audioCtx.currentTime+track.start+track.duration);sfxNodes.push({source,gain});
+   source.buffer=track.buffer;source.connect(gain);gain.connect(audioDestination);const when=audioCtx.currentTime+track.start,duration=Math.min(track.duration>0?track.duration:track.buffer.duration,track.buffer.duration),fadeOut=Math.min(track.fadeOut,duration),fadeIn=Math.min(track.fadeIn,Math.max(0,duration-fadeOut));gain.gain.setValueAtTime(fadeIn>0?0:track.volume,when);if(fadeIn>0)gain.gain.linearRampToValueAtTime(track.volume,when+fadeIn);if(fadeOut>0){gain.gain.setValueAtTime(track.volume,when+duration-fadeOut);gain.gain.linearRampToValueAtTime(0,when+duration);}source.start(when);source.stop(when+duration);sfxNodes.push({source,gain});
   });
   for(let i=0;i<scenes.length&&!exportCancelled;i++){
    const sc=scenes[i],kind=sc.type||'image';
