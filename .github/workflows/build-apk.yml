@@ -21,16 +21,17 @@ jobs:
         run: |
           python3 - <<'PY'
           import re
+          import subprocess
           from pathlib import Path
+
           html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
-          script_text = "".join(scripts)
+          scripts = re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, re.IGNORECASE)
           if not scripts:
               raise SystemExit("No inline JavaScript blocks found")
           for index, script in enumerate(scripts):
               path = Path(f"/tmp/personal-studio-script-{index}.mjs")
               path.write_text(script, encoding="utf-8")
-              print(f"Checking inline script {index + 1}/{len(scripts)}")
-              import subprocess
+              print(f"Checking inline JavaScript {index + 1}/{len(scripts)}")
               subprocess.run(["node", "--check", str(path)], check=True)
           PY
       - name: Validate editor controls and accessibility basics
@@ -68,8 +69,8 @@ jobs:
           unnamed = [b["id"] or "(no id)" for b in audit.buttons if not (b["label"].strip() or b["text"].strip())]
           if unnamed:
               raise SystemExit("Buttons without accessible names: " + ", ".join(unnamed))
-          scripts = "\\n".join(__import__("re").findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>", html, __import__("re").I))
-          unreferenced = [b["id"] for b in audit.buttons if b["id"] and b["id"] not in script_text]
+          scripts = "".join(__import__("re").findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, __import__("re").I))
+          unreferenced = [b["id"] for b in audit.buttons if b["id"] and b["id"] not in scripts]
           if unreferenced:
               raise SystemExit("Button IDs not referenced by editor logic: " + ", ".join(unreferenced))
           required_hidden = ["stopVoiceoverRecording", "pauseKeyframes", "stopKeyframes", "stopAiRemove", "stopSpeech", "stopImageAnalysis", "stopAutoArrange", "stopAutoTranscribe", "cancelExport"]
@@ -77,7 +78,7 @@ jobs:
           for button_id in required_hidden:
               if button_id not in by_id or not by_id[button_id]["hidden"]:
                   raise SystemExit(f"Contextual control must start hidden: {button_id}")
-          print(f"Editor audit passed: {len(audit.ids)} unique IDs, {len(audit.buttons)} accessible buttons, contextual stop/cancel controls hidden.")
+          print(f"Editor audit passed: {len(audit.ids)} IDs, {len(audit.buttons)} accessible buttons, all ID buttons referenced, and contextual stop/cancel controls hidden.")
           PY
       - name: Check whether stable signing is configured
         id: signing
