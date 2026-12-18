@@ -331,6 +331,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         nativePlayer?.pause()
+        if (::web.isInitialized) web.evaluateJavascript("window.__nativePlaybackPaused && window.__nativePlaybackPaused();", null)
         super.onPause()
     }
 
