@@ -512,6 +512,18 @@ p.help,.muted,.tile-desc,.tool-label{color:var(--text-muted)}
 .home-footnote{margin:0;text-align:center;color:var(--text-muted);font-size:.7rem}
 @media(max-width:390px){.home-screen{gap:17px}.home-hero{padding:18px}.home-hero h3{font-size:1.35rem}.home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-tool{min-height:70px;flex-direction:row;align-items:center}}
 
+
+/* Editor tool dock and focused editing controls */
+.editor-tools{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 2px 12px;scrollbar-width:thin}
+.editor-tools button{display:flex;flex:0 0 82px;min-width:82px;min-height:64px;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;border:1px solid var(--stroke);border-radius:12px;background:var(--surface-2);color:var(--text-primary)}
+.editor-tools button[aria-pressed="true"]{border:2px solid var(--brand);background:rgba(59,130,246,.14);color:#fff}
+.editor-tools .tool-icon{display:grid;place-items:center;min-height:22px;font-size:20px;font-weight:700;line-height:1}
+.editor-tools .tool-label{font-size:11px;line-height:1.2;text-align:center;white-space:normal}
+.editor-tool-status{min-height:24px;margin:4px 0 8px}
+.keyframe-dock{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.keyframe-dock button{min-height:44px}
+.tab-page .panel[hidden]{display:none!important}
+@media(max-width:600px){.editor-tools{margin-inline:-4px;padding-inline:4px}.editor-tools button{flex-basis:76px;min-width:76px}.editor-tools .tool-label{font-size:10px}}
 </style>
 
 <style id="media-import-design">
@@ -928,6 +940,8 @@ try{
   <button type="button" data-tool="effects" aria-pressed="false"><span class="tool-icon" aria-hidden="true">✧</span><span class="tool-label">Effects</span></button>
   <button type="button" data-tool="adjust" aria-pressed="false"><span class="tool-icon" aria-hidden="true">◒</span><span class="tool-label">Adjust</span></button>
   <button type="button" data-tool="filter" aria-pressed="false"><span class="tool-icon" aria-hidden="true">◐</span><span class="tool-label">Filter</span></button>
+  <button type="button" data-tool="captions" aria-pressed="false"><span class="tool-icon" aria-hidden="true">CC</span><span class="tool-label">Captions</span></button>
+  <button type="button" data-tool="transition" aria-pressed="false"><span class="tool-icon" aria-hidden="true">⇄</span><span class="tool-label">Transition</span></button>
   <button type="button" data-tool="edit" aria-pressed="true"><span class="tool-icon" aria-hidden="true">✂</span><span class="tool-label">Edit</span></button>
  </div><p id="editorToolStatus" class="status editor-tool-status" role="status" aria-live="polite">Edit workspace selected.</p><div class="keyframe-dock"><button type="button" id="openKeyframing" aria-label="Open accessible keyframing controls">◇ Keyframing</button><span>Motion keyframes</span></div></section>`;
  main.insertBefore(editToolbar,pages.edit);
@@ -945,11 +959,13 @@ try{
  editToolbar.hidden=false;
  showEditToolPanel('edit');
  editToolbar.querySelector('#openKeyframing')?.addEventListener('click',()=>{showEditToolPanel('keyframes');document.getElementById('addKeyframe')?.focus({preventScroll:true});});
- const toolTargets={edit:'selectAnimationButton',adjust:'effectBrightness',effects:'effectBlur',filter:'filterPreset',text:'text-story-heading',audio:'audio-page-heading',background:'backgroundInfo'};
+ const toolTargets={edit:'selectAnimationButton',adjust:'effectBrightness',effects:'effectBlur',filter:'filterPreset',text:'text-story-heading',audio:'audio-page-heading',background:'backgroundInfo',transition:'transition',captions:'subtitle-heading'};
  editToolbar.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{
   const tool=btn.dataset.tool;editToolbar.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',x===btn?'true':'false'));
   if(tool==='audio'){activate('audio',true);document.getElementById('audio-page-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('editorToolStatus','Audio Studio opened.');return}
   if(tool==='text'){activate('text-story',true);document.getElementById('text-story-heading')?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('titleText')?.focus({preventScroll:true});announce('editorToolStatus','Text Library opened.');return}
+  if(tool==='captions'){activate('subtitles',true);document.getElementById('subtitle-heading')?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('autoSubtitleLanguage')?.focus({preventScroll:true});announce('editorToolStatus','Captions workspace opened. Urdu captions and subtitle timing controls are available.');return}
+  if(tool==='transition'){activate('edit',true);document.getElementById('transition')?.scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('transition')?.focus({preventScroll:true});announce('editorToolStatus','Transition controls opened. Choose a transition for the current scene.');return}
   if(tool==='background'){activate('background',true);document.getElementById('backgroundInfo')?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('chromaEnabled')?.focus({preventScroll:true});announce('editorToolStatus','Background workspace opened.');return}
   if(tool==='effects'||tool==='adjust'||tool==='filter'){activate('effects',true);const target=document.getElementById(toolTargets[tool]);target?.scrollIntoView({behavior:'smooth',block:'center'});target?.focus?.({preventScroll:true});announce('editorToolStatus',tool==='filter'?'Filter presets opened.':tool==='adjust'?'Adjust controls opened.':'Effects controls opened.');return}
   activate('edit',true);document.getElementById('selectAnimationButton')?.scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('selectAnimationButton')?.focus({preventScroll:true});announce('editorToolStatus','Edit workspace opened. Select Animation is available here.');
