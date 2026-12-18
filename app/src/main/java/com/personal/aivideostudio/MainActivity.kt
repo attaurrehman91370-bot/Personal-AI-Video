@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
     private var pendingWebPermission: PermissionRequest? = null
     private val saveReq = 4102
     private val openReq = 4103
+    private val galleryReq = 4105
     private val microphoneReq = 4104
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,12 +62,8 @@ class MainActivity : ComponentActivity() {
                 chooser?.onReceiveValue(null)
                 chooser = cb
                 return try {
-                    val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "*/*"
-                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
-                    }
-                    startActivityForResult(i, openReq)
+                    val i = Intent(this@MainActivity, GalleryActivity::class.java)
+                    startActivityForResult(i, galleryReq)
                     true
                 } catch (e: Exception) {
                     chooser = null
@@ -149,7 +146,7 @@ class MainActivity : ComponentActivity() {
     @Deprecated("Deprecated in Android")
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         super.onActivityResult(req, res, data)
-        if (req == openReq) {
+        if (req == galleryReq || req == openReq) {
             val arr = if (res == Activity.RESULT_OK && data != null) {
                 val c = data.clipData
                 if (c != null) Array(c.itemCount) { c.getItemAt(it).uri } else data.data?.let { arrayOf(it) }
