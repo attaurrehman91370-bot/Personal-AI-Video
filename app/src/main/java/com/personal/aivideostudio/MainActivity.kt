@@ -21,6 +21,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.media3.common.MediaItem
+import androidx.media3.common.C
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.Player
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
@@ -258,9 +260,9 @@ class MainActivity : ComponentActivity() {
 
     inner class NativeMediaBridge {
         @JavascriptInterface
-        fun startNativeExport(manifestJson: String, width: Int, height: Int, fps: Int, bitrate: Int): Boolean {
+        fun startNativeExport(projectJson: String): Boolean {
             if (!nativeExportBusy.compareAndSet(false, true)) return false
-            runOnUiThread { beginNativeExport(manifestJson, width, height, fps, bitrate) }
+            runOnUiThread { beginNativeExport(projectJson) }
             return true
         }
 
@@ -308,79 +310,145 @@ class MainActivity : ComponentActivity() {
     }
 
     @OptIn(UnstableApi::class)
-    private fun beginNativeExport(manifestJson: String, width: Int, height: Int, fps: Int, bitrate: Int) {
-        if (isFinishing || isDestroyed) { nativeExportBusy.set(false); return }
+    private fun beginNativeExport(projectJson: String) {
+        if (isFinishing || isDestroyed) {
+            nativeExportBusy.set(false)
+            return
+        }
         try {
-            val rootJson = JSONObject(manifestJson)
-            val clips = rootJson.optJSONArray("clips") ?: JSONArray()
+            val project = JSONObject(projectJson)
+            val settings = project.optJSONObject("export") ?: project
+            val clips = project.optJSONArray("clips") ?: JSONArray()
             require(clips.length() > 0) { "The timeline has no exportable clips." }
+
+            val width = evenDimension(settings.optInt("width", 1280))
+            val height = evenDimension(settings.optInt("height", 720))
+            val fps = settings.optInt("fps", 30).coerceIn(24, 60)
+            val quality = settings.optString("quality", "high").lowercase()
+            val bitrate = exportBitrate(width, height, fps, quality)
             val editedItems = ArrayList<EditedMediaItem>(clips.length())
+
             for (index in 0 until clips.length()) {
                 val clip = clips.getJSONObject(index)
-                val uriText = clip.getString("uri")
+                val uriText = clip.optString("uri", "")
+                require(uriText.isNotBlank()) { "Clip ${index + 1} is missing its media URI." }
                 val uri = Uri.parse(uriText)
-                require(uri.scheme == "content" || uri.scheme == "file" || uri.scheme == "https") { "Clip ${index + 1} has an invalid media URI." }
-                val durationMs = clip.optLong("durationMs", 5000L).coerceAtLeast(200L)
-                val itemBuilder = MediaItem.Builder().setUri(uri)
-                if (clip.optString("type", "video") == "image") {
-                    itemBuilder.setImageDurationMs(durationMs)
-                } else {
-                    val trimStart = clip.optLong("trimStartMs", 0L).coerceAtLeast(0L)
-                    val trimEnd = clip.optLong("trimEndMs", 0L)
-                    if (trimEnd > trimStart) {
-                        itemBuilder.setClippingConfiguration(
-                            MediaItem.ClippingConfiguration.Builder()
-                                .setStartPositionMs(trimStart)
-                                .setEndPositionMs(trimEnd)
-                                .build()
-                        )
-                    }
+                require(uri.scheme == "content" || uri.scheme == "file" || uri.scheme == "https") {
+                    "Clip ${index + 1} has an invalid media URI."
                 }
-                editedItems.add(EditedMediaItem.Builder(itemBuilder.build())
-                    .setFrameRate(fps.coerceIn(15, 60))
-                    .setEffects(Effects(emptyList(), listOf(Presentation.createForWidthAndHeight(width.coerceAtLeast(2), height.coerceAtLeast(2), Presentation.LAYOUT_SCALE_TO_FIT))))
-                    .build())
+
+                val isImage = clip.optString("type", "video") == "image"
+                val durationMs = clip.optLong("durationMs", 5000L).coerceAtLeast(200L)
+                val trimStartMs = clip.optLong("trimStartMs", 0L).coerceAtLeast(0L)
+                val trimEndMs = clip.optLong("trimEndMs", 0L)
+                val speed = clip.optDouble("speed", 1.0).toFloat().coerceIn(0.25f, 4.0f)
+                val itemBuilder = MediaItem.Builder().setUri(uri)
+
+                if (isImage) {
+                    itemBuilder.setImageDurationMs(durationMs)
+                } else if (trimEndMs > trimStartMs) {
+                    itemBuilder.setClippingConfiguration(
+                        MediaItem.ClippingConfiguration.Builder()
+                            .setStartPositionMs(trimStartMs)
+                            .setEndPositionMs(trimEndMs)
+                            .build()
+                    )
+                }
+
+                val videoEffects = listOf(
+                    Presentation.createForWidthAndHeight(
+                        width,
+                        height,
+                        Presentation.LAYOUT_SCALE_TO_FIT
+                    )
+                )
+                val editedBuilder = EditedMediaItem.Builder(itemBuilder.build())
+                    .setFrameRate(fps)
+                    .setEffects(Effects(emptyList(), videoEffects))
+
+                if (!isImage && kotlin.math.abs(speed - 1f) > 0.001f) {
+                    val speedProvider = object : SpeedProvider {
+                        override fun getSpeed(timeUs: Long): Float = speed
+                        override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
+                    }
+                    val speedEffects = Effects.createExperimentalSpeedChangingEffect(speedProvider)
+                    editedBuilder.setEffects(
+                        Effects(
+                            listOf(speedEffects.first),
+                            listOf(speedEffects.second) + videoEffects
+                        )
+                    )
+                }
+                editedItems.add(editedBuilder.build())
             }
-            val sequence = EditedMediaItemSequence(editedItems)
-            val composition = Composition.Builder(sequence).build()
+
+            val composition = Composition.Builder(EditedMediaItemSequence(editedItems)).build()
             val output = File(cacheDir, "vision-craft-native-export.mp4")
             if (output.exists()) output.delete()
             nativeExportFile = output
+
             val transformer = Transformer.Builder(this)
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
-                .setEncoderFactory(DefaultEncoderFactory.Builder(this)
-                    .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(bitrate.coerceAtLeast(1_000_000)).build())
-                    .build())
+                .setEncoderFactory(
+                    DefaultEncoderFactory.Builder(this)
+                        .setRequestedVideoEncoderSettings(
+                            VideoEncoderSettings.Builder().setBitrate(bitrate).build()
+                        )
+                        .build()
+                )
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
                         nativeProgressTask = null
                         nativeTransformer = null
                         nativeExportBusy.set(false)
-                        web.post { web.evaluateJavascript("window.__nativeExportFinished && window.__nativeExportFinished(true, 'Native MP4 export finished. Choose where to save it.');", null) }
+                        web.post {
+                            web.evaluateJavascript(
+                                "window.__nativeExportFinished && window.__nativeExportFinished(true, 'Native MP4 export finished. Choose where to save it.');",
+                                null
+                            )
+                        }
                         promptSaveNativeExport(output)
                     }
 
-                    override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                    override fun onError(
+                        composition: Composition,
+                        exportResult: ExportResult,
+                        exportException: ExportException
+                    ) {
                         nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
                         nativeProgressTask = null
                         nativeTransformer = null
                         nativeExportBusy.set(false)
-                        val message = JSONObject.quote(exportException.message ?: "Native export failed.")
-                        web.post { web.evaluateJavascript("window.__nativeExportFinished && window.__nativeExportFinished(false, $message);", null) }
+                        val message = JSONObject.quote(
+                            exportException.message ?: "Native export failed."
+                        )
+                        web.post {
+                            web.evaluateJavascript(
+                                "window.__nativeExportFinished && window.__nativeExportFinished(false, $message);",
+                                null
+                            )
+                        }
                     }
-                }).build()
+                })
+                .build()
+
             nativeTransformer = transformer
-            web.evaluateJavascript("window.__nativeExportProgress && window.__nativeExportProgress(1, 'Preparing native export');", null)
+            web.evaluateJavascript(
+                "window.__nativeExportProgress && window.__nativeExportProgress(1, 'Preparing native export');",
+                null
+            )
             val progress = object : Runnable {
                 override fun run() {
                     if (nativeTransformer !== transformer || !nativeExportBusy.get()) return
                     val holder = androidx.media3.transformer.ProgressHolder()
-                    val available = transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE
-                    if (available) {
+                    if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
                         val value = holder.progress.coerceIn(0, 99)
-                        web.evaluateJavascript("window.__nativeExportProgress && window.__nativeExportProgress($value, 'Native hardware-accelerated export');", null)
+                        web.evaluateJavascript(
+                            "window.__nativeExportProgress && window.__nativeExportProgress($value, 'Native hardware-accelerated export');",
+                            null
+                        )
                     }
                     mainHandler.postDelayed(this, 500)
                 }
@@ -392,8 +460,30 @@ class MainActivity : ComponentActivity() {
             nativeExportBusy.set(false)
             nativeTransformer = null
             val message = JSONObject.quote(error.message ?: "Could not start native export.")
-            web.evaluateJavascript("window.__nativeExportFinished && window.__nativeExportFinished(false, $message);", null)
+            web.evaluateJavascript(
+                "window.__nativeExportFinished && window.__nativeExportFinished(false, $message);",
+                null
+            )
         }
+    }
+
+    private fun evenDimension(value: Int): Int =
+        (value.coerceAtLeast(2) / 2) * 2
+
+    private fun exportBitrate(width: Int, height: Int, fps: Int, quality: String): Int {
+        val pixels = width.toLong() * height.toLong()
+        val base = when {
+            pixels >= 3840L * 2160L -> if (fps >= 60) 32_000_000 else 20_000_000
+            pixels >= 1920L * 1080L -> if (fps >= 60) 16_000_000 else 10_000_000
+            pixels >= 1280L * 720L -> if (fps >= 60) 8_000_000 else 5_000_000
+            else -> if (fps >= 60) 5_000_000 else 3_000_000
+        }
+        val multiplier = when (quality) {
+            "standard" -> 0.8
+            "maximum" -> 1.2
+            else -> 1.0
+        }
+        return (base * multiplier).toInt().coerceIn(2_000_000, 40_000_000)
     }
 
     private fun promptSaveNativeExport(file: File) {
