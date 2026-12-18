@@ -33,11 +33,27 @@ jobs:
               import subprocess
               subprocess.run(["node", "--check", str(path)], check=True)
           PY
-      - name: Build debug APK
-        run: gradle --no-daemon --refresh-dependencies assembleDebug
+      - name: Prepare stable signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::Add ANDROID_KEYSTORE_BASE64 and the three signing password/alias secrets before building an install-over-existing update."
+            exit 1
+          fi
+          mkdir -p app/signing
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/signing/release.jks
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PATH: signing/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          gradle --no-daemon --refresh-dependencies assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: Personal-AI-Video-Studio-debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Personal-AI-Video-Studio-v1.0.1-release-APK
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
