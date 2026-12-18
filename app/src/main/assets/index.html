@@ -1824,12 +1824,20 @@ async function runVideoExportInternal(){
  // Native Media3 path handles photo/video timelines when no separately imported audio layers are present.
  const visualFx=readVisualEffects(),hasVisualTreatment=visualFx.brightness!==100||visualFx.contrast!==100||visualFx.saturation!==100||visualFx.warmth!==0||visualFx.blur!==0||visualFx.vignette!==0||!!$('titleText')?.value?.trim()||subtitleCues.length>0||!!$('chromaEnabled')?.checked||!!$('aiObjectMotion')?.checked||($('transition')?.value||'fade')!=='cut';
  if(window.AndroidMedia&&window.AndroidMedia.startNativeExport&&!audioFile&&!musicFile&&!sfxTracks.length&&!hasVisualTreatment){
-  const nativeClips=scenes.map(scene=>{const file=scene.type==='video'?videoFiles[resolveTimelineVideoIndex(scene)]:files[scene.imageIndex];const uri=file?nativeUriForMedia(file):null;const durationMs=Math.max(200,Math.round(Number(scene.duration)||5)*1000),trimStartMs=Math.max(0,Math.round(Number(scene.trimStart)||0)*1000);return {type:scene.type==='video'?'video':'image',uri,durationMs,trimStartMs,trimEndMs:scene.type==='video'?trimStartMs+durationMs:0}});
+  const nativeClips=scenes.map(scene=>{
+   const file=scene.type==='video'?videoFiles[resolveTimelineVideoIndex(scene)]:files[scene.imageIndex];
+   const uri=file?nativeUriForMedia(file):null;
+   const durationMs=Math.max(200,Math.round(Number(scene.duration)||5)*1000);
+   const trimStartMs=Math.max(0,Math.round(Number(scene.trimStart)||0)*1000);
+   const trimEndMs=scene.type==='video'?(Number(scene.trimEnd)>trimStartMs/1000?Math.round(Number(scene.trimEnd)*1000):trimStartMs+durationMs):0;
+   return {type:scene.type==='video'?'video':'image',uri,durationMs,trimStartMs,trimEndMs,speed:Math.max(.25,Math.min(4,Number(scene.speed)||1))};
+  });
   if(nativeClips.some(clip=>!clip.uri)){announce('exportProgress','Native export needs Android media access. Re-select the missing photo or video from the Android gallery.');return}
   exportCancelled=false;window.__nativeExportActive=true;$('exportVideo').disabled=true;$('cancelExport').disabled=false;$('cancelExport').hidden=false;$('downloadVideo').hidden=true;updateProgressUI('export',0);
-  const started=window.AndroidMedia.startNativeExport(JSON.stringify({clips:nativeClips}),width,height,fps,bitrate);
+  const projectJson=JSON.stringify({version:1,export:{width,height,fps,quality},clips:nativeClips});
+  const started=window.AndroidMedia.startNativeExport(projectJson);
   if(!started){window.__nativeExportActive=false;$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress','A native export is already running.');}
-  else announce('exportProgress','Native Android export started. Original video audio is preserved. Separate voiceover, music and sound effects require the next audio-mixing stage.');
+  else announce('exportProgress','Native Android export started. Clip trims and speed settings are being applied. Separate voiceover, music, sound effects, titles and visual effects use the browser fallback until their native stages are integrated.');
   return;
  }
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
