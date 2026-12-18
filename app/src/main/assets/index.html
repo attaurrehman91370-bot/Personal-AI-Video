@@ -513,7 +513,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <option value="hindi">Hindi</option>
     <option value="arabic">Arabic</option>
   </select>
-  <div class="row"><button id="autoTranscribe" class="primary" type="button">Listen to audio and generate subtitles</button></div>
+  <div class="row"><button id="autoTranscribe" class="primary" type="button">Listen to audio and generate subtitles</button><button id="stopAutoTranscribe" type="button" disabled hidden>Cancel transcription</button></div>
   <div id="autoSubtitleStatus" class="status" role="status" aria-live="polite">Upload a voiceover file to begin. First use needs an internet connection to download the free speech model.</div>
   <small id="autoSubtitleHelp">The model runs on this device and does not use a paid API. Long recordings can take several minutes and may use substantial phone memory. Review the transcript and timings before export.</small>
 </div>
@@ -718,7 +718,7 @@ let subtitleCues = [];
 let selectedSubtitleCue = 0;
 let waveformPeaks = [];
 let waveformDuration = 0;
-let asrPipelinePromise = null, asrBusy = false;
+let asrPipelinePromise = null, asrBusy = false, cancelAutoTranscribe = false;
 let pendingImageNames = [], pendingAudioName = null, pendingMusicName = null, pendingSfxNames = [], pendingAiCutoutNames=[], pendingReplacementBackgroundName=null, projectLoaded = false, loadedImageManifest=[];
 const fields=['zoom','rotation','posX','posY','opacity','duration'];
 function announce(id,msg){$(id).textContent=msg}
@@ -911,18 +911,22 @@ function makeTimestampedCues(result,duration){
  }
  return cues;
 }
+$('stopAutoTranscribe')?.addEventListener('click',()=>{cancelAutoTranscribe=true;$('stopAutoTranscribe').disabled=true;announce('autoSubtitleStatus','Cancellation requested. The current model operation will finish before stopping.');});
 $('autoTranscribe')?.addEventListener('click',async()=>{
  if(asrBusy)return;
  if(!audioFile){announce('autoSubtitleStatus','Upload a voiceover audio file first.');return;}
- asrBusy=true;$('autoTranscribe').disabled=true;
+ asrBusy=true;cancelAutoTranscribe=false;$('autoTranscribe').disabled=true;$('stopAutoTranscribe').disabled=false;$('stopAutoTranscribe').hidden=false;
  try{
   announce('autoSubtitleStatus','Preparing audio.');
   const decoded=await decodeVoiceover16k(audioFile);
+  if(cancelAutoTranscribe)throw new Error('Transcription cancelled.');
   if(!decoded.audio.length)throw new Error('Audio file mein readable sound nahi mila.');
   const pipe=await loadWhisperPipeline();
+  if(cancelAutoTranscribe)throw new Error('Transcription cancelled.');
   announce('autoSubtitleStatus',`Audio transcription started. Duration: ${Math.round(decoded.duration)} seconds. Keep the app open until processing finishes.`);
   const lang=$('autoSubtitleLanguage').value;
   const result=await pipe(decoded.audio,{sampling_rate:16000,chunk_length_s:30,stride_length_s:5,return_timestamps:true,...(lang!=='auto'?{language:lang}:{})});
+  if(cancelAutoTranscribe)throw new Error('Transcription cancelled.');
   const transcript=String(result?.text||'').trim();
   const cues=makeTimestampedCues(result,decoded.duration);
   if(!transcript&&!cues.length)throw new Error('Speech could not be recognized. Check the audio quality and language setting.');
@@ -932,7 +936,7 @@ $('autoTranscribe')?.addEventListener('click',async()=>{
   announce('subtitleStatus',`${cues.length} automatic subtitle cues ready. Segment timings are approximate; correct them before export.`);
  }catch(err){
   console.error(err);announce('autoSubtitleStatus',`Automatic transcription failed: ${err?.message||'Unknown error'}. Check the internet connection, browser memory and model download. You can also paste a transcript manually.`);
- }finally{asrBusy=false;$('autoTranscribe').disabled=false;}
+ }finally{asrBusy=false;$('autoTranscribe').disabled=false;$('stopAutoTranscribe').disabled=true;$('stopAutoTranscribe').hidden=true;}
 });
 function subtitleTotalDuration(){return scenePlan.reduce((sum,sc)=>sum+Math.max(.1,Number(sc.duration)||5),0)}
 function renderSubtitleList(){
