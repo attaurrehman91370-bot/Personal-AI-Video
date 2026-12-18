@@ -526,6 +526,7 @@ p.help,.muted,.tile-desc,.tool-label{color:var(--text-muted)}
 .import-filter{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;background:var(--surface-1);border:1px solid var(--stroke);border-radius:12px}
 .import-filter button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--text-muted);font-weight:600}
 .import-filter button[aria-pressed="true"]{background:var(--surface-2);color:var(--text-primary);outline:1px solid var(--brand)}
+.thumb{position:relative;overflow:hidden}.thumb::after{content:attr(data-order);position:absolute;top:7px;right:7px;display:grid;place-items:center;min-width:23px;height:23px;padding:0 4px;border-radius:50%;background:var(--brand);color:#fff;font-size:11px;font-weight:800;border:2px solid #fff;box-shadow:0 2px 8px #0008}.thumb[aria-pressed="true"]::after{background:#fff;color:#111}
 .import-selection-summary{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--text-muted)}
 #page-media #gallery,#page-media #videoGallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
 #page-media #gallery>* ,#page-media #videoGallery>*{min-width:0}
@@ -1087,7 +1088,7 @@ function revoke(){urls.forEach(URL.revokeObjectURL);urls=[];galleryUrls.forEach(
 function renderGallery(){
  galleryUrls.forEach(u=>URL.revokeObjectURL(u));galleryUrls=[];$('gallery').innerHTML='';
  const frag=document.createDocumentFragment();
- files.forEach((f,i)=>{const u=URL.createObjectURL(f);galleryUrls.push(u);const d=document.createElement('button');d.type='button';d.className='thumb';d.dataset.imageIndex=String(i);d.setAttribute('aria-label',`Image ${i+1} selected: ${f.name}`);d.setAttribute('aria-pressed',String(i===current&&activePreviewType==='image'));d.setAttribute('aria-current',i===current&&activePreviewType==='image'?'true':'false');d.style.contentVisibility='auto';d.style.containIntrinsicSize='112px 112px';const im=document.createElement('img');im.src=u;im.loading='lazy';im.decoding='async';im.fetchPriority='low';im.alt='';im.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent=`${i+1}. ${f.name}`;d.append(im,label);d.addEventListener('click',()=>{showImage(i);updateGallerySelection();announce('mediaStatus',`Image ${i+1} selected: ${f.name}.`)});frag.append(d)});
+ files.forEach((f,i)=>{const u=URL.createObjectURL(f);galleryUrls.push(u);const d=document.createElement('button');d.type='button';d.className='thumb';d.dataset.imageIndex=String(i);d.dataset.order=String(i+1);d.setAttribute('aria-label',`Image ${i+1} selected: ${f.name}`);d.setAttribute('aria-pressed',String(i===current&&activePreviewType==='image'));d.setAttribute('aria-current',i===current&&activePreviewType==='image'?'true':'false');d.style.contentVisibility='auto';d.style.containIntrinsicSize='112px 112px';const im=document.createElement('img');im.src=u;im.loading='lazy';im.decoding='async';im.fetchPriority='low';im.alt='';im.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent=`${i+1}. ${f.name}`;d.append(im,label);d.addEventListener('click',()=>{showImage(i);updateGallerySelection();announce('mediaStatus',`Image ${i+1} selected: ${f.name}.`)});frag.append(d)});
  $('gallery').append(frag);
  if(files.length) showImage(Math.max(0,Math.min(current,files.length-1)));
  updateGallerySelection();
@@ -1175,7 +1176,7 @@ function renderVideoTimeline(){
   gallery.innerHTML='';gallery.hidden=!videoFiles.length;
   videoFiles.forEach((file,i)=>{
    const url=URL.createObjectURL(file);videoGalleryUrls.push(url);
-   const card=document.createElement('button');card.type='button';card.className='thumb video-thumb';
+   const card=document.createElement('button');card.type='button';card.className='thumb video-thumb';card.dataset.order=String(i+1);
    card.setAttribute('aria-label','Video '+(i+1)+': '+file.name+'. Activate to preview.');
    card.setAttribute('aria-pressed',String(activePreviewType==='video'&&i===currentVideoIndex));
    const preview=document.createElement('video');preview.src=url;preview.muted=true;preview.playsInline=true;preview.preload='metadata';preview.setAttribute('aria-hidden','true');preview.tabIndex=-1;
