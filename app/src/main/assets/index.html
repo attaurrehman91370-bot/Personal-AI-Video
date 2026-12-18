@@ -1528,9 +1528,8 @@ async function runVideoExportInternal(){
     if(!Number.isFinite(duration)||duration<=0)throw new Error('Video '+(vi+1)+' duration is unavailable');
     announce('exportProgress','Exporting timeline clip '+(i+1)+' of '+scenes.length+': '+(sc.videoName||videos[vi].name));
     await new Promise(resolve=>{const tick=()=>{if(exportCancelled){v.pause();resolve();return}drawVideoExportFrame(ctx,v,width,height);drawTitleOverlay(ctx,sc.start+v.currentTime,width,height);drawSubtitleOverlay(ctx,sc.start+v.currentTime,width,height,subtitleCues);drawSceneTransition(ctx,transitionMode,Math.min(1,v.currentTime/transitionSeconds),width,height,transitionSnapshot,i===0);updateProgressUI('export',8+Math.min(90,((elapsedTimeline+Math.min(duration,v.currentTime))/Math.max(.1,timelineDuration))*90));if(v.ended||v.currentTime>=duration-.04){v.pause();resolve();return}requestAnimationFrame(tick)};requestAnimationFrame(tick)});
-   }
    captureTransitionSnapshot();
-   else{
+   }else{
     const file=files[sc.imageIndex];
     const hasAiSubject=!!aiCutoutCanvases.has(file),useAiMotion=$('aiObjectMotion')?.checked&&hasAiSubject&&!!replacementBackgroundImage;
     let img=hasAiSubject?await loadImageFile(aiCutoutCanvases.get(file)):makeChromaKeyImage(await loadImageFile(file));
