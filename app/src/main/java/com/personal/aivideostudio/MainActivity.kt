@@ -18,6 +18,7 @@ import android.widget.FrameLayout
 import android.webkit.*
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.media3.common.MediaItem
@@ -46,6 +47,26 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (backDispatchPending) return
+                if (!::web.isInitialized || isFinishing || isDestroyed) {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    return
+                }
+                backDispatchPending = true
+                web.evaluateJavascript(
+                    "(function(){try{return !!(window.personalStudioHandleBack && window.personalStudioHandleBack())}catch(e){return false}})()"
+                ) { handled ->
+                    backDispatchPending = false
+                    if (!isFinishing && !isDestroyed && handled != "true") {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        })
         root = FrameLayout(this).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
@@ -379,22 +400,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private var backDispatchPending = false
-
-    @Deprecated("Deprecated in Android")
-    override fun onBackPressed() {
-        if (backDispatchPending) return
-        if (!::web.isInitialized || isFinishing || isDestroyed) {
-            finish()
-            return
-        }
-        backDispatchPending = true
-        web.evaluateJavascript(
-            "(function(){try{return !!(window.personalStudioHandleBack && window.personalStudioHandleBack())}catch(e){return false}})()"
-        ) { handled ->
-            backDispatchPending = false
-            if (!isFinishing && !isDestroyed && handled != "true") finish()
-        }
-    }
 
     override fun onDestroy() {
         pendingWebPermission?.deny()
