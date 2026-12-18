@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000000">
-<title>Personal AI Video Studio · Build 34</title>
+<meta name="theme-color" content="#ffffff">
+<title>Personal AI Video Studio · Build 36</title>
 <style>
 :root{color-scheme:dark;--bg:#101827;--panel:#192538;--panel2:#223149;--text:#f4f7fb;--muted:#bdc9d8;--accent:#8fc7ff;--line:#3b4b62;--good:#a7e4bf}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,sans-serif}
@@ -228,6 +228,39 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 audio{width:100%!important}
 @media(min-width:700px){main{max-width:900px!important}.tab-page{display:grid!important;grid-template-columns:1fr 1fr!important}.tab-page>.panel.wide{grid-column:1/-1}.editor-tools{grid-template-columns:repeat(8,minmax(0,1fr))!important}}
 
+
+/* Build 36: professional light interface and native gallery entry point */
+:root{color-scheme:light;--bg:#fff;--panel:#fff;--panel2:#f4f5f7;--text:#171717;--muted:#5f6368;--accent:#dc2626;--line:#dedfe3;--good:#166534}
+html,body{background:#fff!important;color:#171717!important}
+body{font-family:Roboto,system-ui,-apple-system,sans-serif}
+.app-header{background:#fff!important;color:#171717!important;border-bottom:1px solid #e5e5e5!important}
+.app-header h1, h1,h2,h3,label{color:#171717!important}
+main{background:#fff!important}
+.panel,.workflow-card,.home-hero{background:#fff!important;color:#171717!important;border:1px solid #e2e2e2!important;box-shadow:0 2px 10px rgba(0,0,0,.045)!important}
+.help,small,.muted,header p,footer{color:#62666d!important}
+.home-hero{padding:18px!important;border-radius:16px!important}
+.home-hero p{color:#62666d!important}
+.home-hero button[data-home-action="new"],button.primary,#continueToEditing,.top-export,.keyframe-dock button{
+ background:#dc2626!important;color:#fff!important;border:1px solid #dc2626!important;
+}
+.home-hero button[data-home-action="new"]{min-height:78px!important;border-radius:12px!important}
+.home-hero button[data-home-action="new"] .tile-title,.home-hero button[data-home-action="new"] .tile-desc,.home-hero button[data-home-action="new"] .tile-icon{color:#fff!important}
+button{background:#f5f5f5!important;color:#202124!important;border:1px solid #d6d6d6!important}
+input[type=text],input[type=number],input[type=file],select,textarea{background:#fff!important;color:#171717!important;border:1px solid #cfd2d8!important}
+.preview{background:#111!important;border:1px solid #cfd2d8!important}
+.bottom-nav{background:#fff!important;border-top:1px solid #dedfe3!important;box-shadow:0 -3px 12px rgba(0,0,0,.05)!important}
+.bottom-nav button{background:#f5f5f5!important;color:#444!important;border:1px solid #e5e5e5!important}
+.bottom-nav button[aria-selected=true]{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important}
+.editor-tools button{background:#f6f6f6!important;color:#202124!important;border:1px solid #dedede!important}
+.editor-tools button .tool-label,.editor-tools button .tool-icon{color:#202124!important}
+.editor-tools button[aria-pressed=true]{background:#fff0f0!important;border:2px solid #dc2626!important}
+.editor-tools button[aria-pressed=true] .tool-label,.editor-tools button[aria-pressed=true] .tool-icon{color:#b91c1c!important}
+.status{background:#f5f7f5!important;color:#245b32!important;border:1px solid #d5e5d8!important}
+.kf,.thumb{background:#fff!important;border-color:#dedede!important}
+.keyframe-dock{background:#f7f7f7!important;border-color:#dedede!important}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #dc2626!important;outline-offset:3px!important}
+#gallery .thumb img{height:88px!important}
+
 </style>
 </head>
 <body>
@@ -237,9 +270,9 @@ audio{width:100%!important}
 <h2 id="start-heading">1. Add your media</h2>
 <p class="help">Choose photos first. After importing photos, add voiceover, music or sound effects from the Audio tab in the editor. This app runs in your browser. Your selected media is not uploaded to a server. Project files save the edit structure, not the original media.</p>
 <div id="restoreStatus" class="status" role="status" aria-live="polite">No project restoration pending.</div>
-<label for="images">Upload images (multiple selection)</label>
-<input id="images" type="file" accept="image/*" multiple aria-describedby="image-help">
-<small id="image-help">Select 100 or more images if needed. Large batches may use significant phone memory.</small>
+<label for="images">Choose photos and videos</label>
+<input id="images" type="file" accept="image/*,video/*" multiple aria-describedby="image-help">
+<small id="image-help">Select multiple photos and videos. Photo scenes are supported now; video clips will be identified separately until video-scene editing is added.</small>
 <div class="row"><button id="continueWithoutAudio" type="button">Continue without audio</button><button id="continueWithAudio" type="button">Add voiceover audio</button></div>
 <label for="audio">Optional voiceover audio</label>
 <input id="audio" type="file" accept="audio/*">
@@ -475,7 +508,7 @@ audio{width:100%!important}
 <section class="panel wide" aria-labelledby="next-heading">
 <h2 id="next-heading">10. Current build status</h2>
 <p>Build 34 includes on-device AI portrait background removal, saved background workflow settings, and accessibility and reliability improvements. Earlier builds add export-rendered color adjustments, warmth, blur, vignette, title/lower-third overlays and transitions. It retains the Build 13 Audio Studio, timeline, transcription and subtitle tools. Speech timestamps are segment-level, not word-level. The speech model must be downloaded on first use.</p>
-<div class="status" id="appStatus" role="status" aria-live="polite">Build 34 ready. Start a new project or open a shortcut.</div>
+<div class="status" id="appStatus" role="status" aria-live="polite">Build 36 ready. Start a new project.</div>
 </section>
 </main>
 <footer>Privacy note: media stays in this browser tab while you work. Save a project JSON file to keep the timeline, scene order, image assignments, audio mix settings, visual effects, titles, transcript, subtitle cues, keyframes and media manifest. Music and sound-effect files must be reselected after loading a project. Keep the original image and audio files; after loading a project, select those files again to relink them. The speech model is cached separately by the browser after first download.</footer>
@@ -623,13 +656,13 @@ function stopKeyframePreview(announceStop=true){if(motionFrame!==null)cancelAnim
 function playKeyframeSequence(){const seq=keyframes.map((k,i)=>({...k,_index:i})).filter(k=>Number(k.scene)===current);if(seq.length<2){announce('keyframeStatus','Add at least two keyframes to the current scene before playback.');return}stopKeyframePreview(false);motionRun={seq,segment:0,segmentStart:null,elapsedBefore:0};motionPaused=false;const first=frameValues(seq[0]);applyFrameValues(first);announce('keyframeStatus',`Playing ${seq.length} keyframes for scene ${current+1}.`);motionFrame=requestAnimationFrame(tickKeyframePreview)}
 function tickKeyframePreview(now){if(!motionRun||motionPaused)return;const run=motionRun;const a=run.seq[run.segment],b=run.seq[run.segment+1];if(!b){applyFrameValues(frameValues(run.seq[run.seq.length-1]));stopKeyframePreview(false);announce('keyframeStatus',`Keyframe preview complete for scene ${current+1}.`);return}if(run.segmentStart===null)run.segmentStart=now;const dur=Math.max(.2,Math.min(60,Number(a.duration)||5))*1000;const raw=Math.min(1,(now-run.segmentStart)/dur);const t=easeProgress(raw,a.easing||'ease');applyFrameValues(interpolateFrame(frameValues(a),frameValues(b),t));if(raw>=1){run.segment++;run.segmentStart=now;if(run.segment>=run.seq.length-1){applyFrameValues(frameValues(run.seq[run.seq.length-1]));stopKeyframePreview(false);announce('keyframeStatus',`Keyframe preview complete for scene ${current+1}.`);return}}motionFrame=requestAnimationFrame(tickKeyframePreview)}
 $('images')?.addEventListener('change',e=>{
- const identity=f=>`${f.name}::${f.size}::${f.lastModified}`;const legacyIdentity=f=>`${f.name}::${f.size}::`;
+ const picked=Array.from(e.target.files||[]);const pickedVideos=picked.filter(f=>f.type.startsWith('video/'));const identity=f=>`${f.name}::${f.size}::${f.lastModified}`;const legacyIdentity=f=>`${f.name}::${f.size}::`;
  const oldDesc=new Map(files.map((f,i)=>[identity(f),imageDescriptions[i]||'']));
- revoke(); files=Array.from(e.target.files||[]).filter(f=>f.type.startsWith('image/'));
+ revoke(); files=picked.filter(f=>f.type.startsWith('image/'));
  imageDescriptions=files.map(f=>oldDesc.get(identity(f)) ?? loadedDescriptionByKey[identity(f)] ?? loadedDescriptionByKey[legacyIdentity(f)] ?? (pendingImageNames.includes(f.name)?(loadedDescriptionByName[f.name]||''):''));
  if(scenePlan.length){scenePlan.forEach(sc=>{const idx=files.findIndex(f=>identity(f)===(sc.imageKey||'')||(sc.imageName===f.name&&(!Number(sc.imageSize||0)||Number(sc.imageSize)===f.size)));sc.imageIndex=idx;if(idx>=0){sc.imageName=files[idx].name;sc.imageKey=identity(files[idx]);sc.imageSize=files[idx].size;}});recalculateStarts();}
  renderGallery();renderDescriptions();updateRestoreStatus();
- if(files.length){if(!scenePlan.length){const each=Math.max(1,Number($('sceneSeconds')?.value)||5);scenePlan=files.map((f,i)=>({imageIndex:i,imageName:f.name,imageKey:identity(f),imageSize:f.size,duration:each,start:i*each}));if(typeof renderScenePlan==='function')renderScenePlan();}window.personalStudioNavigation?.activate('edit',true);$('preview-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('pageStatus',`${files.length} photo(s) imported. Editor is ready. Add audio from the Audio tab when needed.`);}
+ if(files.length){if(!scenePlan.length){const each=Math.max(1,Number($('sceneSeconds')?.value)||5);scenePlan=files.map((f,i)=>({imageIndex:i,imageName:f.name,imageKey:identity(f),imageSize:f.size,duration:each,start:i*each}));if(typeof renderScenePlan==='function')renderScenePlan();}window.personalStudioNavigation?.activate('edit',true);$('preview-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('pageStatus',`${files.length} photo(s) imported. ${pickedVideos.length?pickedVideos.length+' video(s) selected but video clips are not yet supported as timeline scenes.':''} Editor is ready. Add audio from the Audio tab when needed.`);}
 });
 let voiceObjectUrl=null;
 $('audio')?.addEventListener('change',e=>{const next=(e.target.files||[])[0]||null;if(voiceObjectUrl){URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=null;}audioFile=next;if(audioFile){voiceObjectUrl=URL.createObjectURL(audioFile);$('audioPlayer').src=voiceObjectUrl;$('audioPlayer').hidden=false;buildAudioWaveform(audioFile)}else{$('audioPlayer').pause();$('audioPlayer').removeAttribute('src');$('audioPlayer').hidden=true;}announce('mediaStatus',`${files.length} image(s) selected${audioFile?'; voiceover selected: '+audioFile.name:''}.`);updateRestoreStatus()});
@@ -1504,7 +1537,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  const canExport=!!(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream);
  const canAudio=!!(window.AudioContext||window.webkitAudioContext);
  const canFiles=!!(window.File&&window.URL&&URL.createObjectURL);
- if(status)status.textContent='Build 34 ready. Browser checks: '+(canFiles?'local media supported':'local media support limited')+'; '+(canExport?'canvas video recording available':'video recording may not be supported')+'; '+(canAudio?'audio mixing available':'audio mixing may not be supported')+'. AI models require first-use internet access. Start by selecting images.';
+ if(status)status.textContent='Build 36 ready. Browser checks: '+(canFiles?'local media supported':'local media support limited')+'; '+(canExport?'canvas video recording available':'video recording may not be supported')+'; '+(canAudio?'audio mixing available':'audio mixing may not be supported')+'. AI models require first-use internet access. Start by selecting images.';
 });
 </script>
 <script>(function(){if(!window.AndroidSave)return;const queue=[];let active=null;function next(){if(active||!queue.length)return;active=queue.shift();window.AndroidSave.saveBlobStart(active.name,active.blob.type||'application/octet-stream');}window.__nativeSaveReady=async function(ok){if(!active)return;const item=active;if(!ok){active=null;next();return;}try{const a=new Uint8Array(await item.blob.arrayBuffer()),z=192*1024;for(let o=0;o<a.length;o+=z){const p=a.subarray(o,Math.min(a.length,o+z));let s='';for(let i=0;i<p.length;i++)s+=String.fromCharCode(p[i]);window.AndroidSave.saveChunk(btoa(s));}window.AndroidSave.saveFinish();const q=document.getElementById('appStatus');if(q)q.textContent='File saved: '+item.name;}catch(e){try{window.AndroidSave.saveFinish()}catch(_){}const q=document.getElementById('appStatus');if(q)q.textContent='Save failed: '+e.message;}active=null;next();};document.addEventListener('click',e=>{const a=e.target&&e.target.closest?e.target.closest('a[download]'):null;if(!a||!a.href.startsWith('blob:'))return;e.preventDefault();e.stopPropagation();const name=a.download||'download.bin';fetch(a.href).then(r=>r.blob()).then(blob=>{queue.push({name,blob});next();}).catch(x=>{const q=document.getElementById('appStatus');if(q)q.textContent='File preparation failed: '+x.message})},true)})();</script></body></html>
