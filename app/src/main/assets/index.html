@@ -657,7 +657,6 @@ let selectedTimelineScene = 0;
 const timelineUndoStack=[],timelineRedoStack=[];
 function timelineSnapshot(){return JSON.stringify({scenes:scenePlan,selected:selectedTimelineScene})}
 function recordTimelineEdit(){
- if(!scenePlan.length)return;
  timelineUndoStack.push(timelineSnapshot());
  if(timelineUndoStack.length>50)timelineUndoStack.shift();
  timelineRedoStack.length=0;
@@ -1246,7 +1245,7 @@ function renderScenePlan(){
  const undoButton=document.createElement('button');undoButton.type='button';undoButton.id='undoTimeline';undoButton.textContent='Undo timeline edit';undoButton.setAttribute('aria-label','Undo last timeline edit');undoButton.disabled=timelineUndoStack.length===0;undoButton.addEventListener('click',undoTimelineEdit);
  const redoButton=document.createElement('button');redoButton.type='button';redoButton.id='redoTimeline';redoButton.textContent='Redo timeline edit';redoButton.setAttribute('aria-label','Redo timeline edit');redoButton.disabled=timelineRedoStack.length===0;redoButton.addEventListener('click',redoTimelineEdit);
  historyBar.append(undoButton,redoButton);host.append(historyBar);
- if(!scenePlan.length){host.textContent='No clips in the timeline. Create a timeline after importing photos or videos.';return}
+ if(!scenePlan.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No clips in the timeline. Create a timeline after importing photos or videos.';host.append(empty);refreshTimelineHistoryButtons();return}
  scenePlan.forEach((scene,i)=>{
   const kind=scene.type||'image',vi=kind==='video'?resolveTimelineVideoIndex(scene):-1;
   const wrap=document.createElement('div');wrap.className='kf';wrap.setAttribute('aria-label',`Timeline clip ${i+1}, ${kind}`);
@@ -1308,7 +1307,7 @@ $('buildTimeline')?.addEventListener('click',async()=>{
  }catch(error){announce('timelineSummary','Could not create the complete timeline: '+(error.message||'video metadata error'))}
  finally{if(button)button.disabled=false}
 });
-$('resetTimeline')?.addEventListener('click',()=>{if(scenePlan.length)recordTimelineEdit();scenePlan=[];selectedTimelineScene=0;$('sceneTimeline').innerHTML='';announce('timelineSummary','Timeline reset.')});
+$('resetTimeline')?.addEventListener('click',()=>{if(scenePlan.length)recordTimelineEdit();scenePlan=[];selectedTimelineScene=0;renderScenePlan();announce('timelineSummary','Timeline reset.')});
 $('audioPlayer')?.addEventListener('loadedmetadata',()=>{if(scenePlan.length)announce('timelineSummary',`${scenePlan.length} saved scenes. Timeline duration ${formatTime(scenePlan.reduce((a,s)=>a+s.duration,0))}. Voiceover duration ${formatTime($('audioPlayer').duration)}.`)});
 
 
