@@ -871,7 +871,8 @@ function renderVideoTimeline(){
  announce('videoTimelineStatus',videoFiles.length+' video clip(s) selected and available. '+(videoFiles.length?'Video 1: '+videoFiles[0].name+'. ':'')+'Select a video thumbnail or timeline item to preview and play.');
  renderPreviewTimeline();
 }
-function nativeUriForMedia(file){const list=window.__nativeMediaSources||[];const found=list.find(x=>x&&x.name===file.name&&(!x.size||Number(x.size)===Number(file.size)))||list.find(x=>x&&x.name===file.name);return found?.uri||null}\nfunction nativeUriForVideo(file){return nativeUriForMedia(file)}
+function nativeUriForMedia(file){const list=window.__nativeMediaSources||[];const found=list.find(x=>x&&x.name===file.name&&(!x.size||Number(x.size)===Number(file.size)))||list.find(x=>x&&x.name===file.name);return found?.uri||null}
+function nativeUriForVideo(file){return nativeUriForMedia(file)}
 function positionNativePreview(){if(!nativePreviewActive||!window.AndroidMedia)return;const r=$('preview').getBoundingClientRect();window.AndroidMedia.positionPlayer(r.left,r.top,r.width,r.height)}
 function showVideoClip(i){
  if(!videoFiles.length)return;
@@ -1334,6 +1335,14 @@ function drawExportFrame(ctx, image, values, width, height, alpha=1){
 }
 function readVisualEffects(){return {brightness:clampFx('effectBrightness',100),contrast:clampFx('effectContrast',100),saturation:clampFx('effectSaturation',100),warmth:clampFx('effectWarmth',0),blur:clampFx('effectBlur',0),vignette:clampFx('effectVignette',0)}}
 function clampFx(id,fallback){const el=$(id);const n=Number(el?.value);return Number.isFinite(n)?n:fallback}
+function drawVideoExportFrame(ctx,video,width,height){
+ const fx=readVisualEffects(),vw=video.videoWidth||width,vh=video.videoHeight||height;
+ const scale=Math.max(width/vw,height/vh),dw=vw*scale,dh=vh*scale;
+ ctx.save();ctx.filter=`brightness(${fx.brightness}%) contrast(${fx.contrast}%) saturate(${fx.saturation}%) blur(${fx.blur}px)`;
+ ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);ctx.drawImage(video,(width-dw)/2,(height-dh)/2,dw,dh);ctx.restore();
+ if(fx.warmth>0){ctx.save();ctx.globalAlpha=fx.warmth/100*.22;ctx.fillStyle='#ff9b45';ctx.fillRect(0,0,width,height);ctx.restore()}
+ if(fx.vignette>0){ctx.save();const g=ctx.createRadialGradient(width/2,height/2,Math.min(width,height)*.18,width/2,height/2,Math.max(width,height)*.72);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${fx.vignette/100*.82})`);ctx.fillStyle=g;ctx.fillRect(0,0,width,height);ctx.restore()}
+}
 ['chromaEnabled','chromaColor','chromaTolerance'].forEach(id=>$(id)?.addEventListener('change',()=>{chromaPreviewCache.clear();chromaPreviewSignature='';applyEffectsPreview();}));
 function applyEffectsPreview(){
  const im=$('previewImage');if(!im)return;
@@ -1393,7 +1402,8 @@ async function runVideoExportInternal(){
  let width,height;if(pair[0]>=pair[1]){width=long;height=Math.round(long*pair[1]/pair[0])}else{height=long;width=Math.round(long*pair[0]/pair[1])}width=Math.max(2,Math.floor(width/2)*2);height=Math.max(2,Math.floor(height/2)*2);
  const fps=Number($('exportFps')?.value)||30,quality=$('exportQuality')?.value||'high',pixelRate=width*height*fps,baseBitrate=width>=1920?15000000:width>=1280?9000000:5000000,bitrate=Math.round(Math.min(18000000,Math.max(3000000,baseBitrate*(fps/30)*(quality==='standard'?.8:quality==='maximum'?1.2:1))));
  // Native Media3 path handles photo/video timelines when no separately imported audio layers are present.
- if(window.AndroidMedia&&window.AndroidMedia.startNativeExport&&!audioFile&&!musicFile&&!sfxTracks.length){
+ const visualFx=readVisualEffects(),hasVisualTreatment=visualFx.brightness!==100||visualFx.contrast!==100||visualFx.saturation!==100||visualFx.warmth!==0||visualFx.blur!==0||visualFx.vignette!==0||!!$('titleText')?.value?.trim()||subtitleCues.length>0||!!$('chromaEnabled')?.checked||($('transition')?.value||'fade')!=='cut';
+ if(window.AndroidMedia&&window.AndroidMedia.startNativeExport&&!audioFile&&!musicFile&&!sfxTracks.length&&!hasVisualTreatment){
   const nativeClips=scenes.map(scene=>{const file=scene.type==='video'?videoFiles[resolveTimelineVideoIndex(scene)]:files[scene.imageIndex];const uri=file?nativeUriForMedia(file):null;return {type:scene.type==='video'?'video':'image',uri,durationMs:Math.max(200,Math.round(Number(scene.duration)||5)*1000),trimStartMs:Math.max(0,Math.round(Number(scene.trimStart)||0)),trimEndMs:scene.type==='video'?Math.max(200,Math.round(Number(scene.duration)||5)*1000):0}});
   if(nativeClips.some(clip=>!clip.uri)){announce('exportProgress','Native export needs Android media access. Re-select the missing photo or video from the Android gallery.');return}
   exportCancelled=false;window.__nativeExportActive=true;$('exportVideo').disabled=true;$('cancelExport').disabled=false;$('cancelExport').hidden=false;$('downloadVideo').hidden=true;updateProgressUI('export',0);
@@ -1477,7 +1487,7 @@ async function runVideoExportInternal(){
     await v.play();const mediaDuration=Number(v.duration),duration=Math.min(mediaDuration,Math.max(.1,Number(sc.duration)||mediaDuration));
     if(!Number.isFinite(duration)||duration<=0)throw new Error('Video '+(vi+1)+' duration is unavailable');
     announce('exportProgress','Exporting timeline clip '+(i+1)+' of '+scenes.length+': '+(sc.videoName||videos[vi].name));
-    await new Promise(resolve=>{const tick=()=>{if(exportCancelled){v.pause();resolve();return}ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);const vw=v.videoWidth||width,vh=v.videoHeight||height,scale=Math.max(width/vw,height/vh),dw=vw*scale,dh=vh*scale;ctx.drawImage(v,(width-dw)/2,(height-dh)/2,dw,dh);drawTitleOverlay(ctx,v.currentTime,width,height);drawSubtitleOverlay(ctx,sc.start+v.currentTime,width,height,subtitleCues);updateProgressUI('export',8+Math.min(90,((elapsedTimeline+Math.min(duration,v.currentTime))/Math.max(.1,timelineDuration))*90));if(v.ended||v.currentTime>=duration-.04){v.pause();resolve();return}requestAnimationFrame(tick)};requestAnimationFrame(tick)});
+    await new Promise(resolve=>{const tick=()=>{if(exportCancelled){v.pause();resolve();return}drawVideoExportFrame(ctx,v,width,height);drawTitleOverlay(ctx,sc.start+v.currentTime,width,height);drawSubtitleOverlay(ctx,sc.start+v.currentTime,width,height,subtitleCues);updateProgressUI('export',8+Math.min(90,((elapsedTimeline+Math.min(duration,v.currentTime))/Math.max(.1,timelineDuration))*90));if(v.ended||v.currentTime>=duration-.04){v.pause();resolve();return}requestAnimationFrame(tick)};requestAnimationFrame(tick)});
    }else{
     const file=files[sc.imageIndex];
     let img=aiCutoutCanvases.has(file)?await loadImageFile(aiCutoutCanvases.get(file)):makeChromaKeyImage(await loadImageFile(file));
