@@ -23,7 +23,19 @@ import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
 import androidx.media3.exoplayer.ExoPlayer
+import android.os.Handler
+import android.os.Looper
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.AspectRatioFrameLayout
 import org.json.JSONArray
@@ -38,6 +50,12 @@ class MainActivity : ComponentActivity() {
     private var nativePreviewUri: String? = null
     private var chooser: ValueCallback<Array<Uri>>? = null
     private var stream: OutputStream? = null
+    private var nativeTransformer: Transformer? = null
+    private var nativeExportFile: File? = null
+    private var pendingNativeExportFile: File? = null
+    private val nativeExportBusy = AtomicBoolean(false)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var nativeProgressTask: Runnable? = null
     private var pendingWebPermission: PermissionRequest? = null
     private val saveReq = 4102
     private val openReq = 4103
@@ -248,6 +266,22 @@ class MainActivity : ComponentActivity() {
 
     inner class NativeMediaBridge {
         @JavascriptInterface
+        fun startNativeExport(manifestJson: String, width: Int, height: Int, fps: Int, bitrate: Int): Boolean {
+            if (!nativeExportBusy.compareAndSet(false, true)) return false
+            runOnUiThread { beginNativeExport(manifestJson, width, height, fps, bitrate) }
+            return true
+        }
+
+        @JavascriptInterface
+        fun cancelNativeExport() {
+            runOnUiThread {
+                nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
+                nativeProgressTask = null
+                nativeTransformer?.cancel()
+            }
+        }
+
+        @JavascriptInterface
         fun showPlayer(uri: String, x: Double, y: Double, width: Double, height: Double) {
             showNativePreview(uri, x, y, width, height)
         }
@@ -279,6 +313,107 @@ class MainActivity : ComponentActivity() {
         fun duration(): Long = nativePlayer?.duration?.takeIf { it != androidx.media3.common.C.TIME_UNSET } ?: 0L
         @JavascriptInterface
         fun currentPosition(): Long = nativePlayer?.currentPosition?.coerceAtLeast(0L) ?: 0L
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun beginNativeExport(manifestJson: String, width: Int, height: Int, fps: Int, bitrate: Int) {
+        if (isFinishing || isDestroyed) { nativeExportBusy.set(false); return }
+        try {
+            val rootJson = JSONObject(manifestJson)
+            val clips = rootJson.optJSONArray("clips") ?: JSONArray()
+            require(clips.length() > 0) { "The timeline has no exportable clips." }
+            val editedItems = ArrayList<EditedMediaItem>(clips.length())
+            for (index in 0 until clips.length()) {
+                val clip = clips.getJSONObject(index)
+                val uriText = clip.getString("uri")
+                val uri = Uri.parse(uriText)
+                require(uri.scheme == "content" || uri.scheme == "file" || uri.scheme == "https") { "Clip ${index + 1} has an invalid media URI." }
+                val durationMs = clip.optLong("durationMs", 5000L).coerceAtLeast(200L)
+                val itemBuilder = MediaItem.Builder().setUri(uri)
+                if (clip.optString("type", "video") == "image") {
+                    itemBuilder.setImageDurationMs(durationMs)
+                } else {
+                    val trimStart = clip.optLong("trimStartMs", 0L).coerceAtLeast(0L)
+                    val trimEnd = clip.optLong("trimEndMs", 0L)
+                    if (trimEnd > trimStart) {
+                        itemBuilder.setClippingConfiguration(
+                            MediaItem.ClippingConfiguration.Builder()
+                                .setStartPositionMs(trimStart)
+                                .setEndPositionMs(trimEnd)
+                                .build()
+                        )
+                    }
+                }
+                editedItems.add(EditedMediaItem.Builder(itemBuilder.build()).build())
+            }
+            val sequence = EditedMediaItemSequence(editedItems)
+            val composition = Composition.Builder(sequence).build()
+            val output = File(cacheDir, "vision-craft-native-export.mp4")
+            if (output.exists()) output.delete()
+            nativeExportFile = output
+            val transformer = Transformer.Builder(this)
+                .setVideoMimeType(MimeTypes.VIDEO_H264)
+                .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                .addListener(object : Transformer.Listener {
+                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
+                        nativeProgressTask = null
+                        nativeTransformer = null
+                        nativeExportBusy.set(false)
+                        web.post { web.evaluateJavascript("window.__nativeExportFinished && window.__nativeExportFinished(true, 'Native MP4 export finished. Choose where to save it.');", null) }
+                        promptSaveNativeExport(output)
+                    }
+
+                    override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                        nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
+                        nativeProgressTask = null
+                        nativeTransformer = null
+                        nativeExportBusy.set(false)
+                        val message = JSONObject.quote(exportException.message ?: "Native export failed.")
+                        web.post { web.evaluateJavascript("window.__nativeExportFinished && window.__nativeExportFinished(false, $message);", null) }
+                    }
+                }).build()
+            nativeTransformer = transformer
+            web.evaluateJavascript("window.__nativeExportProgress && window.__nativeExportProgress(1, 'Preparing native export');", null)
+            val progress = object : Runnable {
+                override fun run() {
+                    if (nativeTransformer !== transformer || !nativeExportBusy.get()) return
+                    val holder = androidx.media3.transformer.ProgressHolder()
+                    val available = transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE
+                    if (available) {
+                        val value = holder.progress.coerceIn(0, 99)
+                        web.evaluateJavascript("window.__nativeExportProgress && window.__nativeExportProgress($value, 'Native hardware-accelerated export');", null)
+                    }
+                    mainHandler.postDelayed(this, 500)
+                }
+            }
+            nativeProgressTask = progress
+            mainHandler.post(progress)
+            transformer.start(composition, output.absolutePath)
+        } catch (error: Exception) {
+            nativeExportBusy.set(false)
+            nativeTransformer = null
+            val message = JSONObject.quote(error.message ?: "Could not start native export.")
+            web.evaluateJavascript("window.__nativeExportFinished && window.__nativeExportFinished(false, $message);", null)
+        }
+    }
+
+    private fun promptSaveNativeExport(file: File) {
+        runOnUiThread {
+            try {
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "video/mp4"
+                    putExtra(Intent.EXTRA_TITLE, "vision-craft-studio-export.mp4")
+                }
+                pendingNativeExportFile = file
+                startActivityForResult(intent, saveReq)
+            } catch (error: Exception) {
+                pendingNativeExportFile = null
+                web.evaluateJavascript("window.__nativeExportSaveFailed && window.__nativeExportSaveFailed();", null)
+                Toast.makeText(this, "Could not open Save As: ${error.message}", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun registerNativeMedia(uris: Array<Uri>?) {
@@ -381,6 +516,21 @@ class MainActivity : ComponentActivity() {
                 }
             }
         } else if (req == saveReq) {
+            val nativeFile = pendingNativeExportFile
+            if (nativeFile != null) {
+                pendingNativeExportFile = null
+                if (res == Activity.RESULT_OK && data?.data != null) {
+                    try {
+                        contentResolver.openOutputStream(data.data!!)?.use { output -> nativeFile.inputStream().use { input -> input.copyTo(output) } }
+                            ?: throw IllegalStateException("Android could not open the selected file")
+                        web.evaluateJavascript("window.__nativeExportSaved && window.__nativeExportSaved(true);", null)
+                    } catch (error: Exception) {
+                        web.evaluateJavascript("window.__nativeExportSaved && window.__nativeExportSaved(false);", null)
+                        Toast.makeText(this, "Could not save export: ${error.message}", Toast.LENGTH_LONG).show()
+                    }
+                } else web.evaluateJavascript("window.__nativeExportSaved && window.__nativeExportSaved(false);", null)
+                return
+            }
             if (res == Activity.RESULT_OK && data?.data != null) {
                 try {
                     val output = contentResolver.openOutputStream(data.data!!) ?: throw IllegalStateException("Android could not open the selected file")
@@ -424,6 +574,10 @@ class MainActivity : ComponentActivity() {
         pendingWebPermission?.deny()
         pendingWebPermission = null
         synchronized(this) { try { stream?.close() } catch (_: Exception) {}; stream = null }
+        nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
+        nativeTransformer?.cancel()
+        nativeTransformer = null
+        nativeExportBusy.set(false)
         nativePlayerView.player = null
         nativePlayer?.release()
         nativePlayer = null
