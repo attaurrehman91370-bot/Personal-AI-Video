@@ -306,7 +306,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div id="restoreStatus" class="status" role="status" aria-live="polite">No project restoration pending.</div>
 <label for="images">Choose photos and videos</label>
 <input id="images" type="file" accept="image/*,video/*" multiple aria-describedby="image-help">
-<small id="image-help">Select up to 150 photos and 12 videos. All selected photos and videos are combined into one export. Default photo duration is 8 seconds, so 150 photos can create about 20 minutes of footage.</small>
+<small id="image-help">Select up to 150 photos and 12 videos. All selected photos and videos are combined into one export. Each photo automatically becomes a timeline clip. Default photo duration is 5 seconds (adjustable from 3 to 60 seconds).</small>
 <div class="row"><button id="continueWithoutAudio" type="button">Continue without audio</button><button id="continueWithAudio" type="button">Add voiceover audio</button></div>
 <label for="audio">Optional voiceover audio</label>
 <input id="audio" type="file" accept="audio/*">
@@ -399,7 +399,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <label for="transition">Transition</label>
 <select id="transition"><option value="fade">Fade</option><option value="dissolve">Cross dissolve</option><option value="wipe">Wipe left to right</option><option value="cut">Clean cut</option></select>
 <label for="sceneSeconds">Default scene duration (seconds)</label>
-<input id="sceneSeconds" type="number" min="1" max="60" value="8">
+<input id="sceneSeconds" type="number" min="3" max="60" value="5">
 <p class="help">The selected motion and transition are saved with the project. Advanced object separation and true AI object animation are not included yet.</p>
 <div class="row"><button id="applyMotion" class="primary" type="button">Apply motion to current preview</button><button id="resetMotion" type="button">Reset preview motion</button></div>
 </section>
@@ -587,9 +587,11 @@ try{
  const main=document.querySelector('main');
  const sectionGroups=[
   {id:'media',label:'Media',sections:['start-heading']},
-  {id:'edit',label:'Edit',sections:['preview-heading','motion-heading','effects-heading','keyframe-heading']},
+  {id:'edit',label:'Video Story',sections:['preview-heading','motion-heading','keyframe-heading']},
+  {id:'effects',label:'Effects',sections:['effects-heading']},
+  {id:'text-story',label:'Text Story',sections:[]},
   {id:'timeline',label:'Timeline',sections:['timeline-heading']},
-  {id:'audio',label:'Audio',sections:[]},
+  {id:'audio',label:'Audio Story',sections:[]},
   {id:'ai',label:'AI Match',sections:['matching-heading']},
   {id:'subtitles',label:'Subtitles',sections:['subtitle-heading']},
   {id:'export',label:'Export',sections:['export-heading']},
@@ -601,6 +603,15 @@ try{
   page.setAttribute('aria-label',g.label+' tools');page.hidden=true;main.appendChild(page);pages[g.id]=page;
   g.sections.forEach(labelledby=>{const section=main.querySelector('section[aria-labelledby="'+labelledby+'"]');if(section){if(labelledby==='keyframe-heading')section.classList.add('keyframe-panel-bottom');page.appendChild(section)}});
  });
+ const effectsPanel=main.querySelector('section[aria-labelledby="effects-heading"]');
+ const titleHeading=effectsPanel?[...effectsPanel.querySelectorAll('h3')].find(h=>/Title and lower-third overlay/i.test(h.textContent)):null;
+ const titleBlock=titleHeading?.closest('.kf');
+ if(titleBlock&&pages['text-story']){
+  const textPanel=document.createElement('section');textPanel.className='panel wide';textPanel.setAttribute('aria-labelledby','text-story-heading');
+  const textTitle=document.createElement('h2');textTitle.id='text-story-heading';textTitle.textContent='Text Story';
+  const textHelp=document.createElement('p');textHelp.className='help';textHelp.textContent='Create and position titles and lower-third text separately from visual effects.';
+  textPanel.append(textTitle,textHelp,titleBlock);pages['text-story'].appendChild(textPanel);
+ }
  const editToolbar=document.createElement('section');editToolbar.className='panel wide';editToolbar.setAttribute('aria-label','Editing tool categories');
  editToolbar.innerHTML=`<h2>Editing Tools</h2><p class="help">Swipe left or right to browse categories. Each category opens its related controls.</p><div class="editor-tools" role="toolbar" aria-label="Editing categories">
   <button type="button" data-tool="edit" aria-pressed="true"><span class="tool-icon" aria-hidden="true">✂</span><span class="tool-label">Edit</span></button>
@@ -620,14 +631,11 @@ try{
  let activeEditTool='edit';
  function showEditToolPanel(tool){
   activeEditTool=tool;
-  const targetMap={edit:'preview-heading',adjust:'effects-heading',effects:'effects-heading',text:'titleText',background:'backgroundInfo',keyframes:'keyframe-heading'};
-  const target=document.getElementById(targetMap[tool]||'preview-heading');
-  const panel=target?.closest('section.panel')||previewPanel;
-  pages.edit.querySelectorAll(':scope > section.panel').forEach(section=>{section.hidden=section!==editToolbar&&section!==panel;});
-  if(panel)panel.hidden=false;
-  editToolbar.querySelectorAll('[data-tool]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.tool===tool?'true':'false'));
-  announce('editorToolStatus',(tool==='keyframes'?'Keyframing':tool.charAt(0).toUpperCase()+tool.slice(1))+' controls opened.');
+  pages.edit.querySelectorAll(':scope > section.panel').forEach(section=>{section.hidden=false;});
+  if(editToolbar)editToolbar.hidden=true;
+  announce('editorToolStatus','Video Story tools are available in their own workspace.');
  }
+ editToolbar.hidden=true;
  showEditToolPanel('edit');
  editToolbar.querySelector('#openKeyframing')?.addEventListener('click',()=>{showEditToolPanel('keyframes');document.getElementById('addKeyframe')?.focus({preventScroll:true});});
  const toolTargets={edit:'preview-heading',adjust:'effects-heading',effects:'effects-heading',text:'titleText',audio:'audio-page-heading',background:'backgroundInfo',format:'exportSize',timeline:'timeline-heading'};
@@ -684,7 +692,7 @@ try{
  
  home.querySelector('[data-home-action="new"]')?.addEventListener('click',()=>{const picker=document.getElementById('images');if(picker){activate('media',false);picker.value='';status.textContent='Choose one or more photos from your gallery.';picker.click();}});
  const continueBtn=document.createElement('button');continueBtn.type='button';continueBtn.id='continueToEditing';continueBtn.className='primary';continueBtn.textContent='Continue to Editing';continueBtn.setAttribute('aria-label','Continue to Editing. Open the editing workspace after selecting media');const mediaSection=main.querySelector('section[aria-labelledby="start-heading"]');if(mediaSection){const actions=document.createElement('div');actions.className='row';actions.appendChild(continueBtn);const gallery=document.getElementById('gallery');if(gallery)gallery.after(actions);else mediaSection.appendChild(actions);}
- continueBtn.addEventListener('click',()=>{if(!files.length&&!videoFiles.length){announce('mediaStatus','Please select at least one photo or video before opening the editor.');document.getElementById('images')?.focus();return;}if(!scenePlan.length&&files.length){const each=Math.max(1,Number(document.getElementById('sceneSeconds')?.value)||5);scenePlan=files.map((f,i)=>({imageIndex:i,imageName:f.name,imageKey:`${f.name}::${f.size}::${f.lastModified}`,imageSize:f.size,duration:each,start:i*each}));if(typeof renderScenePlan==='function')renderScenePlan();}if(!files.length&&videoFiles.length)showVideoClip(0);renderVideoTimeline();activate('edit',true);document.getElementById('preview-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('pageStatus','Editing workspace opened. Your selected media is ready.');});
+ continueBtn.addEventListener('click',()=>{if(!files.length&&!videoFiles.length){announce('mediaStatus','Please select at least one photo or video before opening the editor.');document.getElementById('images')?.focus();return;}if(!scenePlan.length&&files.length){const each=Math.max(1,Number(document.getElementById('sceneSeconds')?.value)||5);scenePlan=files.map((f,i)=>({imageIndex:i,imageName:f.name,imageKey:`${f.name}::${f.size}::${f.lastModified}`,imageSize:f.size,duration:each,start:i*each}));if(typeof renderScenePlan==='function')renderScenePlan();}if(!files.length&&videoFiles.length)showVideoClip(0);renderVideoTimeline();activate('timeline',true);document.getElementById('timeline-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('pageStatus',`Timeline ready with ${scenePlan.length} clips. Photo duration is ${Number(document.getElementById('sceneSeconds')?.value)||5} seconds by default.`);});
  topExport?.addEventListener('click',()=>{syncTopExportSettings();runVideoExport();});
  window.personalStudioNavigation={activate,showHome};
  window.personalStudioHandleBack=function(){
@@ -928,7 +936,15 @@ $('images')?.addEventListener('change',e=>{
   incomingMediaOrder.forEach(file=>{const item=sceneForMedia(file);if(!item)return;const exists=scenePlan.some(sc=>item.type==='video'?sc.type==='video'&&sc.videoName===item.videoName&&Number(sc.videoSize||0)===Number(item.videoSize||0):(sc.type||'image')==='image'&&sc.imageKey===item.imageKey);if(!exists)scenePlan.push(item)});
   recalculateStarts();
  }
- if(files.length||videoFiles.length){if(!scenePlan.length){const priorOrder=adding?[...previousImages,...previousVideos]:[];scenePlan=[...priorOrder,...incomingMediaOrder].map(sceneForMedia).filter(Boolean);recalculateStarts();}if(typeof renderScenePlan==='function')renderScenePlan();renderPreviewTimeline();if(!files.length&&videoFiles.length&&!adding)showVideoClip(0);window.personalStudioNavigation?.activate('edit',true);$('preview-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('pageStatus',videoFiles.length?`${files.length} photo(s) and ${videoFiles.length} video(s) imported. Build the combined timeline before export.`:`${files.length} photo(s) imported. Editor is ready.`);}else if(picked.length){announce('mediaStatus','The selected '+picked.length+' file(s) were returned, but their formats were not recognized. Supported: JPG, PNG, WebP, HEIC, MP4, MOV, WebM and 3GP. Choose the files again.');}else{announce('mediaStatus','No media was selected. Choose at least one photo or video.');}
+ if(files.length||videoFiles.length){
+  if(!adding){scenePlan=incomingMediaOrder.map(sceneForMedia).filter(Boolean);selectedTimelineScene=0;recalculateStarts();}
+  else if(!scenePlan.length){const priorOrder=[...previousImages,...previousVideos];scenePlan=[...priorOrder,...incomingMediaOrder].map(sceneForMedia).filter(Boolean);recalculateStarts();}
+  if(typeof renderScenePlan==='function')renderScenePlan();renderPreviewTimeline();
+  if(videoFiles.length){(async()=>{for(const clip of scenePlan){if(clip.type==='video'){const vi=resolveTimelineVideoIndex(clip);if(vi>=0){try{clip.duration=await getVideoDuration(videoFiles[vi])}catch(error){clip.duration=Math.max(.1,Number(clip.duration)||5)}}}}recalculateStarts();renderVideoTimeline();})();}
+  if(!files.length&&videoFiles.length&&!adding)showVideoClip(0);
+  window.personalStudioNavigation?.activate('timeline',true);$('timeline-heading')?.scrollIntoView({behavior:'smooth',block:'start'});
+  announce('pageStatus',`${files.length} photo(s) and ${videoFiles.length} video(s) imported. ${scenePlan.length} timeline clip(s) created automatically. Photo duration: ${Math.max(3,Number($('sceneSeconds')?.value)||5)} seconds.`);
+}else if(picked.length){announce('mediaStatus','The selected '+picked.length+' file(s) were returned, but their formats were not recognized. Supported: JPG, PNG, WebP, HEIC, MP4, MOV, WebM and 3GP. Choose the files again.');}else{announce('mediaStatus','No media was selected. Choose at least one photo or video.');}
 });
 let voiceObjectUrl=null,voiceRecorder=null,voiceRecordingStream=null,voiceRecordingChunks=[],voiceRecordingCancelled=false;
 $('recordVoiceover')?.addEventListener('click',async()=>{
@@ -1656,14 +1672,12 @@ $('buildTimeline')?.addEventListener('click',async()=>{
  if(!files.length&&!videoFiles.length){announce('timelineSummary','Import photos or videos first.');return}
  const button=$('buildTimeline');if(button)button.disabled=true;
  try{
-  const voiceDuration=$('audioPlayer').duration;
-  const photoDuration=files.length&&audioFile&&Number.isFinite(voiceDuration)&&voiceDuration>0?voiceDuration/files.length:Math.max(1,Number($('sceneSeconds').value)||5);
-  const imageScenes=files.map((f,i)=>({type:'image',imageIndex:i,imageName:f.name,imageKey:`${f.name}::${f.size}::${f.lastModified}`,imageSize:f.size,duration:photoDuration,start:0}));
-  const videoScenes=[];
-  for(let i=0;i<videoFiles.length;i++){announce('timelineSummary',`Reading duration of video ${i+1} of ${videoFiles.length}: ${videoFiles[i].name}`);videoScenes.push({type:'video',videoIndex:i,videoName:videoFiles[i].name,videoSize:videoFiles[i].size,duration:await getVideoDuration(videoFiles[i]),start:0})}
-  recordTimelineEdit();scenePlan=[...imageScenes,...videoScenes];selectedTimelineScene=0;recalculateStarts();
-  announce('timelineSummary',`Created one combined timeline with ${imageScenes.length} photo clips and ${videoScenes.length} video clips. Use Move Up and Move Down to arrange them in any order.`);
- }catch(error){announce('timelineSummary','Could not create the complete timeline: '+(error.message||'video metadata error'))}
+  if(!scenePlan.length){const each=Math.max(3,Number($('sceneSeconds').value)||5);scenePlan=files.map((f,i)=>({type:'image',imageIndex:i,imageName:f.name,imageKey:`${f.name}::${f.size}::${f.lastModified}`,imageSize:f.size,duration:each,start:0}));for(let i=0;i<videoFiles.length;i++)scenePlan.push({type:'video',videoIndex:i,videoName:videoFiles[i].name,videoSize:videoFiles[i].size,duration:await getVideoDuration(videoFiles[i]),start:0});}
+  recordTimelineEdit();
+  for(const clip of scenePlan){if(clip.type==='video'){const vi=resolveTimelineVideoIndex(clip);if(vi>=0)clip.duration=await getVideoDuration(videoFiles[vi]);}else clip.duration=Math.max(3,Number(clip.duration)||Number($('sceneSeconds').value)||5);}
+  selectedTimelineScene=0;recalculateStarts();
+  announce('timelineSummary',`Timeline updated with ${scenePlan.length} clips. Original photo and video selection order was preserved.`);
+ }catch(error){announce('timelineSummary','Could not update the timeline: '+(error.message||'video metadata error'))}
  finally{if(button)button.disabled=false}
 });
 $('resetTimeline')?.addEventListener('click',()=>{if(scenePlan.length)recordTimelineEdit();scenePlan=[];selectedTimelineScene=0;renderScenePlan();scheduleAutosave();announce('timelineSummary','Timeline reset.')});
