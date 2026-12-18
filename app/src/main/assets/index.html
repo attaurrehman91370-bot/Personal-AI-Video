@@ -555,14 +555,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </section>
 
 <section class="panel wide" aria-labelledby="next-heading">
-<h2 id="next-heading">10. Current build status</h2>
-<p>Build 34 includes on-device AI portrait background removal, saved background workflow settings, and accessibility and reliability improvements. Earlier builds add export-rendered color adjustments, warmth, blur, vignette, title/lower-third overlays and transitions. It retains the Build 13 Audio Studio, timeline, transcription and subtitle tools. Speech timestamps are segment-level, not word-level. The speech model must be downloaded on first use.</p>
-<div class="status" id="appStatus" role="status" aria-live="polite">Build 38 ready. Start a new project.</div>
+<h2 id="next-heading">10. App information</h2>
+<p>Personal AI Video Studio 1.0.2. Includes a mixed photo/video timeline, audio tools, subtitles, keyframe motion, visual effects, background tools, project recovery and accessible editing controls. AI models run locally in the browser after download and may require internet access on first use. Device-specific playback, TalkBack and export checks are still pending.</p>
+<div class="status" id="appStatus" role="status" aria-live="polite">App ready. Start a new project.</div>
 </section>
 </main>
-<footer>Privacy note: media stays in this browser tab while you work. Save a project JSON file to keep the timeline, scene order, image assignments, audio mix settings, visual effects, titles, transcript, subtitle cues, keyframes and media manifest. Music and sound-effect files must be reselected after loading a project. Keep the original image and audio files; after loading a project, select those files again to relink them. The speech model is cached separately by the browser after first download.</footer>
+<footer>Privacy note: media is processed locally on this device. A project JSON file stores the timeline, scene order, image assignments, audio mix settings, visual effects, titles, transcript, subtitle cues, keyframes and media manifest. Original photos, videos, music and sound-effect files are not embedded in the project file. Keep those originals and select them again after loading a project to relink the media. Downloaded AI models may be cached separately by the browser.</footer>
 <script>
-/* Build 34: report navigation setup failures without exposing hidden editor pages. */
+/* Report navigation setup failures without exposing hidden editor pages. */
 window.__showNavigationSetupError=function(message){
   var status=document.getElementById('appStatus');
   if(status)status.textContent='Editor navigation could not start: '+String(message||'unknown setup error')+'. Reload the app and try again.';
@@ -571,7 +571,7 @@ window.__showNavigationSetupError=function(message){
 <script>
 (() => {
 const $ = id => document.getElementById(id);
-// Build 34 navigation: home dashboard plus focused tool pages.
+// Home dashboard plus focused tool pages.
 try{
 (function setupToolNavigation(){
  const main=document.querySelector('main');
