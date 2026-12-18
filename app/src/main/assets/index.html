@@ -1408,11 +1408,12 @@ function splitCaptionText(text,maxChars=72){
  sentences.forEach(sentence=>{if(sentence.length<=maxChars){pieces.push(sentence);return;}let rest=sentence;while(rest.length>maxChars){let cut=rest.lastIndexOf(' ',maxChars);if(cut<Math.floor(maxChars*.55))cut=maxChars;pieces.push(rest.slice(0,cut).trim());rest=rest.slice(cut).trim()}if(rest)pieces.push(rest)});
  return pieces;
 }
+async function loadTransformersRuntime(){throw new Error('Remote AI model loading has been disabled. The native offline AI replacement is scheduled for Phase 4.');}
 async function loadWhisperPipeline(){
  if(asrPipelinePromise)return asrPipelinePromise;
  asrPipelinePromise=(async()=>{
   announce('autoSubtitleStatus','Loading free Whisper speech model. First use requires internet; model files may be large.');
-  const lib=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
+  const lib=await loadTransformersRuntime();
   if(lib.env){lib.env.allowLocalModels=false;lib.env.useBrowserCache=true;if(lib.env.backends?.onnx?.wasm)lib.env.backends.onnx.wasm.numThreads=1;}
   if(!window.confirm('Speech recognition downloads a large AI model and can use substantial RAM. On a low-memory phone, the app may slow down or close. Continue?'))throw new Error('Speech model loading cancelled.');
   const pipe=await lib.pipeline('automatic-speech-recognition','onnx-community/whisper-tiny',{device:'wasm',dtype:'q8',progress_callback:(v)=>{
@@ -1480,7 +1481,7 @@ $('autoTranscribe')?.addEventListener('click',async()=>{
   announce('autoSubtitleStatus',`Transcription complete. ${cues.length} subtitle cues generated from ${Math.round(decoded.duration)} seconds of audio. Review the transcript and timings. If Urdu recognition is inaccurate, select Urdu and try again.`);
   announce('subtitleStatus',`${cues.length} automatic subtitle cues ready. Segment timings are approximate; correct them before export.`);
  }catch(err){
-  console.error(err);announce('autoSubtitleStatus',`Automatic transcription failed: ${err?.message||'Unknown error'}. Check the internet connection, browser memory and model download. You can also paste a transcript manually.`);
+  announce('autoSubtitleStatus',`Automatic transcription failed: ${err?.message||'Unknown error'}. Check the internet connection, browser memory and model download. You can also paste a transcript manually.`);
  }finally{asrBusy=false;$('autoTranscribe').disabled=false;$('stopAutoTranscribe').disabled=true;$('stopAutoTranscribe').hidden=true;}
 });
 function subtitleTotalDuration(){return scenePlan.reduce((sum,sc)=>sum+Math.max(.1,Number(sc.duration)||5),0)}
@@ -2284,7 +2285,7 @@ async function loadImageCaptionPipeline(){
   if(imageCaptionPipelinePromise) return imageCaptionPipelinePromise;
   imageCaptionPipelinePromise = (async()=>{
     announce('visionStatus','Loading the free image-captioning model. First use requires internet and may take several minutes.');
-    const lib = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
+    const lib = await loadTransformersRuntime();
     if(lib.env){lib.env.allowLocalModels=false;lib.env.useBrowserCache=true;if(lib.env.backends?.onnx?.wasm)lib.env.backends.onnx.wasm.numThreads=1;}
     if(!window.confirm('AI image captioning downloads a vision model and uses phone RAM. Large photo batches may slow down or close the app. Continue?'))throw new Error('Image caption model loading cancelled.');
     return await lib.pipeline('image-to-text','Xenova/vit-gpt2-image-captioning',{device:'wasm',dtype:'q8',progress_callback:(v)=>{
@@ -2309,7 +2310,7 @@ async function runImageCaptioning(){
       const f=files[i];
       announce('visionStatus',`Analyzing image ${i+1} of ${files.length}: ${f.name}. Keep the page open.`);
       try{
-        const raw=await (await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2')).RawImage.fromBlob(f);
+        const raw=await (await loadTransformersRuntime()).RawImage.fromBlob(f);
         const result=await pipe(raw,{max_new_tokens:48});
         const caption=String(result?.[0]?.generated_text||'').trim();
         if(caption){imageDescriptions[i]=caption;completed++;const field=$(`imageDesc${i}`);if(field)field.value=caption;}
@@ -2451,7 +2452,7 @@ async function runAutoArrange(){
   }
   if(cancelAutoArrange)throw new Error('Auto Edit stopped by user.');
   updateProgressUI('autoArrange',20);announce('autoArrangeStatus',`Step 2 of 3: Analyzing visual captions for ${files.length} images. This may take some time on your phone.`);
-  const pipe=await loadImageCaptionPipeline();const visionLib=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');let completed=0,failed=0;
+  const pipe=await loadImageCaptionPipeline();const visionLib=await loadTransformersRuntime();let completed=0,failed=0;
   for(let i=0;i<files.length;i++){
    if(cancelAutoArrange)throw new Error('Auto Edit stopped by user.');
    announce('autoArrangeStatus',`Image analysis ${i+1} of ${files.length}: ${files[i].name}`);
@@ -2477,7 +2478,7 @@ async function runAutoArrange(){
   announce('timelineSummary',`${scenePlan.length} scenes arranged in voiceover order. Total duration ${formatTime(scenePlan.reduce((a,x)=>a+x.duration,0))}. Every uploaded image is included.`);
   announce('autoArrangeStatus',`Auto Edit complete. ${scenePlan.length} images arranged across ${formatTime(decoded.duration)} of narration. ${completed} image captions created; ${failed} caption analyses failed. ${low} scene match(es) have low text confidence. Matching language: ${matchingTranscript===transcript?'original narration':'English translation'}. Review low-confidence scenes before export.`);
  }catch(err){
-  console.error(err);announce('autoArrangeStatus',`Auto Edit could not complete: ${err?.message||'Unknown error'}. Your original media is unchanged. You can retry or use manual matching.`);
+  announce('autoArrangeStatus',`Auto Edit could not complete: ${err?.message||'Unknown error'}. Your original media is unchanged. You can retry or use manual matching.`);
  }finally{autoArrangeBusy=false;$('autoArrange').disabled=false;$('stopAutoArrange').disabled=true;$('stopAutoArrange').hidden=true;scheduleAutosave();}
 }
 $('autoArrange')?.addEventListener('click',runAutoArrange);
@@ -2491,7 +2492,7 @@ async function loadBackgroundRemovalPipeline(){
  if(backgroundRemovalPipelinePromise)return backgroundRemovalPipelinePromise;
  backgroundRemovalPipelinePromise=(async()=>{
   announce('aiBackgroundStatus','Loading MODNet AI background-removal model. First use requires internet and may take several minutes.');
-  const lib=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
+  const lib=await loadTransformersRuntime();
   if(lib.env){lib.env.allowLocalModels=false;lib.env.useBrowserCache=true;if(lib.env.backends?.onnx?.wasm)lib.env.backends.onnx.wasm.numThreads=1;}
   if(!window.confirm('AI background removal downloads a large model and uses substantial phone RAM. Processing many photos may close the app. Continue?'))throw new Error('Background removal model loading cancelled.');
   return await lib.pipeline('background-removal','Xenova/modnet',{device:'wasm',dtype:'fp32',progress_callback:v=>{if(v&&typeof v==='object'){if(Number.isFinite(v.progress))announce('aiBackgroundStatus',`Downloading AI model: ${Math.round(v.progress)}%. Keep the app open.`);else if(v.status)announce('aiBackgroundStatus',`Preparing AI model: ${v.status}.`);}}});
@@ -2499,7 +2500,7 @@ async function loadBackgroundRemovalPipeline(){
  return backgroundRemovalPipelinePromise;
 }
 async function createAiCutout(file,pipe){
- const lib=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
+ const lib=await loadTransformersRuntime();
  const original=await loadImageFile(file);
  const originalWidth=original.naturalWidth||original.width,originalHeight=original.naturalHeight||original.height;
  if(!originalWidth||!originalHeight)throw new Error('Could not read the original image dimensions.');
