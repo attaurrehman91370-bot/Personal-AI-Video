@@ -8,7 +8,7 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - Editor UI and most editing logic: HTML/CSS/JavaScript.
 - Preview: HTML image/video elements.
 - Export: canvas captureStream + MediaRecorder, with an Android Save As streaming bridge.
-- Media intake: custom Android gallery, currently capped at 150 photos and 12 videos.
+- Media intake: custom Android gallery with no fixed photo/video count cap; practical limits are device memory, storage, and processing capacity.
 - Existing tools include photo motion/keyframes, titles, effects, chroma key, audio, subtitles, project JSON, and AI-assisted tools.
 - Important limitation: the current browser recorder is not a full native non-linear editing engine. Codec support, long exports, and playback smoothness vary by Android device/WebView.
 
@@ -36,6 +36,9 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - [ ] Compile and test on a real Android device before marking native playback complete.
 
 ## Phase 3: Real multi-track editing (first mixed-timeline slice committed; validation pending)
+- [~] Add a professional quick-edit dock below the preview with accessible Undo, Redo, Split, Duplicate, and Delete actions. Undo/Redo resolve dynamically after timeline rendering; TalkBack/device verification remains pending.
+- [ ] Replace the scene list with a true zoomable, frame-aware multi-lane timeline with clip thumbnails, audio waveforms, snapping, and numeric placement controls.
+- [ ] Add native video split and trim-in/trim-out operations with undo/redo history.
 - [~] One ordered timeline data model for image and video clips.
 - [~] Build the combined timeline from selected photos and videos, including video metadata durations.
 - [~] Reorder mixed photo/video clips with accessible Move Up and Move Down controls.
@@ -95,6 +98,7 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - Validate output duration, track order, audio, frame rate, and playable file integrity.
 
 ## Phase 8: Accessibility and UX
+- [~] Add a compact professional quick-edit toolbar with explicit accessible labels and live status feedback.
 - Large high-contrast controls and simple editor layout.
 - TalkBack labels, roles, values, state announcements, logical focus order, and keyboard/screen-reader operation.
 - All timeline operations available without gestures.
