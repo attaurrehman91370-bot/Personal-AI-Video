@@ -654,6 +654,37 @@ let previewObjectUrl=null;
 let motionFrame=null, motionPaused=false, motionRun=null;
 let scenePlan = [];
 let selectedTimelineScene = 0;
+const timelineUndoStack=[],timelineRedoStack=[];
+function timelineSnapshot(){return JSON.stringify({scenes:scenePlan,selected:selectedTimelineScene})}
+function recordTimelineEdit(){
+ if(!scenePlan.length)return;
+ timelineUndoStack.push(timelineSnapshot());
+ if(timelineUndoStack.length>50)timelineUndoStack.shift();
+ timelineRedoStack.length=0;
+}
+function refreshTimelineHistoryButtons(){
+ const undo=$('undoTimeline'),redo=$('redoTimeline');
+ if(undo)undo.disabled=timelineUndoStack.length===0;
+ if(redo)redo.disabled=timelineRedoStack.length===0;
+}
+function restoreTimelineSnapshot(snapshot){
+ const state=JSON.parse(snapshot);
+ scenePlan=Array.isArray(state.scenes)?state.scenes:[];
+ selectedTimelineScene=Math.max(0,Math.min(scenePlan.length-1,Number(state.selected)||0));
+ recalculateStarts();renderScenePlan();
+ announce('timelineSummary',`Timeline restored. ${scenePlan.length} clips.`);
+}
+function undoTimelineEdit(){
+ if(!timelineUndoStack.length){announce('timelineSummary','There is no timeline edit to undo.');return}
+ timelineRedoStack.push(timelineSnapshot());
+ restoreTimelineSnapshot(timelineUndoStack.pop());refreshTimelineHistoryButtons();
+}
+function redoTimelineEdit(){
+ if(!timelineRedoStack.length){announce('timelineSummary','There is no timeline edit to redo.');return}
+ timelineUndoStack.push(timelineSnapshot());
+ restoreTimelineSnapshot(timelineRedoStack.pop());refreshTimelineHistoryButtons();
+}
+
 let subtitleCues = [];
 let selectedSubtitleCue = 0;
 let waveformPeaks = [];
@@ -1211,6 +1242,10 @@ function selectTimelineScene(i,preview=true){
 }
 function renderScenePlan(){
  const host=$('sceneTimeline');host.innerHTML='';
+ const historyBar=document.createElement('div');historyBar.className='row';
+ const undoButton=document.createElement('button');undoButton.type='button';undoButton.id='undoTimeline';undoButton.textContent='Undo timeline edit';undoButton.setAttribute('aria-label','Undo last timeline edit');undoButton.disabled=timelineUndoStack.length===0;undoButton.addEventListener('click',undoTimelineEdit);
+ const redoButton=document.createElement('button');redoButton.type='button';redoButton.id='redoTimeline';redoButton.textContent='Redo timeline edit';redoButton.setAttribute('aria-label','Redo timeline edit');redoButton.disabled=timelineRedoStack.length===0;redoButton.addEventListener('click',redoTimelineEdit);
+ historyBar.append(undoButton,redoButton);host.append(historyBar);
  if(!scenePlan.length){host.textContent='No clips in the timeline. Create a timeline after importing photos or videos.';return}
  scenePlan.forEach((scene,i)=>{
   const kind=scene.type||'image',vi=kind==='video'?resolveTimelineVideoIndex(scene):-1;
@@ -1254,11 +1289,11 @@ function recalculateStarts(){
  announce('timelineSummary',`${scenePlan.length} scenes. Timeline duration ${formatTime(total)}. Voiceover duration ${formatTime($('audioPlayer').duration)}.`);
 }
 function selectedSceneAction(){if(!scenePlan.length){announce('timelineSummary','Create a timeline first.');return -1}return Math.max(0,Math.min(scenePlan.length-1,selectedTimelineScene))}
-$('moveSceneUp')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;if(i===0){announce('timelineSummary','The first scene cannot move further up.');return}[scenePlan[i-1],scenePlan[i]]=[scenePlan[i],scenePlan[i-1]];selectedTimelineScene=i-1;recalculateStarts();announce('timelineSummary',`Scene moved up to position ${i}.`)});
-$('moveSceneDown')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;if(i>=scenePlan.length-1){announce('timelineSummary','The last scene cannot move further down.');return}[scenePlan[i+1],scenePlan[i]]=[scenePlan[i],scenePlan[i+1]];selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene moved down to position ${i+2}.`)});
-$('duplicateScene')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;const copy={...scenePlan[i],start:0};scenePlan.splice(i+1,0,copy);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene duplicated. ${scenePlan.length} scenes total. New copy is selected.`)});
-$('deleteScene')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;const removed=scenePlan.splice(i,1)[0];selectedTimelineScene=Math.min(i,scenePlan.length-1);recalculateStarts();announce('timelineSummary',`Scene ${i+1} deleted. ${scenePlan.length} scenes remain. Image ${removed.imageName||'unknown'} remains in your media library.`)});
-$('splitScene')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;const scene=scenePlan[i];if(scene.type==='video'){announce('timelineSummary','Video splitting will be added with native trim controls. Photo clips can be split now.');return}if(Number(scene.duration)<1){announce('timelineSummary','Scene must be at least 1 second long to split into two scenes.');return}const half=Number(scene.duration)/2;scene.duration=half;const second={...scene,duration:half,start:0};scenePlan.splice(i+1,0,second);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene split into two ${half.toFixed(1)} second scenes using the same image. You can replace either image separately.`)});
+$('moveSceneUp')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;if(i===0){announce('timelineSummary','The first scene cannot move further up.');return}recordTimelineEdit();[scenePlan[i-1],scenePlan[i]]=[scenePlan[i],scenePlan[i-1]];selectedTimelineScene=i-1;recalculateStarts();announce('timelineSummary',`Scene moved up to position ${i}.`)});
+$('moveSceneDown')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;if(i>=scenePlan.length-1){announce('timelineSummary','The last scene cannot move further down.');return}recordTimelineEdit();[scenePlan[i+1],scenePlan[i]]=[scenePlan[i],scenePlan[i+1]];selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene moved down to position ${i+2}.`)});
+$('duplicateScene')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;recordTimelineEdit();const copy={...scenePlan[i],start:0};scenePlan.splice(i+1,0,copy);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene duplicated. ${scenePlan.length} scenes total. New copy is selected.`)});
+$('deleteScene')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;recordTimelineEdit();const removed=scenePlan.splice(i,1)[0];selectedTimelineScene=Math.min(i,scenePlan.length-1);recalculateStarts();announce('timelineSummary',`Scene ${i+1} deleted. ${scenePlan.length} scenes remain. Image ${removed.imageName||'unknown'} remains in your media library.`)});
+$('splitScene')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;const scene=scenePlan[i];if(scene.type==='video'){announce('timelineSummary','Video splitting will be added with native trim controls. Photo clips can be split now.');return}if(Number(scene.duration)<1){announce('timelineSummary','Scene must be at least 1 second long to split into two scenes.');return}recordTimelineEdit();const half=Number(scene.duration)/2;scene.duration=half;const second={...scene,duration:half,start:0};scenePlan.splice(i+1,0,second);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene split into two ${half.toFixed(1)} second scenes using the same image. You can replace either image separately.`});
 $('buildTimeline')?.addEventListener('click',async()=>{
  if(!files.length&&!videoFiles.length){announce('timelineSummary','Import photos or videos first.');return}
  const button=$('buildTimeline');if(button)button.disabled=true;
@@ -1268,12 +1303,12 @@ $('buildTimeline')?.addEventListener('click',async()=>{
   const imageScenes=files.map((f,i)=>({type:'image',imageIndex:i,imageName:f.name,imageKey:`${f.name}::${f.size}::${f.lastModified}`,imageSize:f.size,duration:photoDuration,start:0}));
   const videoScenes=[];
   for(let i=0;i<videoFiles.length;i++){announce('timelineSummary',`Reading duration of video ${i+1} of ${videoFiles.length}: ${videoFiles[i].name}`);videoScenes.push({type:'video',videoIndex:i,videoName:videoFiles[i].name,videoSize:videoFiles[i].size,duration:await getVideoDuration(videoFiles[i]),start:0})}
-  scenePlan=[...imageScenes,...videoScenes];selectedTimelineScene=0;recalculateStarts();
+  recordTimelineEdit();scenePlan=[...imageScenes,...videoScenes];selectedTimelineScene=0;recalculateStarts();
   announce('timelineSummary',`Created one combined timeline with ${imageScenes.length} photo clips and ${videoScenes.length} video clips. Use Move Up and Move Down to arrange them in any order.`);
  }catch(error){announce('timelineSummary','Could not create the complete timeline: '+(error.message||'video metadata error'))}
  finally{if(button)button.disabled=false}
 });
-$('resetTimeline')?.addEventListener('click',()=>{scenePlan=[];selectedTimelineScene=0;$('sceneTimeline').innerHTML='';announce('timelineSummary','Timeline reset.')});
+$('resetTimeline')?.addEventListener('click',()=>{if(scenePlan.length)recordTimelineEdit();scenePlan=[];selectedTimelineScene=0;$('sceneTimeline').innerHTML='';announce('timelineSummary','Timeline reset.')});
 $('audioPlayer')?.addEventListener('loadedmetadata',()=>{if(scenePlan.length)announce('timelineSummary',`${scenePlan.length} saved scenes. Timeline duration ${formatTime(scenePlan.reduce((a,s)=>a+s.duration,0))}. Voiceover duration ${formatTime($('audioPlayer').duration)}.`)});
 
 
