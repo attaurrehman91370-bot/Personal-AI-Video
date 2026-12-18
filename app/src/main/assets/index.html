@@ -945,7 +945,6 @@ try{
  function activate(id,shouldAnnounce){activeEditorPage=id;home.hidden=true;sectionGroups.forEach(g=>{pages[g.id].hidden=g.id!==id});selectNav(id);setStage(id==='media'?'import':'editing');if(shouldAnnounce)status.textContent=sectionGroups.find(g=>g.id===id).label+' tools opened.';}
  function showHome(shouldAnnounce){activeEditorPage='home';activeEditTool='edit';sectionGroups.forEach(g=>{pages[g.id].hidden=true});home.hidden=false;selectNav('home');setStage('dashboard');if(shouldAnnounce)status.textContent='Dashboard. New Project available.';}
  
- home.querySelector('[data-home-action="new"]')?.addEventListener('click',()=>{const picker=document.getElementById('images');if(picker){activate('media',false);picker.value='';status.textContent='Choose one or more photos from your gallery.';picker.click();}});
  home.querySelectorAll('[data-home-action="new"]').forEach(button=>button.addEventListener('click',()=>{const picker=document.getElementById('images');if(picker){activate('media',false);picker.value='';status.textContent='Choose one or more photos from your gallery.';picker.click();}}));
  home.querySelector('[data-home-action="settings"]')?.addEventListener('click',()=>{activate('more',true);});
  home.querySelectorAll('[data-home-tool]').forEach(button=>button.addEventListener('click',()=>{
