@@ -1331,10 +1331,17 @@ function openAutosaveDB(){
  });
  return autosaveDbPromise;
 }
+function hasRecoverableContent(project){
+ if(!project||typeof project!=='object')return false;
+ const manifest=project.mediaManifest||{};
+ return !!((manifest.images||[]).length||(project.videoNames||[]).length||(project.scenePlan||[]).length||manifest.audio||manifest.music||(manifest.sfx||[]).length);
+}
 async function writeAutosave(){
  if(autosaveRestoring)return;
  try{
-  const data=projectData(),db=await openAutosaveDB();
+  const data=projectData();
+  if(!hasRecoverableContent(data)){const recover=$('restoreAutosave');if(recover)recover.hidden=true;const status=$('autosaveStatus');if(status)status.textContent='No active project to recover.';return;}
+  const db=await openAutosaveDB();
   await new Promise((resolve,reject)=>{
    const tx=db.transaction('recovery','readwrite');
    tx.objectStore('recovery').put({savedAt:new Date().toISOString(),project:data},'latest');
@@ -1356,10 +1363,10 @@ async function checkAutosave(){
    const tx=db.transaction('recovery','readonly'),req=tx.objectStore('recovery').get('latest');
    req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
   });
-  if(saved?.project){
+  if(saved?.project&&hasRecoverableContent(saved.project)){
    const recover=$('restoreAutosave');if(recover)recover.hidden=false;
    const status=$('autosaveStatus');if(status)status.textContent='Recovery copy found from '+new Date(saved.savedAt).toLocaleString()+'.';
-  }
+  }else{const recover=$('restoreAutosave');if(recover)recover.hidden=true;const status=$('autosaveStatus');if(status)status.textContent='No active project to recover.';}
  }catch(err){const status=$('autosaveStatus');if(status)status.textContent='Automatic recovery storage is not available on this device.';}
 }
 async function restoreAutosave(){
