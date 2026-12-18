@@ -62,11 +62,16 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - [~] Add a numeric duration/trim limit for each sound effect; save and restore the value, and stop playback at the selected duration (0 keeps the full file).
 - [~] Add independent numeric duration limits for voiceover and background music; save and restore both values, and stop each track at its configured duration (0 keeps voiceover full-length and music running for the full export).
 - [~] Apply configurable background-music fade-in and fade-out during export, clamp fade lengths to the available music duration, and stop the music track at its end.
-- [~] Add independent voiceover fade-in and fade-out controls; persist and restore them, load voiceover metadata before export, clamp fade lengths to the usable voiceover duration, and schedule the fades with the voiceover track.
-- Multiple audio tracks, waveform display, gain, fade in/out, and ducking.
-- Voiceover recording and audio synchronization.
-- Speech-to-text captions, subtitle timing/editor, SRT import/export, and burned-in subtitles.
-- Audio/video synchronization checks.
+- [~] Add independent voiceover and music gain, timeline start positions, duration limits, and fade-in/fade-out automation; persist and restore all settings.
+- [~] Implement real-time voice-activity ducking using a Web Audio analyser and a separate music duck-gain stage; configurable reduction, detection threshold, attack, and release. Ducking follows voiceover timing and fades without decoding a second full-size audio buffer.
+- [~] Add original video-clip audio volume control.
+- [~] Support up to 32 independently timed sound-effect tracks with per-track volume, duration limit, fade-in, fade-out, preview, remove, project persistence, and export scheduling aligned after Android Save As.
+- [~] Add microphone voiceover recording through WebView media capture, with accessible start/stop controls and imported/recorded audio preview.
+- [~] Add an audio timing check that reports voiceover, music, and sound-effect positions against the video timeline.
+- [~] Voiceover waveform display, speech-to-text transcription, timestamped subtitle cues, subtitle timing/editor, SRT import/export, and burned-in subtitles are implemented in the browser editor; device validation remains pending.
+- [ ] Expand voiceover and music to independently managed multi-lane tracks; current design has one voiceover, one music bed, and up to 32 sound-effect tracks.
+- [ ] Add frame-accurate audio scrubbing, per-track trim-in/source offsets, and visual multi-track waveform lanes.
+- [ ] Verify microphone recording, ducking response, overlapping effects, fades, and audio/video sync on target Android devices.
 
 ## Phase 6: Projects and recovery
 - [~] Automatically save project metadata to IndexedDB after editor interactions, with a visible save status.
