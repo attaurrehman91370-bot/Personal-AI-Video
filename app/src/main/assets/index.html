@@ -311,7 +311,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <label for="audio">Optional voiceover audio</label>
 <input id="audio" type="file" accept="audio/*">
 <audio id="audioPlayer" controls preload="metadata" aria-label="Voiceover audio player" hidden></audio>
-<div class="row"><button id="recordVoiceover" type="button">Record voiceover</button><button id="stopVoiceoverRecording" type="button" disabled>Stop recording</button><button id="checkAudioTiming" type="button">Check audio timing</button><button id="saveRecordedVoiceover" type="button" disabled>Save recorded voiceover</button></div>
+<div class="row"><button id="recordVoiceover" type="button">Record voiceover</button><button id="stopVoiceoverRecording" type="button" disabled hidden>Stop recording</button><button id="checkAudioTiming" type="button">Check audio timing</button><button id="saveRecordedVoiceover" type="button" disabled>Save recorded voiceover</button></div>
 <div id="voiceRecordingStatus" class="status" role="status" aria-live="polite">Voiceover recording is ready. Microphone permission will be requested when recording starts.</div>
 <div class="kf" aria-labelledby="audioStudioHeading">
 <h3 id="audioStudioHeading" style="margin:0 0 6px">Audio Studio: music and sound effects</h3>
@@ -377,7 +377,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <button id="deleteKeyframe" type="button">Delete current keyframe</button>
 <button id="playKeyframes" class="primary" type="button">Play keyframe sequence</button>
 <button id="pauseKeyframes" type="button">Pause preview</button>
-<button id="stopKeyframes" type="button">Stop preview</button>
+<button id="stopKeyframes" type="button" hidden>Stop preview</button>
 </div>
 <p class="help">Add at least two keyframes to the same scene. Each keyframe’s motion duration controls the time to reach the next keyframe. Playback is a live preview only; it does not render an MP4.</p>
 <div id="keyframeStatus" class="status" role="status" aria-live="polite">No keyframes yet.</div>
@@ -425,7 +425,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div class="controls"><div><label for="chromaColor">Background color to remove</label><input id="chromaColor" type="color" value="#00ff00"></div><div><label for="chromaTolerance">Color tolerance (0–180)</label><input id="chromaTolerance" type="number" min="0" max="180" value="65"></div></div>
 <label for="replacementBackground">Replacement background image (optional)</label><input id="replacementBackground" type="file" accept="image/*">
 <div class="row"><button type="button" id="backgroundRemoveInfo">Apply color removal</button><button type="button" id="backgroundChangeInfo">Use replacement background</button><button type="button" id="clearBackground">Clear background settings</button></div>
-<div class="workflow-card" style="margin-top:12px"><h4 style="margin:0 0 6px">AI portrait background removal</h4><p class="help">MODNet portrait matting model runs in this browser. First use downloads the model. It works best with one clearly visible person. Processing may be slow and use substantial phone memory. No paid API is used.</p><div class="row"><button type="button" id="aiRemoveCurrent" class="primary">AI remove current image background</button><button type="button" id="aiRemoveAll">AI remove all image backgrounds</button><button type="button" id="stopAiRemove" disabled>Stop AI removal</button><button type="button" id="clearAiCutouts">Clear AI cutouts</button></div><p id="aiBackgroundStatus" class="status" role="status" aria-live="polite">AI background removal has not started. Processed cutouts are used in video export.</p></div>
+<div class="workflow-card" style="margin-top:12px"><h4 style="margin:0 0 6px">AI portrait background removal</h4><p class="help">MODNet portrait matting model runs in this browser. First use downloads the model. It works best with one clearly visible person. Processing may be slow and use substantial phone memory. No paid API is used.</p><div class="row"><button type="button" id="aiRemoveCurrent" class="primary">AI remove current image background</button><button type="button" id="aiRemoveAll">AI remove all image backgrounds</button><button type="button" id="stopAiRemove" disabled hidden>Stop AI removal</button><button type="button" id="clearAiCutouts">Clear AI cutouts</button></div><p id="aiBackgroundStatus" class="status" role="status" aria-live="polite">AI background removal has not started. Processed cutouts are used in video export.</p></div>
 <p id="backgroundStatus" class="status" role="status" aria-live="polite">Color removal is off. Select a color and optionally a replacement image.</p></div>
 <div id="effectsStatus" class="status" role="status" aria-live="polite">Visual effects are at their default values.</div>
 </section>
@@ -467,7 +467,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </select>
   <div class="row">
     <button id="startSpeech" class="primary" type="button">Start microphone transcription</button>
-    <button id="stopSpeech" type="button" disabled>Stop transcription</button>
+    <button id="stopSpeech" type="button" disabled hidden>Stop transcription</button>
     <button id="clearSpeech" type="button">Clear recognized text</button>
   </div>
   <div id="speechStatus" class="status" role="status" aria-live="polite">Microphone transcription has not started.</div>
@@ -481,7 +481,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <p class="help">Uses a free image-captioning model in your browser. The first use downloads model files from Hugging Face. Images are analyzed one at a time. This can be slow and memory-intensive on phones. Captions are generated in English; review and edit them, especially for Urdu or Arabic narration.</p>
   <div class="row">
     <button id="analyzeImages" class="primary" type="button">Analyze images with AI</button>
-    <button id="stopImageAnalysis" type="button" disabled>Stop image analysis</button>
+    <button id="stopImageAnalysis" type="button" disabled hidden>Stop image analysis</button>
   </div>
   <div id="visionStatus" class="status" role="status" aria-live="polite">Upload images, then start AI image analysis. Existing descriptions will be replaced for analyzed images.</div>
 </div>
@@ -489,7 +489,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div class="kf" aria-labelledby="auto-arrange-heading">
   <h3 id="auto-arrange-heading" style="margin:0 0 6px">Auto Edit: arrange every image to the voiceover</h3>
   <p class="help">Upload your images and voiceover, then press Generate Auto Edit. The app transcribes the uploaded audio, creates image captions, compares narration with each image, reorders the images, and builds scene durations across the voiceover. Review low-confidence matches before export. First use downloads free browser models and may take time.</p>
-  <div class="row"><button id="autoArrange" class="primary" type="button">Generate Auto Edit</button><button id="stopAutoArrange" type="button" disabled>Stop Auto Edit</button></div>
+  <div class="row"><button id="autoArrange" class="primary" type="button">Generate Auto Edit</button><button id="stopAutoArrange" type="button" disabled hidden>Stop Auto Edit</button></div>
   <div id="autoArrangeStatus" class="status" role="status" aria-live="polite">Ready. Add images and voiceover, wait for audio duration to load, then generate.</div>
 </div>
 <div class="row">
@@ -548,7 +548,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <select id="exportSize"><option value="1280x720">HD 720p (recommended for phones)</option><option value="1920x1080">Full HD 1080p</option></select>
 <label for="exportFps">Frame rate</label>
 <select id="exportFps"><option value="24">24 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select>
-<div class="row"><button id="exportVideo" class="primary" type="button">Export video</button><button id="cancelExport" type="button" disabled>Cancel export</button></div>
+<div class="row"><button id="exportVideo" class="primary" type="button">Export video</button><button id="cancelExport" type="button" disabled hidden>Cancel export</button></div>
 <div id="exportProgress" class="status" role="status" aria-live="polite">Video is not being exported.</div>
 <progress id="exportBar" max="100" value="0" aria-label="Video export progress" style="width:100%;height:18px"></progress>
 <a id="downloadVideo" hidden download>Download rendered video</a>
@@ -751,8 +751,8 @@ function frameValues(k){return {zoom:Number(k.zoom)||100,rotation:Number(k.rotat
 function applyFrameValues(v){const im=$('previewImage');if(!im)return;im.style.transition='none';im.style.transform=`translate(${v.posX/3}px,${v.posY/3}px) scale(${v.zoom/100}) rotate(${v.rotation}deg)`;im.style.opacity=String(v.opacity/100)}
 function easeProgress(t,mode){t=Math.max(0,Math.min(1,t));if(mode==='linear')return t;if(mode==='ease-in')return t*t;if(mode==='ease-out')return 1-(1-t)*(1-t);return t*t*(3-2*t)}
 function interpolateFrame(a,b,t){const out={};['zoom','rotation','posX','posY','opacity'].forEach(k=>out[k]=a[k]+(b[k]-a[k])*t);return out}
-function stopKeyframePreview(announceStop=true){if(motionFrame!==null)cancelAnimationFrame(motionFrame);motionFrame=null;motionRun=null;motionPaused=false;const pause=$('pauseKeyframes');if(pause)pause.textContent='Pause preview';if(announceStop)announce('keyframeStatus','Keyframe preview stopped.')}
-function playKeyframeSequence(){const seq=keyframes.map((k,i)=>({...k,_index:i})).filter(k=>Number(k.scene)===current);if(seq.length<2){announce('keyframeStatus','Add at least two keyframes to the current scene before playback.');return}stopKeyframePreview(false);motionRun={seq,segment:0,segmentStart:null,elapsedBefore:0};motionPaused=false;const first=frameValues(seq[0]);applyFrameValues(first);announce('keyframeStatus',`Playing ${seq.length} keyframes for scene ${current+1}.`);motionFrame=requestAnimationFrame(tickKeyframePreview)}
+function stopKeyframePreview(announceStop=true){if(motionFrame!==null)cancelAnimationFrame(motionFrame);motionFrame=null;motionRun=null;motionPaused=false;const pause=$('pauseKeyframes');if(pause)pause.textContent='Pause preview';const stop=$('stopKeyframes');if(stop)stop.hidden=true;if(announceStop)announce('keyframeStatus','Keyframe preview stopped.')}
+function playKeyframeSequence(){const seq=keyframes.map((k,i)=>({...k,_index:i})).filter(k=>Number(k.scene)===current);if(seq.length<2){announce('keyframeStatus','Add at least two keyframes to the current scene before playback.');return}stopKeyframePreview(false);motionRun={seq,segment:0,segmentStart:null,elapsedBefore:0};motionPaused=false;$('stopKeyframes').hidden=false;const first=frameValues(seq[0]);applyFrameValues(first);announce('keyframeStatus',`Playing ${seq.length} keyframes for scene ${current+1}.`);motionFrame=requestAnimationFrame(tickKeyframePreview)}
 function tickKeyframePreview(now){if(!motionRun||motionPaused)return;const run=motionRun;const a=run.seq[run.segment],b=run.seq[run.segment+1];if(!b){applyFrameValues(frameValues(run.seq[run.seq.length-1]));stopKeyframePreview(false);announce('keyframeStatus',`Keyframe preview complete for scene ${current+1}.`);return}if(run.segmentStart===null)run.segmentStart=now;const dur=Math.max(.2,Math.min(60,Number(a.duration)||5))*1000;const raw=Math.min(1,(now-run.segmentStart)/dur);const t=easeProgress(raw,a.easing||'ease');applyFrameValues(interpolateFrame(frameValues(a),frameValues(b),t));if(raw>=1){run.segment++;run.segmentStart=now;if(run.segment>=run.seq.length-1){applyFrameValues(frameValues(run.seq[run.seq.length-1]));stopKeyframePreview(false);announce('keyframeStatus',`Keyframe preview complete for scene ${current+1}.`);return}}motionFrame=requestAnimationFrame(tickKeyframePreview)}
 function renderVideoTimeline(){const p=$('videoTimelinePanel'),h=$('videoTimeline');if(!p||!h)return;h.innerHTML='';p.hidden=!videoFiles.length;videoFiles.forEach((file,i)=>{const b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+file.name;b.setAttribute('aria-label','Select video clip '+(i+1)+': '+file.name);b.setAttribute('aria-pressed',activePreviewType==='video'&&i===currentVideoIndex?'true':'false');b.onclick=()=>showVideoClip(i);h.append(b)});announce('videoTimelineStatus',videoFiles.length+' video clip(s) on timeline. Select a clip to preview and play.')}
 function nativeUriForVideo(file){const list=window.__nativeMediaSources||[];const found=list.find(x=>x&&x.name===file.name&&(!x.size||Number(x.size)===Number(file.size)))||list.find(x=>x&&x.name===file.name);return found?.uri||null}
@@ -790,7 +790,7 @@ $('topAspectRatio')?.addEventListener('change',()=>{syncTopExportSettings();anno
 $('topExportSize')?.addEventListener('change',syncTopExportSettings);$('topExportFps')?.addEventListener('change',syncTopExportSettings);
 $('openExportSettings')?.addEventListener('click',()=>{$('exportSettingsPanel').hidden=false;$('topExportSize').focus()});
 $('closeExportSettings')?.addEventListener('click',()=>{$('exportSettingsPanel').hidden=true;$('openExportSettings').focus()});
-async function runSelectedVideoExport(){const file=videoFiles[currentVideoIndex];if(!file){announce('exportProgress','Select a video clip from the timeline first.');return}if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){announce('exportProgress','Video export is not supported by this WebView.');return}syncTopExportSettings();const ratio=$('aspectRatio').value||'16:9',[bw,bh]=$('exportSize').value.split('x').map(Number),long=Math.max(bw,bh),ratios={'16:9':[16,9],'9:16':[9,16],'1:1':[1,1],'4:5':[4,5],'4:3':[4,3],'3:4':[3,4],'3:2':[3,2],'2:3':[2,3],'21:9':[21,9]},pair=ratios[ratio]||[16,9];let width,height;if(pair[0]>=pair[1]){width=long;height=Math.round(long*pair[1]/pair[0])}else{height=long;width=Math.round(long*pair[0]/pair[1])}const fps=Number($('exportFps').value)||30,q=$('exportQuality')?.value||'high',bitrate=q==='standard'?3000000:q==='maximum'?12000000:6500000,canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{alpha:false});if(!ctx){announce('exportProgress','Cannot create export canvas.');return}const url=URL.createObjectURL(file),v=document.createElement('video');v.src=url;v.preload='auto';v.playsInline=true;let stream=null,source=null,recorder=null,chunks=[];try{announce('exportProgress','Loading video for export.');await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('Video format could not be decoded'));v.load()});await new Promise((ok,no)=>{if(v.readyState>=2)return ok();v.oncanplay=ok;v.onerror=()=>no(new Error('Video cannot be prepared'))});v.currentTime=0;stream=canvas.captureStream(fps);const cap=v.captureStream||v.mozCaptureStream;if(cap){try{source=cap.call(v);source.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}}const mime=chooseRecorderMime();if(!mime)throw new Error('No supported MP4 or WebM recording format');recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitrate});recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};const stopped=new Promise((ok,no)=>{recorder.onstop=ok;recorder.onerror=e=>no(e.error||new Error('Recorder error'))});exportCancelled=false;$('exportVideo').disabled=true;$('cancelExport').disabled=false;$('exportBar').value=0;$('downloadVideo').hidden=true;recorder.start(500);await v.play();const duration=v.duration;if(!Number.isFinite(duration)||duration<=0)throw new Error('Video duration unavailable');announce('exportProgress','Exporting '+file.name+' at '+width+' × '+height+', '+fps+' fps.');await new Promise((ok,no)=>{const draw=()=>{if(exportCancelled)return ok();try{ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);const vw=v.videoWidth||width,vh=v.videoHeight||height,scale=Math.max(width/vw,height/vh),dw=vw*scale,dh=vh*scale;ctx.drawImage(v,(width-dw)/2,(height-dh)/2,dw,dh);$('exportBar').value=Math.min(100,Math.round(v.currentTime/duration*100));if(v.ended||v.currentTime>=duration-.03)return ok();requestAnimationFrame(draw)}catch(e){no(e)}};requestAnimationFrame(draw)});v.pause();if(recorder.state!=='inactive')recorder.stop();await stopped;if(exportCancelled){announce('exportProgress','Video export cancelled.');return}const blob=new Blob(chunks,{type:recorder.mimeType||mime});if(!blob.size)throw new Error('Exported video is empty');if(exportObjectUrl)URL.revokeObjectURL(exportObjectUrl);exportObjectUrl=URL.createObjectURL(blob);const ext=blob.type.includes('mp4')?'mp4':'webm',link=$('downloadVideo');link.href=exportObjectUrl;link.download='personal-ai-video-export.'+ext;link.textContent='Download video ('+ext.toUpperCase()+', '+(blob.size/1048576).toFixed(1)+' MB)';link.hidden=false;$('exportBar').value=100;announce('exportProgress','Video export complete. Audio is included if this WebView supports video audio capture.')}catch(e){if(recorder&&recorder.state!=='inactive')try{recorder.stop()}catch(x){}announce('exportProgress','Video export failed: '+e.message)}finally{v.pause();if(stream)stream.getTracks().forEach(t=>t.stop());if(source)source.getTracks().forEach(t=>t.stop());URL.revokeObjectURL(url);$('exportVideo').disabled=false;$('cancelExport').disabled=true}}
+async function runSelectedVideoExport(){const file=videoFiles[currentVideoIndex];if(!file){announce('exportProgress','Select a video clip from the timeline first.');return}if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){announce('exportProgress','Video export is not supported by this WebView.');return}syncTopExportSettings();const ratio=$('aspectRatio').value||'16:9',[bw,bh]=$('exportSize').value.split('x').map(Number),long=Math.max(bw,bh),ratios={'16:9':[16,9],'9:16':[9,16],'1:1':[1,1],'4:5':[4,5],'4:3':[4,3],'3:4':[3,4],'3:2':[3,2],'2:3':[2,3],'21:9':[21,9]},pair=ratios[ratio]||[16,9];let width,height;if(pair[0]>=pair[1]){width=long;height=Math.round(long*pair[1]/pair[0])}else{height=long;width=Math.round(long*pair[0]/pair[1])}const fps=Number($('exportFps').value)||30,q=$('exportQuality')?.value||'high',bitrate=q==='standard'?3000000:q==='maximum'?12000000:6500000,canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{alpha:false});if(!ctx){announce('exportProgress','Cannot create export canvas.');return}const url=URL.createObjectURL(file),v=document.createElement('video');v.src=url;v.preload='auto';v.playsInline=true;let stream=null,source=null,recorder=null,chunks=[];try{announce('exportProgress','Loading video for export.');await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('Video format could not be decoded'));v.load()});await new Promise((ok,no)=>{if(v.readyState>=2)return ok();v.oncanplay=ok;v.onerror=()=>no(new Error('Video cannot be prepared'))});v.currentTime=0;stream=canvas.captureStream(fps);const cap=v.captureStream||v.mozCaptureStream;if(cap){try{source=cap.call(v);source.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}}const mime=chooseRecorderMime();if(!mime)throw new Error('No supported MP4 or WebM recording format');recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitrate});recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};const stopped=new Promise((ok,no)=>{recorder.onstop=ok;recorder.onerror=e=>no(e.error||new Error('Recorder error'))});exportCancelled=false;$('exportVideo').disabled=true;$('cancelExport').disabled=false;$('cancelExport').hidden=false;$('exportBar').value=0;$('downloadVideo').hidden=true;recorder.start(500);await v.play();const duration=v.duration;if(!Number.isFinite(duration)||duration<=0)throw new Error('Video duration unavailable');announce('exportProgress','Exporting '+file.name+' at '+width+' × '+height+', '+fps+' fps.');await new Promise((ok,no)=>{const draw=()=>{if(exportCancelled)return ok();try{ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);const vw=v.videoWidth||width,vh=v.videoHeight||height,scale=Math.max(width/vw,height/vh),dw=vw*scale,dh=vh*scale;ctx.drawImage(v,(width-dw)/2,(height-dh)/2,dw,dh);$('exportBar').value=Math.min(100,Math.round(v.currentTime/duration*100));if(v.ended||v.currentTime>=duration-.03)return ok();requestAnimationFrame(draw)}catch(e){no(e)}};requestAnimationFrame(draw)});v.pause();if(recorder.state!=='inactive')recorder.stop();await stopped;if(exportCancelled){announce('exportProgress','Video export cancelled.');return}const blob=new Blob(chunks,{type:recorder.mimeType||mime});if(!blob.size)throw new Error('Exported video is empty');if(exportObjectUrl)URL.revokeObjectURL(exportObjectUrl);exportObjectUrl=URL.createObjectURL(blob);const ext=blob.type.includes('mp4')?'mp4':'webm',link=$('downloadVideo');link.href=exportObjectUrl;link.download='personal-ai-video-export.'+ext;link.textContent='Download video ('+ext.toUpperCase()+', '+(blob.size/1048576).toFixed(1)+' MB)';link.hidden=false;$('exportBar').value=100;announce('exportProgress','Video export complete. Audio is included if this WebView supports video audio capture.')}catch(e){if(recorder&&recorder.state!=='inactive')try{recorder.stop()}catch(x){}announce('exportProgress','Video export failed: '+e.message)}finally{v.pause();if(stream)stream.getTracks().forEach(t=>t.stop());if(source)source.getTracks().forEach(t=>t.stop());URL.revokeObjectURL(url);$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true}}
 $('images')?.addEventListener('change',e=>{
  const picked=Array.from(e.target.files||[]);const pickedVideos=picked.filter(f=>f.type.startsWith('video/')).slice(0,12);videoFiles=pickedVideos;currentVideoIndex=0;const identity=f=>`${f.name}::${f.size}::${f.lastModified}`;const legacyIdentity=f=>`${f.name}::${f.size}::`;
  const oldDesc=new Map(files.map((f,i)=>[identity(f),imageDescriptions[i]||'']));
@@ -821,10 +821,10 @@ $('recordVoiceover')?.addEventListener('click',async()=>{
     announce('voiceRecordingStatus','Voiceover recorded: '+audioFile.name+'. Review it in the audio player. It is ready for export.');
     announce('mediaStatus',files.length+' image(s) selected; recorded voiceover ready.');
    }else if(voiceRecordingCancelled)announce('voiceRecordingStatus','Voiceover recording cancelled.');else announce('voiceRecordingStatus','Recording was empty. Try recording again.');
-   start.disabled=false;stop.disabled=true;voiceRecordingCancelled=false;scheduleAutosave();updateRestoreStatus();
+   start.disabled=false;stop.disabled=true;stop.hidden=true;voiceRecordingCancelled=false;scheduleAutosave();updateRestoreStatus();
   };
-  voiceRecorder.start(250);stop.disabled=false;announce('voiceRecordingStatus','Recording voiceover. Speak clearly. Select Stop recording when finished.');
- }catch(err){voiceRecordingStream?.getTracks().forEach(t=>t.stop());voiceRecordingStream=null;start.disabled=false;stop.disabled=true;announce('voiceRecordingStatus','Could not start microphone recording: '+(err.message||'permission denied')+'. Check microphone permission or import an audio file.');}
+  voiceRecorder.start(250);stop.disabled=false;stop.hidden=false;announce('voiceRecordingStatus','Recording voiceover. Speak clearly. Select Stop recording when finished.');
+ }catch(err){voiceRecordingStream?.getTracks().forEach(t=>t.stop());voiceRecordingStream=null;start.disabled=false;stop.disabled=true;stop.hidden=true;announce('voiceRecordingStatus','Could not start microphone recording: '+(err.message||'permission denied')+'. Check microphone permission or import an audio file.');}
 });
 $('saveRecordedVoiceover')?.addEventListener('click',()=>{
  if(!audioFile||!audioFile.name.startsWith('voiceover-recording-')){announce('voiceRecordingStatus','There is no new microphone recording to save.');return;}
@@ -1602,7 +1602,7 @@ let speechRecognition = null;
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (!SpeechRecognitionAPI) {
   $('startSpeech').disabled = true;
-  $('stopSpeech').disabled = true;
+  $('stopSpeech').disabled = true;$('stopSpeech').hidden = true;
   announce('speechStatus', 'Speech recognition is not supported in this browser. You can paste the transcript manually.');
 } else {
   speechRecognition = new SpeechRecognitionAPI();
@@ -1610,7 +1610,7 @@ if (!SpeechRecognitionAPI) {
   speechRecognition.interimResults = true;
   speechRecognition.onstart = () => {
     $('startSpeech').disabled = true;
-    $('stopSpeech').disabled = false;
+    $('stopSpeech').disabled = false;$('stopSpeech').hidden = false;
     announce('speechStatus', 'Listening. Speak clearly into the microphone.');
   };
   speechRecognition.onresult = (event) => {
@@ -1639,7 +1639,7 @@ if (!SpeechRecognitionAPI) {
   };
   speechRecognition.onend = () => {
     $('startSpeech').disabled = false;
-    $('stopSpeech').disabled = true;
+    $('stopSpeech').disabled = true;$('stopSpeech').hidden = true;
     announce('speechStatus', 'Microphone transcription stopped. Check and correct the transcript before matching images.');
   };
   $('startSpeech')?.addEventListener('click', () => {
@@ -1682,7 +1682,7 @@ async function loadImageCaptionPipeline(){
 async function runImageCaptioning(){
   if(!files.length){announce('visionStatus','Upload images before starting AI analysis.');return;}
   cancelImageAnalysis=false;
-  $('analyzeImages').disabled=true;$('stopImageAnalysis').disabled=false;
+  $('analyzeImages').disabled=true;$('stopImageAnalysis').disabled=false;$('stopImageAnalysis').hidden=false;
   try{
     const pipe=await loadImageCaptionPipeline();
     let completed=0,failed=0;
@@ -1704,7 +1704,7 @@ async function runImageCaptioning(){
     announce('visionStatus',`${stopped?'Analysis stopped.':'AI image analysis finished.'} ${completed} caption(s) created, ${failed} image(s) failed. Review and edit every caption before matching. Captions are English suggestions, not verified facts.`);
     if(completed)renderDescriptions();
   }catch(err){announce('visionStatus',`AI image analysis could not start: ${err?.message||'model or browser error'}. Check internet access and try again.`);}
-  finally{$('analyzeImages').disabled=false;$('stopImageAnalysis').disabled=true;}
+  finally{$('analyzeImages').disabled=false;$('stopImageAnalysis').disabled=true;$('stopImageAnalysis').hidden=true;}
 }
 $('analyzeImages')?.addEventListener('click',runImageCaptioning);
 $('stopImageAnalysis')?.addEventListener('click',()=>{cancelImageAnalysis=true;$('stopImageAnalysis').disabled=true;announce('visionStatus','Stop requested. The current image will finish before analysis stops.');});
@@ -1777,7 +1777,7 @@ async function runAutoArrange(){
  if(!audioFile){announce('autoArrangeStatus','Upload a voiceover audio file first.');return;}
  const duration=$('audioPlayer').duration;
  if(!Number.isFinite(duration)||duration<=0){announce('autoArrangeStatus','Audio duration is not available yet. Wait for the audio metadata to load.');return;}
- autoArrangeBusy=true;cancelAutoArrange=false;$('autoArrange').disabled=true;$('stopAutoArrange').disabled=false;
+ autoArrangeBusy=true;cancelAutoArrange=false;$('autoArrange').disabled=true;$('stopAutoArrange').disabled=false;$('stopAutoArrange').hidden=false;
  try{
   announce('autoArrangeStatus',`Step 1 of 3: Transcribing the ${Math.round(duration)}-second voiceover.`);
   const decoded=await decodeVoiceover16k(audioFile);
@@ -1818,7 +1818,7 @@ async function runAutoArrange(){
   announce('autoArrangeStatus',`Auto Edit complete. ${scenePlan.length} images arranged across ${formatTime(decoded.duration)} of narration. ${completed} image captions created; ${failed} caption analyses failed. ${low} scene match(es) have low text confidence. Check each suggested image in the results before exporting. Urdu/Arabic narration may match less accurately because image captions are generated in English.`);
  }catch(err){
   console.error(err);announce('autoArrangeStatus',`Auto Edit could not complete: ${err?.message||'Unknown error'}. Your original media is unchanged. You can retry or use manual matching.`);
- }finally{autoArrangeBusy=false;$('autoArrange').disabled=false;$('stopAutoArrange').disabled=true;scheduleAutosave();}
+ }finally{autoArrangeBusy=false;$('autoArrange').disabled=false;$('stopAutoArrange').disabled=true;$('stopAutoArrange').hidden=true;scheduleAutosave();}
 }
 $('autoArrange')?.addEventListener('click',runAutoArrange);
 $('stopAutoArrange')?.addEventListener('click',()=>{cancelAutoArrange=true;$('stopAutoArrange').disabled=true;announce('autoArrangeStatus','Stop requested. Current model operation will finish before stopping.');});
@@ -1866,7 +1866,7 @@ async function createAiCutout(file,pipe){
 async function runAiBackgroundRemoval(all=false){
  if(backgroundRemovalBusy)return;
  if(!files.length){announce('aiBackgroundStatus','Select images first.');return;}
- backgroundRemovalBusy=true;cancelBackgroundRemoval=false;$('aiRemoveCurrent').disabled=true;$('aiRemoveAll').disabled=true;$('stopAiRemove').disabled=false;
+ backgroundRemovalBusy=true;cancelBackgroundRemoval=false;$('aiRemoveCurrent').disabled=true;$('aiRemoveAll').disabled=true;$('stopAiRemove').disabled=false;$('stopAiRemove').hidden=false;
  let done=0,failed=0;const targets=all?files.map((f,i)=>i):[current];
  try{const pipe=await loadBackgroundRemovalPipeline();for(let n=0;n<targets.length;n++){
   if(cancelBackgroundRemoval)break;const i=targets[n],f=files[i];
@@ -1876,7 +1876,7 @@ async function runAiBackgroundRemoval(all=false){
  }
  const stopped=cancelBackgroundRemoval;announce('aiBackgroundStatus',`${stopped?'AI removal stopped.':'AI background removal finished.'} ${done} image(s) processed, ${failed} failed. Transparent cutouts will be used in export. Save project structure, but note cutout pixels must be regenerated after reopening.`);
  }catch(err){announce('aiBackgroundStatus',`AI background removal failed: ${err?.message||'model or browser error'}. Check internet access, browser compatibility and available memory.`);}
- finally{backgroundRemovalBusy=false;$('aiRemoveCurrent').disabled=false;$('aiRemoveAll').disabled=false;$('stopAiRemove').disabled=true;scheduleAutosave();}
+ finally{backgroundRemovalBusy=false;$('aiRemoveCurrent').disabled=false;$('aiRemoveAll').disabled=false;$('stopAiRemove').disabled=true;$('stopAiRemove').hidden=true;scheduleAutosave();}
 }
 $('aiRemoveCurrent')?.addEventListener('click',()=>runAiBackgroundRemoval(false));
 $('aiRemoveAll')?.addEventListener('click',()=>runAiBackgroundRemoval(true));
