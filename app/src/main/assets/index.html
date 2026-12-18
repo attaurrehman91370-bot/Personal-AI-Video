@@ -475,12 +475,12 @@ try{
   const target=document.getElementById(toolTargets[tool]);if(target){target.scrollIntoView({behavior:'smooth',block:'start'});if(tool==='text')target.focus();}
   announce('editorToolStatus',tool.charAt(0).toUpperCase()+tool.slice(1)+' controls selected.');
  }));
+ const voiceLabel=main.querySelector('label[for="audio"]'),voiceInput=document.getElementById('audio'),voicePlayer=document.getElementById('audioPlayer');
+ const voicePanel=document.createElement('div');voicePanel.className='kf';voicePanel.setAttribute('aria-label','Voiceover audio import');if(voiceLabel)voicePanel.appendChild(voiceLabel);if(voiceInput)voicePanel.appendChild(voiceInput);if(voicePlayer)voicePanel.appendChild(voicePlayer);
  const audioStudio=main.querySelector('#audioStudioHeading');
  if(audioStudio){const block=audioStudio.closest('.kf');const panel=document.createElement('section');panel.className='panel wide';panel.setAttribute('aria-labelledby','audio-page-heading');
   const h=document.createElement('h2');h.id='audio-page-heading';h.textContent='Audio Studio';panel.appendChild(h);panel.appendChild(voicePanel);panel.appendChild(block);pages.audio.appendChild(panel);
  }
- const voiceLabel=main.querySelector('label[for="audio"]'),voiceInput=document.getElementById('audio'),voicePlayer=document.getElementById('audioPlayer');
- const voicePanel=document.createElement('div');voicePanel.className='kf';voicePanel.setAttribute('aria-label','Voiceover audio import');if(voiceLabel)voicePanel.appendChild(voiceLabel);if(voiceInput)voicePanel.appendChild(voiceInput);if(voicePlayer)voicePanel.appendChild(voicePlayer);
  const footer=document.querySelector('footer');if(footer)pages.more.appendChild(footer);
  const home=document.createElement('section');home.id='homeScreen';home.className='home-screen';home.setAttribute('aria-labelledby','home-title');
  home.innerHTML=`
