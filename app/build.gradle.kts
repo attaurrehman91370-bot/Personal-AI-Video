@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
  namespace="com.personal.aivideostudio"
  compileSdk=35
- defaultConfig { applicationId="com.personal.aivideostudio"; minSdk=23; targetSdk=35; versionCode=4; versionName="1.0.3" }
+ defaultConfig { applicationId="com.personal.aivideostudio"; minSdk=23; targetSdk=35; versionCode=5; versionName="1.1.0" }
  signingConfigs {
   create("stableRelease") {
    val storePath = System.getenv("ANDROID_KEYSTORE_PATH")
