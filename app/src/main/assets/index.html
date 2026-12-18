@@ -1158,9 +1158,11 @@ let loadedDescriptionByName = {}, loadedDescriptionByKey = {};
 function updateRestoreStatus(){
  if(!projectLoaded)return;
  const missing=pendingImageNames.filter(n=>!files.some(f=>f.name===n));
+ const missingVideos=scenePlan.filter(sc=>sc.type==='video'&&resolveTimelineVideoIndex(sc)<0).map(sc=>sc.videoName||'Unnamed video');
  const audioOk=!pendingAudioName||(audioFile&&audioFile.name===pendingAudioName);
  let msg=`Project structure restored. ${files.length} image(s) currently linked.`;
  if(missing.length)msg+=` ${missing.length} saved image(s) still need relinking: ${missing.slice(0,5).join(', ')}${missing.length>5?' and more':''}.`;
+ if(missingVideos.length)msg+=` ${missingVideos.length} saved video clip(s) still need relinking: ${missingVideos.slice(0,5).join(', ')}${missingVideos.length>5?' and more':''}.`;
  if(pendingAudioName&&!audioOk)msg+=` Please select the original voiceover: ${pendingAudioName}.`;if(pendingMusicName&&(!musicFile||musicFile.name!==pendingMusicName))msg+=` Please reselect background music: ${pendingMusicName}.`;if(pendingSfxNames.length)msg+=` ${pendingSfxNames.length} saved sound effect(s) need to be reselected.`;if(pendingAiCutoutNames.length)msg+=` ${pendingAiCutoutNames.length} AI background cutout(s) are not embedded in project JSON; re-run AI removal after relinking images.`;if(pendingReplacementBackgroundName)msg+=` Reselect replacement background image: ${pendingReplacementBackgroundName}.`;
  if(!missing.length&&audioOk&&(!pendingMusicName||(musicFile&&musicFile.name===pendingMusicName)))msg+=' Saved image, voiceover and music filenames are matched. Sound effects may still need relinking.';
  announce('restoreStatus',msg);
@@ -1184,7 +1186,7 @@ $('projectFile')?.addEventListener('change',async e=>{const f=e.target.files[0];
  kfIndex=keyframes.length?0:-1;updateKeyframeList();if(keyframes.length)selectKeyframe(0);
  if(files.length)showImage(Math.min(current,files.length-1));
  renderScenePlan();updateRestoreStatus();
- announce('appStatus',`Project schema ${p.schemaVersion||1} loaded. ${keyframes.length} keyframe(s), ${scenePlan.length} timeline scene(s). Select the saved images and audio again to relink media. No media is embedded in the project JSON.`);
+ announce('appStatus',`Project schema ${p.schemaVersion||1} loaded. ${keyframes.length} keyframe(s), ${scenePlan.length} timeline clip(s). Re-import the saved photos, videos and audio to relink media. No media is embedded in the project JSON.`);
  }catch(err){announce('appStatus','Could not read that project file. Check that it is a valid Personal AI Video Studio JSON file.')}finally{e.target.value=''}});
 
 function formatTime(seconds){
