@@ -685,6 +685,14 @@ try{
  topExport?.addEventListener('click',()=>{syncTopExportSettings();runVideoExport();});
  window.personalStudioNavigation={activate,showHome};
  window.personalStudioHandleBack=function(){
+  const voiceStop=document.getElementById('stopVoiceoverRecording');
+  if(typeof voiceRecorder!=='undefined'&&voiceRecorder&&voiceRecorder.state==='recording'&&voiceStop&&!voiceStop.hidden){voiceStop.click();announce('pageStatus','Voiceover recording stopped. Press Back again to leave Audio Studio.');return true;}
+  const speechStop=document.getElementById('stopSpeech');
+  if(speechStop&&!speechStop.hidden&&!speechStop.disabled){speechStop.click();announce('pageStatus','Speech transcription stopped. Press Back again to leave this tool.');return true;}
+  const aiStop=document.getElementById('stopAiRemove');
+  if(typeof backgroundRemovalBusy!=='undefined'&&backgroundRemovalBusy&&aiStop&&!aiStop.hidden){aiStop.click();announce('pageStatus','AI background removal stop requested. Press Back again after it finishes to leave this tool.');return true;}
+  const exportStop=document.getElementById('cancelExport');
+  if(exportStop&&!exportStop.hidden&&!exportStop.disabled){exportStop.click();announce('pageStatus','Video export cancellation requested. Press Back again after it stops to leave Export.');return true;}
   const exportPanel=document.getElementById('exportSettingsPanel');
   if(exportPanel&&!exportPanel.hidden){exportPanel.hidden=true;document.getElementById('openExportSettings')?.focus();announce('pageStatus','Export settings closed.');return true;}
   if(activeEditorPage==='edit'&&activeEditTool!=='edit'){showEditToolPanel('edit');document.getElementById('tab-edit')?.focus();announce('pageStatus','Returned to the Edit tools.');return true;}
