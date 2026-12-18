@@ -232,13 +232,8 @@ class GalleryActivity : Activity() {
 
     private fun toggleSelection(item: MediaItem) {
         if (selected.contains(item.uri)) selected.remove(item.uri) else {
-            val chosen = selected.mapNotNull { uri -> allItems.firstOrNull { it.uri == uri } }
-            val videoCount = chosen.count { it.isVideo }
-            val photoCount = chosen.count { !it.isVideo }
-            if ((item.isVideo && videoCount >= 12) || (!item.isVideo && photoCount >= 150)) {
-                android.widget.Toast.makeText(this, if (item.isVideo) "Maximum 12 videos." else "Maximum 150 photos.", android.widget.Toast.LENGTH_SHORT).show()
-                return
-            }
+            // Do not impose an arbitrary media-count cap. Large selections are limited by
+            // available device memory, storage, MediaStore access and WebView processing capacity.
             selected.add(item.uri)
         }
         updateCount()
