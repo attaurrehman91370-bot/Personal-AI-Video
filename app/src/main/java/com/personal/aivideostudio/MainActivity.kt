@@ -34,7 +34,7 @@ import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.VideoEncoderSettings
 import androidx.media3.effect.Presentation
-import androidx.media3.common.Effects
+import androidx.media3.transformer.Effects
 import androidx.media3.exoplayer.ExoPlayer
 import android.os.Handler
 import android.os.Looper
