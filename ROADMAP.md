@@ -43,6 +43,7 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - [~] One ordered timeline data model for image and video clips.
 - [~] Build the combined timeline from selected photos and videos, including video metadata durations.
 - [~] Reorder mixed photo/video clips with accessible Move Up and Move Down controls.
+- [~] Add clip-local Move Earlier and Move Later buttons to every timeline card, with boundary disabling, TalkBack labels, selection update, and focus restoration after reordering.
 - [~] Select and preview a video clip from the combined timeline.
 - [~] Export image and video clips in the exact combined timeline order.
 - [~] Save and restore photo/video clip types and video filenames in project JSON.
