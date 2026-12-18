@@ -1193,7 +1193,7 @@ function formatTime(seconds){
   return `${m}:${String(s).padStart(4,'0')}`;
 }
 function resolveTimelineVideoIndex(scene){
- if(videoFiles[scene.videoIndex]&&(!scene.videoName||videoFiles[scene.videoIndex].name===scene.videoName))return scene.videoIndex;
+ if(videoFiles[scene.videoIndex]&&(!scene.videoName||videoFiles[scene.videoIndex].name===scene.videoName)&&(!Number(scene.videoSize||0)||Number(videoFiles[scene.videoIndex].size)===Number(scene.videoSize)))return scene.videoIndex;
  return videoFiles.findIndex(f=>f.name===scene.videoName&&(!Number(scene.videoSize||0)||Number(f.size)===Number(scene.videoSize)));
 }
 function selectTimelineScene(i,preview=true){
