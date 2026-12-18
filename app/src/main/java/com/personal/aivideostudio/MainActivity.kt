@@ -507,10 +507,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun stopNativeExportService() {
-        val intent = Intent(this, NativeExportService::class.java).apply {
-            action = NativeExportService.ACTION_STOP
-        }
-        startService(intent)
+        stopService(Intent(this, NativeExportService::class.java))
     }
 
     private fun promptSaveNativeExport(file: File) {
