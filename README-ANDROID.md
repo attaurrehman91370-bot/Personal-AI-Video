@@ -1,4 +1,12 @@
-# Personal AI Video Studio - Android APK
-Open the Actions tab, select **Build Android APK**, press **Run workflow**, and wait for a successful run. Download the **Personal-AI-Video-Studio-debug-APK** artifact, extract it, and install app-debug.apk.
-Pushes to main also trigger a build.
-Media import uses Android's document picker. Project, SRT and video Blob downloads use Android's Save As picker. Internet is required for first-use AI model downloads. Recording and codec support depend on Android System WebView. This is a debug APK; device and TalkBack testing is still required.
+# Vision Craft Studio - Android APK
+
+The latest signed release APK is produced by the **Build Android APK** workflow on pushes to `main` and manual workflow runs.
+
+1. Open the [GitHub Actions build](https://github.com/attaurrehman91370-bot/Personal-AI-Video/actions/workflows/build-apk.yml).
+2. Open the newest successful run.
+3. Under **Artifacts**, download `Vision-Craft-Studio-APK` and extract the APK.
+4. Install the APK on Android. If Android blocks the install, allow installation from the browser or file manager used to open it.
+
+Media import uses Android's document picker. Project, SRT and video exports use Android Save As when the native bridge is available. AI models may require an internet connection on first use. Recording and codec support depend on Android System WebView and the device.
+
+A successful CI build confirms compilation and automated source checks. It does not replace installation, TalkBack, media playback, audio-sync, or long-export testing on the target phone.
