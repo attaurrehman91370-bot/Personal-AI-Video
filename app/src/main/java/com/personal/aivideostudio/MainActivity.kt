@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
     private val saveReq = 4102
     private val openReq = 4103
     private val galleryReq = 4105
+    private val audioReq = 4106
     private val microphoneReq = 4104
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,15 +85,39 @@ class MainActivity : ComponentActivity() {
                 chooser?.onReceiveValue(null)
                 chooser = cb
                 return try {
-                    val visualMedia = p.acceptTypes?.flatMap { it.split(",") }?.any { it.trim().startsWith("image/") || it.trim().startsWith("video/") } == true
+                    val acceptedTypes = p.acceptTypes.orEmpty()
+                        .flatMap { it.split(",") }
+                        .map { it.trim().lowercase() }
+                        .filter { it.isNotBlank() }
+                    val visualMedia = acceptedTypes.any { it.startsWith("image/") || it.startsWith("video/") }
+                    val audioOnly = acceptedTypes.isNotEmpty() && acceptedTypes.all { it.startsWith("audio/") }
                     if (visualMedia) {
                         val i = Intent(this@MainActivity, GalleryActivity::class.java)
                         startActivityForResult(i, galleryReq)
-                    } else {
+                    } else if (audioOnly) {
+                        // Force Android's document picker to filter for audio files only.
+                        // A generic */* intent can show unrelated Downloads entries and app packages.
+                        val audioMimeTypes = arrayOf(
+                            "audio/mpeg", "audio/mp4", "audio/aac", "audio/wav", "audio/x-wav",
+                            "audio/ogg", "audio/flac", "audio/webm", "audio/3gpp", "audio/amr",
+                            "audio/midi", "audio/x-m4a"
+                        )
                         val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = p.acceptTypes?.firstOrNull { it.isNotBlank() } ?: "*/*"
+                            type = "audio/*"
+                            putExtra(Intent.EXTRA_MIME_TYPES, audioMimeTypes)
+                            putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivityForResult(i, audioReq)
+                    } else {
+                        val requestedType = acceptedTypes.firstOrNull() ?: "*/*"
+                        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = requestedType
+                            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
                         startActivityForResult(i, openReq)
                     }
@@ -295,14 +320,14 @@ class MainActivity : ComponentActivity() {
     @Deprecated("Deprecated in Android")
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         super.onActivityResult(req, res, data)
-        if (req == galleryReq || req == openReq) {
+        if (req == galleryReq || req == openReq || req == audioReq) {
             val arr = if (res == Activity.RESULT_OK && data != null) {
                 val c = data.clipData
                 if (c != null) Array(c.itemCount) { c.getItemAt(it).uri } else data.data?.let { arrayOf(it) }
             } else null
             chooser?.onReceiveValue(arr)
             chooser = null
-            registerNativeMedia(arr)
+            if (req != audioReq) registerNativeMedia(arr)
         } else if (req == saveReq) {
             if (res == Activity.RESULT_OK && data?.data != null) {
                 try {
