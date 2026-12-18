@@ -17,6 +17,7 @@ import android.util.Size
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AbsListView
 import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.FrameLayout
@@ -228,5 +229,5 @@ class GalleryActivity : Activity() {
         }
     }
 
-    private fun AbsListViewParams() = GridView.LayoutParams(GridView.LayoutParams.MATCH_PARENT, 132)
+    private fun AbsListViewParams() = AbsListView.LayoutParams(AbsListView.LayoutParams.MATCH_PARENT, 132)
 }
