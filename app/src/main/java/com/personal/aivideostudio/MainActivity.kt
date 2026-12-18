@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Build
 import android.util.Base64
 import android.view.View
+import android.view.ViewGroup
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.webkit.*
@@ -45,8 +46,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        root = FrameLayout(this)
-        web = WebView(this)
+        root = FrameLayout(this).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        }
+        web = WebView(this).apply {
+            isFocusable = true
+            isFocusableInTouchMode = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true)
