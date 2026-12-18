@@ -2217,10 +2217,11 @@ input,select,textarea{background:#111315!important;color:#fff!important;border-c
 <script>
 (function(){
  const bind=(quickId,targetId,description)=>{
-  const quick=document.getElementById(quickId),target=document.getElementById(targetId),status=document.getElementById('proActionStatus');
-  if(!quick||!target)return;
+  const quick=document.getElementById(quickId),status=document.getElementById('proActionStatus');
+  if(!quick)return;
   quick.addEventListener('click',()=>{
-   if(target.disabled){if(status)status.textContent=description+' is not available yet.';return;}
+   const target=document.getElementById(targetId);
+   if(!target||target.disabled){if(status)status.textContent=description+' is not available yet. Create or select a timeline clip first.';return;}
    target.click();
    if(status)status.textContent=description+' action sent to the timeline editor.';
   });
