@@ -31,6 +31,10 @@ import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
+import androidx.media3.transformer.DefaultEncoderFactory
+import androidx.media3.transformer.VideoEncoderSettings
+import androidx.media3.effect.Presentation
+import androidx.media3.common.Effects
 import androidx.media3.exoplayer.ExoPlayer
 import android.os.Handler
 import android.os.Looper
@@ -344,9 +348,12 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
-                editedItems.add(EditedMediaItem.Builder(itemBuilder.build()).build())
+                editedItems.add(EditedMediaItem.Builder(itemBuilder.build())
+                    .setFrameRate(fps.coerceIn(15, 60))
+                    .setEffects(Effects(emptyList(), listOf(Presentation.createForWidthAndHeight(width.coerceAtLeast(2), height.coerceAtLeast(2), Presentation.LAYOUT_SCALE_TO_FIT))))
+                    .build())
             }
-            val sequence = EditedMediaItemSequence(editedItems)
+            val sequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)
             val composition = Composition.Builder(sequence).build()
             val output = File(cacheDir, "vision-craft-native-export.mp4")
             if (output.exists()) output.delete()
@@ -354,6 +361,9 @@ class MainActivity : ComponentActivity() {
             val transformer = Transformer.Builder(this)
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                .setEncoderFactory(DefaultEncoderFactory.Builder(this)
+                    .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(bitrate.coerceAtLeast(1_000_000)).build())
+                    .build())
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
@@ -496,7 +506,7 @@ class MainActivity : ComponentActivity() {
 
             // Register native content URIs before notifying WebView. This lets the editor
             // resolve native video previews as soon as the file input change event runs.
-            if (req != audioReq) registerNativeMedia(arr)
+            if (!arr.isNullOrEmpty()) registerNativeMedia(arr)
 
             val pendingChooser = chooser
             chooser = null
