@@ -358,9 +358,28 @@ class MainActivity : ComponentActivity() {
                 val c = data.clipData
                 if (c != null) Array(c.itemCount) { c.getItemAt(it).uri } else data.data?.let { arrayOf(it) }
             } else null
-            chooser?.onReceiveValue(arr)
-            chooser = null
+
+            // Register native content URIs before notifying WebView. This lets the editor
+            // resolve native video previews as soon as the file input change event runs.
             if (req != audioReq) registerNativeMedia(arr)
+
+            val pendingChooser = chooser
+            chooser = null
+            pendingChooser?.onReceiveValue(arr)
+
+            // Returning from the native gallery must leave the app in its editor workspace,
+            // not on the import/dashboard screen. The file input change handler still imports
+            // the selected File objects; this only restores the visible editor page.
+            if (req == galleryReq && !arr.isNullOrEmpty()) {
+                web.post {
+                    if (!isFinishing && !isDestroyed) {
+                        web.evaluateJavascript(
+                            "(function(){try{if(window.personalStudioNavigation&&window.personalStudioNavigation.activate){window.personalStudioNavigation.activate('edit',false);var s=document.getElementById('pageStatus');if(s)s.textContent='Media returned from gallery. Editor workspace restored.';}}catch(e){}})();",
+                            null
+                        )
+                    }
+                }
+            }
         } else if (req == saveReq) {
             if (res == Activity.RESULT_OK && data?.data != null) {
                 try {
