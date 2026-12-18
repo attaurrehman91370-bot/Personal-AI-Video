@@ -146,7 +146,7 @@ jobs:
         run: gradle --no-daemon --refresh-dependencies assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Personal-AI-Video-Studio-APK
+          name: Vision-Craft-Studio-APK
           path: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/apk/debug/app-debug.apk
