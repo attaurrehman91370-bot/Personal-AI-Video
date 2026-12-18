@@ -59,6 +59,7 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - [~] Add independent numeric start positions for voiceover and background music; save and restore these settings and schedule playback at those timeline offsets during export.
 - [~] Decode sound effects before export, then schedule playback only after the recorder starts so Android's Save As delay does not shift SFX timing.
 - [~] Autosave sound-effect start-time, volume, and removal edits; announce changed values through the accessible status region.
+- [~] Add a numeric duration/trim limit for each sound effect; save and restore the value, and stop playback at the selected duration (0 keeps the full file).
 - Multiple audio tracks, waveform display, gain, fade in/out, and ducking.
 - Voiceover recording and audio synchronization.
 - Speech-to-text captions, subtitle timing/editor, SRT import/export, and burned-in subtitles.
