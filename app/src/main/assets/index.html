@@ -538,6 +538,49 @@ p.help,.muted,.tile-desc,.tool-label{color:var(--text-muted)}
 @media(min-width:700px){#page-media #gallery,#page-media #videoGallery{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}}
 </style>
 
+
+<style id="editor-workspace-design">
+body.editing-stage{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:var(--app-bg)}
+body.editing-stage .app-header{flex:0 0 auto;position:relative;z-index:20;padding:8px 12px;border-bottom:1px solid var(--stroke);background:#101014}
+body.editing-stage main{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 92px;scrollbar-width:thin}
+body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
+#page-edit{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
+.editor-workspace-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px}
+.editor-workspace-head span{font-size:10px;letter-spacing:1.5px;color:var(--text-muted);font-weight:800}
+.editor-workspace-head h2{font-size:18px;margin:3px 0 0;color:var(--text-primary)}
+.editor-workspace-head p{font-size:11px;color:var(--text-muted);margin:0}
+#page-edit .panel{margin:0;min-width:0;background:var(--surface-1);border:1px solid var(--stroke);border-radius:16px;padding:12px}
+#page-edit .editor-preview-panel h2,#page-edit .editor-timeline-panel h2{font-size:14px;margin:0 0 10px}
+#page-edit #preview{width:min(100%,560px);margin:0 auto;aspect-ratio:9/16;max-height:54dvh;min-height:190px;background:#050507;border:1px solid #34343e;border-radius:10px;overflow:hidden;display:grid;place-items:center}
+#page-edit #preview video,#page-edit #preview img,#page-edit #preview canvas{max-width:100%;max-height:100%;object-fit:contain}
+#page-edit .preview-play-row{display:flex;justify-content:center;padding:8px 0}
+#page-edit .preview-play-row button,#page-edit .pro-action-buttons button{min-width:44px;min-height:44px;border-radius:12px;background:var(--surface-2);border:1px solid var(--stroke);color:var(--text-primary)}
+#page-edit #previewTimeline{margin-top:8px;padding:10px;background:#101015;border:1px solid var(--stroke);border-radius:12px}
+#page-edit .preview-timeline-meta{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+#page-edit #previewTimelineSeek{width:100%;min-height:32px;accent-color:var(--brand)}
+#page-edit .preview-timeline-clips{display:flex;gap:4px;min-height:26px;overflow-x:auto}
+#page-edit .pro-action-dock{margin-top:10px;padding:8px 0 0;border-top:1px solid var(--stroke)}
+#page-edit .pro-action-dock h3{font-size:13px;margin:0 0 8px}
+#page-edit .pro-action-hint{display:none}
+#page-edit .pro-action-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#page-edit .pro-action-buttons button{font-size:11px;padding:4px}
+#page-edit .editor-timeline-panel{overflow:hidden}
+#page-edit .editor-timeline-panel>p.help{font-size:11px;color:var(--text-muted);margin:5px 0 10px}
+#page-edit #sceneTimeline,#page-edit #videoTimeline{display:flex;flex-direction:column;gap:7px;max-height:310px;overflow:auto;padding:8px;background:#101015;border:1px solid var(--stroke);border-radius:12px}
+#page-edit #sceneTimeline>.row{display:flex;flex-wrap:wrap;gap:6px}
+#page-edit #sceneTimeline button,#page-edit #videoTimeline button{min-height:42px;border-radius:9px;border:1px solid var(--stroke);background:var(--surface-2);color:var(--text-primary)}
+#page-edit #videoTimelinePanel{margin-top:10px;padding:9px;background:#101015;border:1px solid var(--stroke);border-radius:12px}
+#page-edit .editor-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#page-edit .editor-tools button{min-height:56px;border-radius:11px;background:var(--surface-2);border:1px solid var(--stroke);color:var(--text-primary)}
+#page-edit .editor-tools .tool-label{font-size:10px}
+#page-timeline .timeline-nav-note{padding:20px;border:1px solid var(--stroke);border-radius:14px;background:var(--surface-1);color:var(--text-muted)}
+#page-timeline .timeline-nav-note button{min-height:44px;padding:0 18px;background:var(--brand);color:white;border:0;border-radius:10px}
+#editorTopActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#editorTopActions button,#editorTopActions select{min-height:40px;border-radius:10px;font-size:12px}
+@media(min-width:760px){#page-edit{grid-template-columns:minmax(260px,.85fr) minmax(320px,1.15fr)}#page-edit>.editor-workspace-head,#page-edit>.editor-tools-panel{grid-column:1/-1}#page-edit .editor-preview-panel{grid-column:1;grid-row:2 / span 2}#page-edit .editor-timeline-panel{grid-column:2}#page-edit #preview{max-height:68dvh}}
+@media(max-width:420px){body.editing-stage main{padding-left:8px;padding-right:8px}#page-edit .panel{padding:9px}#page-edit .pro-action-buttons{grid-template-columns:repeat(5,minmax(0,1fr))}#page-edit .pro-action-buttons button{font-size:10px}}
+</style>
+
 </head>
 <body>
 <header class="app-header"><div class="brand-title"><h1>Vision Craft Studio</h1><p>Private mobile editing workspace</p></div><div class="editor-top-actions" id="editorTopActions" hidden><button type="button" id="editorAddMedia" aria-label="Add more photos or videos to the current project">＋ Add media</button><button type="button" id="topExportButton" class="top-export" aria-label="Export current video">Export</button><button type="button" id="openExportSettings" aria-label="Open export settings">Settings</button><label class="ratio-top-label" for="topAspectRatio">Ratio</label><select id="topAspectRatio" aria-label="Video aspect ratio"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="3:2">3:2</option><option value="2:3">2:3</option><option value="21:9">21:9</option></select></div></header>
@@ -927,6 +970,25 @@ try{
   panel.appendChild(voicePanel);if(block)panel.appendChild(block);pages.audio.appendChild(panel);
  }
  const animationPanel=document.createElement('section');animationPanel.className='panel wide';animationPanel.setAttribute('aria-labelledby','select-animation-heading');const animationHeading=document.createElement('h2');animationHeading.id='select-animation-heading';animationHeading.textContent='Select Animation';const animationHelp=document.createElement('p');animationHelp.className='help';animationHelp.textContent='Choose a motion preset for the selected photo or scene.';const animationButton=document.createElement('button');animationButton.type='button';animationButton.id='selectAnimationButton';animationButton.textContent='Select Animation';animationButton.setAttribute('aria-label','Select animation preset for the current scene');animationButton.addEventListener('click',()=>{const motion=document.getElementById('motion');motion?.focus();motion?.scrollIntoView({behavior:'smooth',block:'center'});announce('editorToolStatus','Choose a motion preset from the Motion preset list.');});animationPanel.append(animationHeading,animationHelp,animationButton);pages.edit.insertBefore(animationPanel,pages.edit.querySelector('section[aria-labelledby="motion-heading"]'));
+
+ // Build one editor workspace containing the live preview and editable timeline.
+ const timelineWorkspace=pages.timeline.querySelector('section[aria-labelledby="timeline-heading"]');
+ if(timelineWorkspace){
+  const workspaceHead=document.createElement('div');workspaceHead.className='editor-workspace-head';
+  workspaceHead.innerHTML='<div><span>EDITING WORKSPACE</span><h2>Project timeline</h2></div><p id="workspaceProjectStatus" role="status" aria-live="polite">Ready to edit</p>';
+  pages.edit.prepend(workspaceHead);
+  const previewWorkspace=pages.edit.querySelector('section[aria-labelledby="preview-heading"]');
+  if(previewWorkspace){
+   previewWorkspace.classList.add('editor-preview-panel');
+   const previewTitle=previewWorkspace.querySelector('h2');if(previewTitle)previewTitle.textContent='Preview';
+   timelineWorkspace.classList.add('editor-timeline-panel');
+   const timelineTitle=timelineWorkspace.querySelector('h2');if(timelineTitle)timelineTitle.textContent='Timeline';
+   pages.edit.appendChild(timelineWorkspace);
+  }
+  const timelineNote=document.createElement('section');timelineNote.className='timeline-nav-note';timelineNote.innerHTML='<p>Timeline tools are integrated into the main editing workspace.</p><button type="button" id="returnToEditor">Open Editor</button>';pages.timeline.appendChild(timelineNote);
+  timelineNote.querySelector('#returnToEditor').addEventListener('click',()=>activate('edit',true));
+ }
+
  const footer=document.querySelector('footer');if(footer)pages.more.appendChild(footer);
  const home=document.createElement('section');home.id='homeScreen';home.className='home-screen';home.setAttribute('aria-labelledby','home-title');
  home.innerHTML=`
@@ -958,7 +1020,7 @@ try{
  const buttons=[];
  const homeButton=document.createElement('button');homeButton.type='button';homeButton.id='tab-home';homeButton.className='home-nav';homeButton.setAttribute('aria-controls','homeScreen');homeButton.setAttribute('aria-current','page');homeButton.tabIndex=0;homeButton.textContent='Dashboard';homeButton.hidden=true;homeButton.setAttribute('aria-hidden','true');homeButton.tabIndex=-1;nav.appendChild(homeButton);
  const editorGroups=sectionGroups.filter(g=>g.id!=='media');
- editorGroups.forEach((g)=>{const b=document.createElement('button');b.type='button';b.id='tab-'+g.id;b.setAttribute('aria-controls','page-'+g.id);b.tabIndex=0;b.textContent=g.label;b.addEventListener('click',()=>activate(g.id,true));b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const step=e.key==='ArrowRight'?1:-1;const next=(editorGroups.indexOf(g)+step+editorGroups.length)%editorGroups.length;buttons[next].focus();activate(editorGroups[next].id,false)}});nav.appendChild(b);buttons.push(b)});
+ editorGroups.forEach((g)=>{const b=document.createElement('button');b.type='button';b.id='tab-'+g.id;b.setAttribute('aria-controls','page-'+g.id);b.tabIndex=0;b.textContent=g.label;b.addEventListener('click',()=>{if(g.id==='timeline'){activate('edit',true);document.getElementById('timeline-heading')?.scrollIntoView({behavior:'smooth',block:'start'});return;}activate(g.id,true);});b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const step=e.key==='ArrowRight'?1:-1;const next=(editorGroups.indexOf(g)+step+editorGroups.length)%editorGroups.length;buttons[next].focus();activate(editorGroups[next].id,false)}});nav.appendChild(b);buttons.push(b)});
  const hint=document.createElement('p');hint.className='nav-hint';hint.textContent='Editing tools. Swipe horizontally to browse.';
  document.body.appendChild(hint);document.body.appendChild(nav);
  const status=document.createElement('p');status.id='pageStatus';status.className='status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent='Dashboard. Start a new project.';main.insertBefore(status,home.nextSibling);
