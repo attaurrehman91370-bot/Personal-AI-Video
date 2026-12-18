@@ -358,6 +358,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <input id="previewTimelineSeek" type="range" min="0" max="1000" value="0" step="1" aria-label="Playback timeline position" disabled>
  <div id="previewTimelineClips" class="preview-timeline-clips" aria-label="Timeline clips"></div>
 </div>
+<section class="pro-action-dock" aria-label="Quick clip editing actions">
+ <h3>Quick edit</h3>
+ <p class="pro-action-hint">Select a clip in the timeline first. Every action is also available as a labeled button.</p>
+ <div class="pro-action-buttons" role="toolbar" aria-label="Clip editing toolbar">
+  <button type="button" id="proUndoAction" aria-label="Undo last timeline change">Undo</button>
+  <button type="button" id="proRedoAction" aria-label="Redo timeline change">Redo</button>
+  <button type="button" id="proSplitAction" aria-label="Split selected clip">Split</button>
+  <button type="button" id="proDuplicateAction" aria-label="Duplicate selected clip">Duplicate</button>
+  <button type="button" id="proDeleteAction" aria-label="Delete selected clip">Delete</button>
+ </div>
+ <p id="proActionStatus" class="pro-action-status" role="status" aria-live="polite">Quick actions are ready. Select a timeline clip to edit it.</p>
+</section>
 <div id="videoTimelinePanel" class="video-timeline-panel" hidden><h3>Video timeline</h3><div id="videoTimeline" class="video-timeline" role="group" aria-label="Video clips timeline"></div><p id="videoTimelineStatus" class="status" role="status" aria-live="polite">No video clips selected.</p></div>
 <div class="row">
 <button id="previousImage" type="button" aria-label="Show previous image">Previous image</button>
@@ -2202,6 +2214,24 @@ input,select,textarea{background:#111315!important;color:#fff!important;border-c
 .status,#pageStatus,#sceneAnnouncement{background:#101a13!important;color:#a5f0bd!important;border-color:#315d40!important}
 @media(max-width:480px){#gallery,#videoGallery{grid-template-columns:repeat(3,minmax(0,1fr))!important}.tab-page{gap:8px!important}}
 </style>
+<script>
+(function(){
+ const bind=(quickId,targetId,description)=>{
+  const quick=document.getElementById(quickId),target=document.getElementById(targetId),status=document.getElementById('proActionStatus');
+  if(!quick||!target)return;
+  quick.addEventListener('click',()=>{
+   if(target.disabled){if(status)status.textContent=description+' is not available yet.';return;}
+   target.click();
+   if(status)status.textContent=description+' action sent to the timeline editor.';
+  });
+ };
+ bind('proUndoAction','undoTimeline','Undo');
+ bind('proRedoAction','redoTimeline','Redo');
+ bind('proSplitAction','splitScene','Split clip');
+ bind('proDuplicateAction','duplicateScene','Duplicate clip');
+ bind('proDeleteAction','deleteScene','Delete clip');
+})();
+</script>
 </body></html>
 <style>
 /* Build 60: dashboard-only light theme; editor and import stay dark. */
@@ -2317,4 +2347,18 @@ body.editing-stage{padding-bottom:calc(76px + env(safe-area-inset-bottom))!impor
  body.editing-stage .tab-page{height:100%!important;min-height:0!important}
  body.editing-stage .tab-page>section.panel[aria-label="Editing tool categories"]{flex:0 0 auto!important;overflow:visible!important}
 }
+
+/* Professional editing dock: direct, accessible clip actions without gesture-only controls. */
+.pro-action-dock{display:grid;gap:7px;margin:10px 0 12px;padding:11px;background:#15191d;border:1px solid #3b444c;border-radius:10px}
+.pro-action-dock h3{margin:0;color:#fff;font-size:.9rem;font-weight:750}
+.pro-action-hint{margin:0;color:#d1d7dc;font-size:.76rem;line-height:1.4}
+.pro-action-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pro-action-buttons button{min-width:0;min-height:48px!important;padding:8px 4px!important;background:#252b31!important;color:#fff!important;border:1px solid #68727b!important;border-radius:8px!important;font-size:.78rem!important;font-weight:750!important}
+.pro-action-buttons button:focus-visible{outline:3px solid #54e58c!important;outline-offset:2px!important}
+#proUndoAction,#proRedoAction{border-color:#4c9bd4!important}
+#proSplitAction{background:#174d35!important;border-color:#45d68a!important}
+#proDeleteAction{border-color:#d56a6a!important}
+.pro-action-status{margin:0;padding:7px 8px;background:#101d16;color:#b9f5ce;border:1px solid #356748;border-radius:7px;font-size:.75rem;line-height:1.4}
+@media(max-width:360px){.pro-action-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}.pro-action-buttons button{min-height:46px!important}}
+@media(min-width:700px){.pro-action-dock{max-width:100%}.pro-action-buttons{max-width:560px}}
 </style>
