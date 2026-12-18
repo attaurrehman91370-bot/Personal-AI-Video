@@ -7,7 +7,6 @@
 <title>Vision Craft Studio · 1.1.1</title>
 
 <style>
-
 :root{color-scheme:dark;--bg:#101827;--panel:#192538;--panel2:#223149;--text:#f4f7fb;--muted:#bdc9d8;--accent:#8fc7ff;--line:#3b4b62;--good:#a7e4bf}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,sans-serif}
 header{padding:18px 16px;background:#0b1220;border-bottom:1px solid var(--line)}h1{font-size:1.35rem;margin:0 0 4px}header p{margin:0;color:var(--muted);font-size:.92rem}
@@ -229,39 +228,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .status{background:#17221b!important;border:1px solid #315b40!important;color:#8ce8ad!important;padding:7px 9px!important;min-height:34px!important;font-size:.76rem!important}
 audio{width:100%!important}
 @media(min-width:700px){main{max-width:900px!important}.tab-page{display:grid!important;grid-template-columns:1fr 1fr!important}.tab-page>.panel.wide{grid-column:1/-1}.editor-tools{grid-template-columns:repeat(8,minmax(0,1fr))!important}}
-
-
-/* Build 36: professional light interface and native gallery entry point */
-:root{color-scheme:light;--bg:#fff;--panel:#fff;--panel2:#f4f5f7;--text:#171717;--muted:#5f6368;--accent:#dc2626;--line:#dedfe3;--good:#166534}
-html,body{background:#fff!important;color:#171717!important}
-body{font-family:Roboto,system-ui,-apple-system,sans-serif}
-.app-header{background:#fff!important;color:#171717!important;border-bottom:1px solid #e5e5e5!important}
-.app-header h1, h1,h2,h3,label{color:#171717!important}
-main{background:#fff!important}
-.panel,.workflow-card,.home-hero{background:#fff!important;color:#171717!important;border:1px solid #e2e2e2!important;box-shadow:0 2px 10px rgba(0,0,0,.045)!important}
-.help,small,.muted,header p,footer{color:#62666d!important}
-.home-hero{padding:18px!important;border-radius:16px!important}
-.home-hero p{color:#62666d!important}
-.home-hero button[data-home-action="new"],button.primary,#continueToEditing,.top-export,.keyframe-dock button{
- background:#dc2626!important;color:#fff!important;border:1px solid #dc2626!important;
-}
-.home-hero button[data-home-action="new"]{min-height:78px!important;border-radius:12px!important}
-.home-hero button[data-home-action="new"] .tile-title,.home-hero button[data-home-action="new"] .tile-desc,.home-hero button[data-home-action="new"] .tile-icon{color:#fff!important}
-button{background:#f5f5f5!important;color:#202124!important;border:1px solid #d6d6d6!important}
-input[type=text],input[type=number],input[type=file],select,textarea{background:#fff!important;color:#171717!important;border:1px solid #cfd2d8!important}
-.preview{background:#111!important;border:1px solid #cfd2d8!important}
-.bottom-nav{background:#fff!important;border-top:1px solid #dedfe3!important;box-shadow:0 -3px 12px rgba(0,0,0,.05)!important}
-.bottom-nav button{background:#f5f5f5!important;color:#444!important;border:1px solid #e5e5e5!important}
-.bottom-nav button[aria-selected=true]{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important}
-.editor-tools button{background:#f6f6f6!important;color:#202124!important;border:1px solid #dedede!important}
-.editor-tools button .tool-label,.editor-tools button .tool-icon{color:#202124!important}
-.editor-tools button[aria-pressed=true]{background:#fff0f0!important;border:2px solid #dc2626!important}
-.editor-tools button[aria-pressed=true] .tool-label,.editor-tools button[aria-pressed=true] .tool-icon{color:#b91c1c!important}
-.status{background:#f5f7f5!important;color:#245b32!important;border:1px solid #d5e5d8!important}
-.kf,.thumb{background:#fff!important;border-color:#dedede!important}
-.keyframe-dock{background:#f7f7f7!important;border-color:#dedede!important}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #dc2626!important;outline-offset:3px!important}
-#gallery .thumb img{height:88px!important}
 
 
 /* Build 38: video-editor layout and top export toolbar */
@@ -539,9 +505,9 @@ p.help,.muted,.tile-desc,.tool-label{color:var(--text-muted)}
 .export-complete-panel button{min-height:46px}
 #exportBar{accent-color:var(--brand);border-radius:999px;overflow:hidden}
 #exportPercent{font-variant-numeric:tabular-nums;font-weight:700}
-</style>
 
-<style id="media-import-design">
+
+
 .visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 .media-import-ui{display:grid;gap:14px;padding:14px 0 18px;color:var(--text-primary)}
 .import-topbar{display:flex;align-items:center;gap:12px}
@@ -563,10 +529,9 @@ p.help,.muted,.tile-desc,.tool-label{color:var(--text-muted)}
 #page-media #continueToEditing{position:sticky;bottom:8px;z-index:4;width:100%;min-height:48px;background:var(--brand);border-radius:13px}
 #page-media #image-help{display:none}
 @media(min-width:700px){#page-media #gallery,#page-media #videoGallery{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}}
-</style>
 
 
-<style id="editor-workspace-design">
+
 body.editing-stage{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:var(--app-bg)}
 body.editing-stage .app-header{flex:0 0 auto;position:relative;z-index:20;padding:8px 12px;border-bottom:1px solid var(--stroke);background:#101014}
 body.editing-stage main{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 92px;scrollbar-width:thin}
@@ -607,6 +572,11 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 @media(min-width:760px){#page-edit{grid-template-columns:minmax(260px,.85fr) minmax(320px,1.15fr)}#page-edit>.editor-workspace-head,#page-edit>.editor-tools-panel{grid-column:1/-1}#page-edit .editor-preview-panel{grid-column:1;grid-row:2 / span 2}#page-edit .editor-timeline-panel{grid-column:2}#page-edit #preview{max-height:68dvh}}
 @media(max-width:420px){body.editing-stage main{padding-left:8px;padding-right:8px}#page-edit .panel{padding:9px}#page-edit .pro-action-buttons{grid-template-columns:repeat(5,minmax(0,1fr))}#page-edit .pro-action-buttons button{font-size:10px}}
 </style>
+
+
+
+
+
 
 </head>
 <body>
