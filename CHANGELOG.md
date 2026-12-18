@@ -35,5 +35,7 @@
 - Added a resolution/frame-rate bitrate matrix with Standard, High and Maximum quality multipliers.
 - Added a media-processing foreground service with an ongoing progress notification and wired Transformer progress, completion, failure and cancellation cleanup to it.
 - Kept the existing single-export AtomicBoolean lock, H.264/AAC output, Save As flow and TalkBack status announcements.
-- The native fast path still intentionally falls back to the existing renderer when separate audio layers, titles, subtitles, transitions or visual effects are active. Those features require their own native composition work and are not claimed as complete.
+- Added parallel Media3 audio-only sequences for voiceover, background music and independently timed sound-effect tracks, including start offsets, source trim, volume (up to 100% in the native path) and sample-level fade-in/fade-out automation.
+- Original video audio can be muted or reduced through its per-clip gain processor. When automatic ducking is enabled for a voiceover/music combination, the app keeps the existing renderer because native ducking automation is not yet integrated.
+- The native fast path still falls back to the existing renderer when titles, subtitles, non-cut transitions or visual effects are active. Those visual features are not claimed as complete.
 - No APK has been built. Device compilation and export verification remain pending.
