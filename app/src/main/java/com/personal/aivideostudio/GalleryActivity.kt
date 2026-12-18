@@ -165,9 +165,21 @@ class GalleryActivity : Activity() {
     }
 
     private fun toggleSelection(item: MediaItem) {
-        if (selected.contains(item.uri)) selected.remove(item.uri) else selected.add(item.uri)
+        if (selected.contains(item.uri)) selected.remove(item.uri) else {
+            val chosen = selected.mapNotNull { uri -> items.firstOrNull { it.uri == uri } }
+            val videoCount = chosen.count { it.isVideo }
+            val photoCount = chosen.count { !it.isVideo }
+            if ((item.isVideo && videoCount >= 12) || (!item.isVideo && photoCount >= 150)) {
+                android.widget.Toast.makeText(this, if (item.isVideo) "Maximum 12 videos." else "Maximum 150 photos.", android.widget.Toast.LENGTH_SHORT).show()
+                return
+            }
+            selected.add(item.uri)
+        }
+        val chosen = selected.mapNotNull { uri -> items.firstOrNull { it.uri == uri } }
+        val photoCount = chosen.count { !it.isVideo }
+        val videoCount = chosen.count { it.isVideo }
         countButton.text = "Add ${selected.size}"
-        countButton.contentDescription = "Add ${selected.size} selected photos or videos"
+        countButton.contentDescription = "Add ${selected.size} selected items: ${photoCount} photos and ${videoCount} videos"
         adapter.notifyDataSetChanged()
     }
 
