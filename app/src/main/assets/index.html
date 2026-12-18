@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Personal AI Video Studio · 1.0.3</title>
+<title>Vision Craft Studio · 1.1.0</title>
 <style>
 :root{color-scheme:dark;--bg:#101827;--panel:#192538;--panel2:#223149;--text:#f4f7fb;--muted:#bdc9d8;--accent:#8fc7ff;--line:#3b4b62;--good:#a7e4bf}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,sans-serif}
@@ -297,7 +297,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </style>
 </head>
 <body>
-<header class="app-header"><div class="brand-title"><h1>Personal AI Video Studio</h1><p>Private mobile editing workspace</p></div><div class="editor-top-actions" id="editorTopActions" hidden><button type="button" id="editorAddMedia" aria-label="Add more photos or videos to the current project">＋ Add media</button><button type="button" id="topExportButton" class="top-export" aria-label="Export current video">Export</button><button type="button" id="openExportSettings" aria-label="Open export settings">Settings</button><label class="ratio-top-label" for="topAspectRatio">Ratio</label><select id="topAspectRatio" aria-label="Video aspect ratio"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="3:2">3:2</option><option value="2:3">2:3</option><option value="21:9">21:9</option></select></div></header>
+<header class="app-header"><div class="brand-title"><h1>Vision Craft Studio</h1><p>Private mobile editing workspace</p></div><div class="editor-top-actions" id="editorTopActions" hidden><button type="button" id="editorAddMedia" aria-label="Add more photos or videos to the current project">＋ Add media</button><button type="button" id="topExportButton" class="top-export" aria-label="Export current video">Export</button><button type="button" id="openExportSettings" aria-label="Open export settings">Settings</button><label class="ratio-top-label" for="topAspectRatio">Ratio</label><select id="topAspectRatio" aria-label="Video aspect ratio"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="3:2">3:2</option><option value="2:3">2:3</option><option value="21:9">21:9</option></select></div></header>
 <div id="exportSettingsPanel" class="export-settings-panel" hidden role="region" aria-label="Export settings"><h2>Export settings</h2><label for="topExportSize">Resolution</label><select id="topExportSize"><option value="1280x720" selected>720p HD</option><option value="1920x1080">1080p Full HD</option></select><label for="topExportFps">Frame rate</label><select id="topExportFps"><option value="24">24 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select><label for="exportQuality">Quality</label><select id="exportQuality"><option value="standard">Standard</option><option value="high" selected>High</option><option value="maximum">Maximum</option></select><button type="button" id="closeExportSettings">Done</button></div>
 <main>
 <section class="panel wide" aria-labelledby="start-heading">
@@ -563,7 +563,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <section class="panel wide" aria-labelledby="next-heading">
 <h2 id="next-heading">10. App information</h2>
-<p>Personal AI Video Studio 1.0.3. Includes a mixed photo/video timeline, audio tools, subtitles, keyframe motion, visual effects, background tools, project recovery and accessible editing controls. AI models run locally in the browser after download and may require internet access on first use. Device-specific playback, TalkBack and export checks are still pending.</p>
+<p>Vision Craft Studio 1.1.0. Includes a mixed photo/video timeline, audio tools, subtitles, keyframe motion, visual effects, background tools, project recovery and accessible editing controls. AI models run locally in the browser after download and may require internet access on first use. Device-specific playback, TalkBack and export checks are still pending.</p>
 <div class="status" id="appStatus" role="status" aria-live="polite">App ready. Start a new project.</div>
 </section>
 </main>
@@ -654,7 +654,7 @@ try{
  const home=document.createElement('section');home.id='homeScreen';home.className='home-screen';home.setAttribute('aria-labelledby','home-title');
  home.innerHTML=`
   <div class="home-hero">
-   <h2 id="home-title">Personal AI Video Studio</h2>
+   <h2 id="home-title">Vision Craft Studio</h2>
    <p>Create a project first. Choose photos first. Add voiceover or music later from Audio in the editor.</p>
    <button type="button" class="home-tile" data-home-action="new" aria-label="New Project. Start a fresh video editing project">
     <span class="tile-icon" aria-hidden="true">＋</span><span class="tile-title">New Project</span><span class="tile-desc">Start a new video project</span>
@@ -881,7 +881,6 @@ $('images')?.addEventListener('change',e=>{
  const adding=appendMediaMode;appendMediaMode=false;
  const previousImages=adding?files.slice():[];
  const previousVideos=adding?videoFiles.slice():[];
- const previousImageCount=previousImages.length;
 
  const picked=Array.from(e.target.files||[]);
  // Android providers can return blank or generic MIME types. Fall back to extensions.
@@ -1121,7 +1120,7 @@ function seekVoiceoverTo(time,announceSeek=false){
  $('audioWaveformSeek')?.addEventListener('change',e=>seekVoiceoverTo(Number(e.target.value),true));
  $('audioPlayer')?.addEventListener('timeupdate',drawWaveform);
 $('audioPlayer')?.addEventListener('seeked',drawWaveform);
-$('audioPlayer')?.addEventListener('loadedmetadata',()=>{if(audioFile)buildAudioWaveform(audioFile)});
+$('audioPlayer')?.addEventListener('loadedmetadata',()=>{if(audioFile)buildAudioWaveform(audioFile);if(scenePlan.length)announce('timelineSummary',`${scenePlan.length} saved scenes. Timeline duration ${formatTime(scenePlan.reduce((a,s)=>a+s.duration,0))}. Voiceover duration ${formatTime($('audioPlayer').duration)}.`)});
 
 function generateSubtitles(){
  const paragraphs=$('transcript').value.split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean);
@@ -1646,9 +1645,6 @@ $('buildTimeline')?.addEventListener('click',async()=>{
  finally{if(button)button.disabled=false}
 });
 $('resetTimeline')?.addEventListener('click',()=>{if(scenePlan.length)recordTimelineEdit();scenePlan=[];selectedTimelineScene=0;renderScenePlan();scheduleAutosave();announce('timelineSummary','Timeline reset.')});
-$('audioPlayer')?.addEventListener('loadedmetadata',()=>{if(scenePlan.length)announce('timelineSummary',`${scenePlan.length} saved scenes. Timeline duration ${formatTime(scenePlan.reduce((a,s)=>a+s.duration,0))}. Voiceover duration ${formatTime($('audioPlayer').duration)}.`)});
-
-
 let imageDescriptions = [];
 let matchAssignments = [];
 function renderDescriptions(){
