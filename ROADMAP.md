@@ -22,13 +22,18 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - [x] Add automated JavaScript syntax validation to CI (pending first CI execution).
 - [ ] Test cancellation, native Save As, large images, and audio cleanup on a real device.
 
-## Phase 2: Native media foundation
-- Add AndroidX Media3 ExoPlayer for hardware-accelerated preview and audio/video playback.
-- Add Media3 Transformer for native export and supported video effects.
-- Add a native media catalog that retains content URIs and persistable read permissions instead of relying only on temporary WebView File objects.
-- Add a bridge with explicit lifecycle, progress, cancellation, and error reporting.
-- Keep the existing WebView editor as the accessible UI until the native pipeline is stable.
-- Verify codec and device compatibility before switching the default export path.
+## Phase 2: Native media foundation (implementation started)
+- [x] Add AndroidX Media3 ExoPlayer and PlayerView dependencies for native video playback.
+- [x] Add a native PlayerView surface above the WebView preview, positioned to the HTML preview bounds.
+- [x] Pass selected content URIs and display names from Android's document/gallery picker to the editor.
+- [x] Use Media3 native playback for selected video previews when a matching content URI exists; retain the HTML video fallback.
+- [x] Keep play/pause/replay controls in the accessible WebView UI and announce playback completion.
+- [x] Pause native playback when the app moves to the background and release the player on destruction.
+- [x] Add Media3 Transformer and Effect dependencies as the next native export foundation.
+- [ ] Implement native Transformer export with progress, cancellation, and destination handling.
+- [ ] Build a persistent media catalog with persistable content URI permissions and project relinking.
+- [ ] Verify codec and device compatibility before switching the default export path.
+- [ ] Compile and test on a real Android device before marking native playback complete.
 
 ## Phase 3: Real multi-track editing
 - One ordered timeline for image and video clips.
