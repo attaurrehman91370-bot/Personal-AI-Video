@@ -1738,6 +1738,17 @@ function balancedNarrationSegments(text,count,duration){
   return {text,start,end,duration:end-start,wordCount:(text.match(/\S+/g)||[]).length};
  });
 }
+function timestampedNarrationSegments(result,transcript,count,duration){
+ const cues=makeTimestampedCues(result,duration);
+ if(!cues.length)return balancedNarrationSegments(transcript,count,duration);
+ const out=[];
+ for(let i=0;i<count;i++){
+  const start=duration*i/count,end=i===count-1?duration:duration*(i+1)/count;
+  const text=cues.filter(c=>((Number(c.start)+Number(c.end))/2)>=start&&((Number(c.start)+Number(c.end))/2)<end).map(c=>c.text).join(' ').trim();
+  out.push({text:text||'',start,end,duration:end-start,wordCount:(text.match(/\\S+/g)||[]).length});
+ }
+ return out;
+}
 function globalGreedyPair(segments){
  // Maximum-weight one-to-one assignment (Hungarian algorithm). This evaluates
  // every image/segment pair before choosing the complete scene order.
@@ -1785,9 +1796,9 @@ async function runAutoArrange(){
  if(!audioFile){announce('autoArrangeStatus','Upload a voiceover audio file first.');return;}
  const duration=$('audioPlayer').duration;
  if(!Number.isFinite(duration)||duration<=0){announce('autoArrangeStatus','Audio duration is not available yet. Wait for the audio metadata to load.');return;}
- autoArrangeBusy=true;cancelAutoArrange=false;$('autoArrange').disabled=true;$('stopAutoArrange').disabled=false;$('stopAutoArrange').hidden=false;
+ autoArrangeBusy=true;cancelAutoArrange=false;$('autoArrange').disabled=true;$('stopAutoArrange').disabled=false;$('stopAutoArrange').hidden=false;updateProgressUI('autoArrange',0);
  try{
-  announce('autoArrangeStatus',`Step 1 of 3: Transcribing the ${Math.round(duration)}-second voiceover.`);
+  updateProgressUI('autoArrange',5);announce('autoArrangeStatus',`Step 1 of 3: Transcribing the ${Math.round(duration)}-second voiceover.`);
   const decoded=await decodeVoiceover16k(audioFile);
   const whisper=await loadWhisperPipeline();
   const lang=$('autoSubtitleLanguage')?.value||'auto';
@@ -1797,7 +1808,7 @@ async function runAutoArrange(){
   $('transcript').value=transcript;
   const cues=makeTimestampedCues(asr,decoded.duration);if(cues.length){subtitleCues=cues;renderSubtitleList();}
   if(cancelAutoArrange)throw new Error('Auto Edit stopped by user.');
-  announce('autoArrangeStatus',`Step 2 of 3: Analyzing visual captions for ${files.length} images. This may take some time on your phone.`);
+  updateProgressUI('autoArrange',20);announce('autoArrangeStatus',`Step 2 of 3: Analyzing visual captions for ${files.length} images. This may take some time on your phone.`);
   const pipe=await loadImageCaptionPipeline();let completed=0,failed=0;
   for(let i=0;i<files.length;i++){
    if(cancelAutoArrange)throw new Error('Auto Edit stopped by user.');
@@ -1809,17 +1820,17 @@ async function runAutoArrange(){
     const caption=String(result?.[0]?.generated_text||'').trim();
     if(caption){imageDescriptions[i]=caption;completed++;}else failed++;
    }catch(e){failed++;}
-   await new Promise(resolve=>setTimeout(resolve,0));
+   updateProgressUI('autoArrange',20+60*((i+1)/Math.max(1,files.length)));await new Promise(resolve=>setTimeout(resolve,0));
   }
   renderDescriptions();
   if(cancelAutoArrange)throw new Error('Auto Edit stopped by user.');
-  announce('autoArrangeStatus','Step 3 of 3: Comparing narration with image captions and arranging the images.');
-  const segments=balancedNarrationSegments(transcript,files.length,decoded.duration);
+  updateProgressUI('autoArrange',85);announce('autoArrangeStatus','Step 3 of 3: Comparing timestamped narration with image captions and calculating the best complete image order.');
+  const segments=timestampedNarrationSegments(asr,transcript,files.length,decoded.duration);
   if(!segments.length)throw new Error('Transcript ko scenes mein divide nahi kiya ja saka.');
   const pairs=globalGreedyPair(segments);
-  matchAssignments=segments.map((seg,i)=>({segment:seg.text,imageIndex:pairs[i]?.fi??i,score:pairs[i]?.score||0,start:seg.start,duration:seg.duration}));
+  matchAssignments=segments.map((seg,i)=>({segment:seg.text||transcript,imageIndex:pairs[i]?.fi??i,score:pairs[i]?.score||0,start:seg.start,duration:seg.duration}));
   scenePlan=matchAssignments.map(m=>({imageIndex:m.imageIndex,imageName:files[m.imageIndex].name,duration:m.duration,start:m.start}));
-  selectedTimelineScene=0;recalculateStarts();renderAutoArrangeResults();
+  selectedTimelineScene=0;recalculateStarts();renderAutoArrangeResults();updateProgressUI('autoArrange',100);
   if(cues.length)announce('subtitleStatus',`${cues.length} speech-timed subtitle cues generated. Review them before export.`);
   const low=matchAssignments.filter(m=>m.score<=0).length;
   announce('timelineSummary',`${scenePlan.length} scenes arranged in voiceover order. Total duration ${formatTime(scenePlan.reduce((a,x)=>a+x.duration,0))}. Every uploaded image is included.`);
