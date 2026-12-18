@@ -12,13 +12,15 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - Existing tools include photo motion/keyframes, titles, effects, chroma key, audio, subtitles, project JSON, and AI-assisted tools.
 - Important limitation: the current browser recorder is not a full native non-linear editing engine. Codec support, long exports, and playback smoothness vary by Android device/WebView.
 
-## Phase 1: Stability and performance (in progress)
-- Reduce gallery rendering work with lazy image decoding and isolated off-screen tiles.
-- Release thumbnail object URLs deterministically.
-- Bound decoded image dimensions during export and release decoded image memory after each scene.
-- Use low-latency canvas context where supported.
-- Add automated JavaScript syntax validation to CI.
-- Test cancellation, native Save As, large images, and audio cleanup.
+## Phase 1: Stability and performance (implementation started)
+- [x] Reduce WebView gallery rendering work with lazy image decoding and isolated off-screen tiles.
+- [x] Release thumbnail object URLs deterministically.
+- [x] Bound decoded image dimensions during export and release decoded image memory after each scene.
+- [x] Use a low-latency canvas context where supported.
+- [x] Move Android gallery scanning and thumbnail decoding off the UI thread; use a bounded bitmap cache.
+- [x] Keep the WebView renderer at foreground priority and explicitly enable hardware acceleration.
+- [x] Add automated JavaScript syntax validation to CI (pending first CI execution).
+- [ ] Test cancellation, native Save As, large images, and audio cleanup on a real device.
 
 ## Phase 2: Native media foundation
 - Add AndroidX Media3 ExoPlayer for hardware-accelerated preview and audio/video playback.
