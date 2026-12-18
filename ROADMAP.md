@@ -48,7 +48,8 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 - [~] Export image and video clips in the exact combined timeline order.
 - [~] Save and restore photo/video clip types and video filenames in project JSON.
 - [~] Separate audio lane model supports dedicated voiceover/music plus up to 32 extra independently timed audio lanes; visual multi-lane timeline integration and native export mixing remain pending.
-- [ ] Add native video trim-in, trim-out, speed, and video split operations.
+- [~] Add numeric video source trim-out alongside trim-in and duration; trim-out validates against source duration and updates clip duration. Native export uses trim-in plus clip duration as the source end boundary.
+- [ ] Add speed and additional native video split operations.
 - [~] Add bounded (50-step) undo/redo history for timeline creation, reset, reorder, duplicate, delete, and photo split operations. Clip property editing and native trim history remain to be added.
 - [ ] Add timeline thumbnail/proxy generation and frame-accurate seeking.
 - [ ] No drag-only operations; keep accessible button and numeric alternatives.
