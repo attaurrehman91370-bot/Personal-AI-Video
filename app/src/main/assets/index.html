@@ -2030,8 +2030,15 @@ async function restoreAutosave(){
   const transfer=new DataTransfer();transfer.items.add(file);
   $('projectFile').files=transfer.files;
   autosaveRestoring=true;
-  $('projectFile').dispatchEvent(new Event('change',{bubbles:true}));
-  setTimeout(()=>{autosaveRestoring=false;const status=$('autosaveStatus');if(status)status.textContent='Recovery project loaded. Re-import original media files to reconnect them.';scheduleAutosave();},700);
+  const loaded=await new Promise(resolve=>{
+   const finish=event=>{window.removeEventListener('personal-studio-project-load-complete',finish);resolve(!!event.detail?.ok)};
+   window.addEventListener('personal-studio-project-load-complete',finish);
+   $('projectFile').dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  if(!loaded)throw new Error('The recovery project could not be loaded.');
+  autosaveRestoring=false;
+  const status=$('autosaveStatus');if(status)status.textContent='Recovery project loaded. Re-import original media files to reconnect them.';
+  scheduleAutosave();
  }catch(err){announce('appStatus','Recovery failed: '+(err.message||'unknown error'))}
  finally{if(button)button.disabled=false;}
 }
@@ -2057,7 +2064,7 @@ function updateRestoreStatus(){
  if(!missing.length&&audioOk&&(!pendingMusicName||(musicFile&&musicFile.name===pendingMusicName)))msg+=' Saved image, voiceover and music filenames are matched. Sound effects may still need relinking.';
  announce('restoreStatus',msg);
 }
-$('projectFile')?.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{
+$('projectFile')?.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;let projectLoadOk=false;try{
  const p=JSON.parse(await f.text());
  stopKeyframePreview(false);
  keyframes=Array.isArray(p.keyframes)?p.keyframes.map(k=>({...k,easing:k.easing||'ease'})):[];
