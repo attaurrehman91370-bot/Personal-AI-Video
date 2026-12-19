@@ -1,7 +1,7 @@
 # Personal AI Video Studio: Engineering Roadmap
 
-## Current app-shell rebuild (Phase Two implementation and CI build validation complete)
-This is the active delivery sequence for the current rebuild. Keep the existing Editor implementation and editing tools unchanged until the user explicitly starts a later editor phase.
+## Current app-shell rebuild and user-directed Editor interface update
+The app-shell rebuild is complete. The user has now explicitly started a visual-only redesign of the Editor screen from the locked Master Prompt. Preserve all editing logic and handlers while updating only the Editor presentation.
 
 ### App opening and home
 - [x] Branded app launch/opening screen.
@@ -50,8 +50,14 @@ This is the active delivery sequence for the current rebuild. Keep the existing 
 - [x] Automated import workflow checks pass.
 - [ ] Final on-device verification of media permissions, album discovery, and large-library behavior.
 
-### Scope guard
-- Do not redesign or modify the Editor screen, timeline, keyframes, filters, effects, audio tools, text studio, overlays, animation, aspect ratio, or editing/export behavior during this app-shell/settings phase. These remain future phases and require explicit user direction.
+### User-directed Editor interface update
+- [x] Apply a dedicated final CSS layer for the locked Editor shell: black OLED canvas, three-item top bar, centered 9:16 preview, compact playback strip, six-track timeline area, and fixed horizontally scrolling 11-tool bottom toolbar.
+- [x] Keep the existing editor controls, JavaScript handlers, project state, and export behavior untouched in this visual-only pass.
+- [ ] Run CI validation and inspect the updated Editor screen on a real Android device.
+- [ ] Compare against the original three locked reference images when their actual image files are available. The Master Prompt currently records their filenames and textual design requirements; the image files themselves have not been verified in the Library.
+
+## Scope guard
+- Do not change editing-tool functionality, timeline operations, keyframe behavior, filters, effects, audio tools, text studio, overlays, animation, aspect ratio, or editing/export logic as part of this visual-only interface pass. These require separate user direction.
 
 ## Product target
 A private, accessible Android editor with a CapCut-inspired workflow. Priorities are responsive playback, predictable editing, reliable long exports, and complete TalkBack operation. APK size is not a constraint; paid APIs and subscriptions are not required.
