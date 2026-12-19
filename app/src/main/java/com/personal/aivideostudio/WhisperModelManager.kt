@@ -1,6 +1,7 @@
 package com.personal.aivideostudio
 
 import android.content.Context
+import android.os.StatFs
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.io.BufferedInputStream
@@ -54,6 +55,14 @@ object WhisperModelManager {
             val archive = File(appContext.cacheDir, "whisper-tiny.tar.bz2.part")
             val staging = File(appContext.filesDir, "whisper-tiny.installing")
             try {
+                val existingModelBytes = modelDirectory(appContext).walkTopDown()
+                    .filter { it.isFile }
+                    .sumOf { it.length() }
+                val requiredFreeBytes = 240L * 1024L * 1024L + existingModelBytes
+                val availableBytes = StatFs(appContext.filesDir.absolutePath).availableBytes
+                check(availableBytes >= requiredFreeBytes) {
+                    "Free at least ${formatBytes(requiredFreeBytes)} of internal storage before downloading Whisper."
+                }
                 archive.delete()
                 staging.deleteRecursively()
                 listener.onProgress(0, "Downloading multilingual Whisper model (about 116 MB).")
