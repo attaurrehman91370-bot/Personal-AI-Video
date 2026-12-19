@@ -64,6 +64,14 @@ class GalleryActivity : Activity() {
         else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
     }
 
+    private fun hasSelectedOnlyAccess(): Boolean {
+        if (Build.VERSION.SDK_INT < 34) return false
+        val selected = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED
+        val images = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
+        val videos = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED
+        return selected && !(images && videos)
+    }
+
     private fun hasMediaPermission(): Boolean {
         if (Build.VERSION.SDK_INT < 33) return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
         val images = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
@@ -97,6 +105,16 @@ class GalleryActivity : Activity() {
             setPadding(16, 16, 16, 12)
         }
         root.addView(heading, LinearLayout.LayoutParams(-1, -2))
+        if (Build.VERSION.SDK_INT >= 34 && hasSelectedOnlyAccess()) {
+            val manageSelected = Button(this).apply {
+                text = "Manage selected media"
+                contentDescription = "Manage which photos and videos Vision Craft Studio can access"
+                setOnClickListener { requestMediaPermission() }
+            }
+            root.addView(manageSelected, LinearLayout.LayoutParams(-1, 52).apply {
+                leftMargin = 12; rightMargin = 12; bottomMargin = 8
+            })
+        }
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(8, 4, 8, 8) }
         photosTab = makeFilterButton("Photos", "Show photos only")
         videosTab = makeFilterButton("Videos", "Show videos only")
