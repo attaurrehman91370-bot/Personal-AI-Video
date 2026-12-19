@@ -122,3 +122,7 @@
 ### Phase 2 / Phase 5 - Restore JavaScript export function scope
 - GitHub Actions exposed an existing extra closing brace in the native-export branch. It ended the asynchronous browser-export function before its audio setup, causing the JavaScript syntax check to reject `await` expressions.
 - Removed the extra brace so the browser renderer remains inside its async function. The corrected HTML was fetched back and verified. The earlier CI run failed before this correction; a successful post-fix validation run has not yet been confirmed.
+
+### Phase 5 - Compile Kotlin in push validation
+- Added a CI step that runs `:app:compileDebugKotlin` on pushes and manual workflow runs. This checks the Android Kotlin source and resolves the new ML Kit / Media3 compile-time APIs without packaging an APK.
+- Release/debug APK assembly and artifact upload remain restricted to manual `workflow_dispatch` runs. The workflow update was fetched back and verified; the new Kotlin compile result is pending.
