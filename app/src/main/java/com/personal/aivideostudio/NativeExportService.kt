@@ -61,7 +61,7 @@ class NativeExportService : Service() {
             context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString(KEY_STATE, "idle") ?: "idle"
 
         fun markInterruptedIfNeeded(context: android.content.Context): Boolean {
-            val prefs = context.getSharedPreferences(PREFS, MODE_PRIVATE)
+            val prefs = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
             if (prefs.getString(KEY_STATE, "idle") != "running" || serviceActive) return false
             prefs.edit()
                 .putString(KEY_STATE, "interrupted")
