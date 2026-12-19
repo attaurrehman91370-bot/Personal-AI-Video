@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
     @Volatile private var whisperTranscriptionTask: Future<*>? = null
     @Volatile private var whisperTaskGeneration = 0L
     private val nativeMediaUriByName = HashMap<String, String>()
+    private val persistableNativeMediaUriByName = HashMap<String, String>()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var nativeExportTimeoutReceiverRegistered = false
     private val nativeExportTimeoutReceiver = object : BroadcastReceiver() {
@@ -228,7 +229,7 @@ class MainActivity : ComponentActivity() {
                             putExtra(Intent.EXTRA_MIME_TYPES, audioMimeTypes)
                             putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                         }
                         startActivityForResult(i, audioReq)
                     } else {
@@ -283,6 +284,7 @@ class MainActivity : ComponentActivity() {
         setContentView(root)
         // Always start at the clean dashboard. Do not restore a stale WebView import/editor page after process recreation.
         web.clearHistory()
+        restorePersistedNativeMediaUris()
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
         if (NativeExportService.isActive()) nativeExportBusy.set(true)
         NativeExportService.takeCompletedOutput(this)?.let { completedFile ->
@@ -602,7 +604,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun registerNativeMedia(uris: Array<Uri>?) {
+    private fun registerNativeMedia(uris: Array<Uri>?, persistableUris: Set<String> = emptySet()) {
         if (uris == null || uris.isEmpty()) return
         val entries = JSONArray()
         uris.forEach { uri ->
@@ -619,11 +621,58 @@ class MainActivity : ComponentActivity() {
                 }
             } catch (_: Exception) { }
             synchronized(nativeMediaUriByName) { nativeMediaUriByName[name] = uri.toString() }
+            if (uri.toString() in persistableUris) {
+                synchronized(persistableNativeMediaUriByName) {
+                    persistableNativeMediaUriByName[name] = uri.toString()
+                }
+            }
             entries.put(JSONObject().put("name", name).put("size", size).put("uri", uri.toString()))
         }
+        if (persistableUris.isNotEmpty()) savePersistedNativeMediaUris()
         val payload = entries.toString()
         web.post {
             web.evaluateJavascript("window.__nativeMediaSources = [...(window.__nativeMediaSources || []), ...$payload]; window.__onNativeMediaSourcesChanged && window.__onNativeMediaSourcesChanged();", null)
+        }
+    }
+
+    private fun savePersistedNativeMediaUris() {
+        val array = JSONArray()
+        synchronized(persistableNativeMediaUriByName) {
+            persistableNativeMediaUriByName.forEach { (name, uri) ->
+                array.put(JSONObject().put("name", name).put("uri", uri))
+            }
+        }
+        getSharedPreferences("native_media_sources", MODE_PRIVATE)
+            .edit()
+            .putString("persisted_uris", array.toString())
+            .apply()
+    }
+
+    private fun restorePersistedNativeMediaUris() {
+        val raw = getSharedPreferences("native_media_sources", MODE_PRIVATE)
+            .getString("persisted_uris", "[]") ?: "[]"
+        try {
+            val array = JSONArray(raw)
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val name = item.optString("name")
+                val uriText = item.optString("uri")
+                if (name.isBlank() || uriText.isBlank()) continue
+                try {
+                    val uri = Uri.parse(uriText)
+                    contentResolver.openFileDescriptor(uri, "r")?.use {
+                        synchronized(nativeMediaUriByName) { nativeMediaUriByName[name] = uriText }
+                        synchronized(persistableNativeMediaUriByName) {
+                            persistableNativeMediaUriByName[name] = uriText
+                        }
+                    }
+                } catch (_: Exception) {
+                    // A provider may revoke a grant; the user can select that file again.
+                }
+            }
+        } catch (_: Exception) {
+            getSharedPreferences("native_media_sources", MODE_PRIVATE)
+                .edit().remove("persisted_uris").apply()
         }
     }
 
@@ -681,9 +730,24 @@ class MainActivity : ComponentActivity() {
                 if (c != null) Array(c.itemCount) { c.getItemAt(it).uri } else data.data?.let { arrayOf(it) }
             } else null
 
-            // Register native content URIs before notifying WebView. This lets the editor
-            // resolve native video previews as soon as the file input change event runs.
-            if (!arr.isNullOrEmpty()) registerNativeMedia(arr)
+            // Persist document-picker grants where the provider supports them so
+            // the native Whisper bridge can still read a saved voiceover after process restart.
+            val persistableUris = if ((req == openReq || req == audioReq) && !arr.isNullOrEmpty()) {
+                arr.mapNotNull { uri ->
+                    try {
+                        contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                        uri.toString()
+                    } catch (_: Exception) {
+                        null
+                    }
+                }.toSet()
+            } else emptySet()
+
+            // Register native content URIs before notifying WebView.
+            if (!arr.isNullOrEmpty()) registerNativeMedia(arr, persistableUris)
 
             val pendingChooser = chooser
             chooser = null
