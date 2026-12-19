@@ -148,6 +148,35 @@ jobs:
           if 'type="number"' in html or "type='number'" in html or ".type='number'" in html or '.type="number"' in html:
               raise SystemExit("Raw numeric input widgets are not allowed; use accessible text/stepper controls.")
           print("Locked UI audit passed: 11 tools in exact order, Recent Projects, six-track timeline, keyframe sheet, accessible playhead and no raw number inputs.")
+      - name: Validate conditional timeline and audio workflows
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          kotlin = Path("app/src/main/java/com/personal/aivideostudio/MainActivity.kt").read_text(encoding="utf-8")
+          required_html = [
+              "const visibleTracks=tracks.filter(track=>track.items.length>0)",
+              "if(!visibleTracks.length){root.hidden=true;return;}",
+              "$('audio')?.addEventListener('change'",
+              "renderAudioTrackOverview();scheduleAutosave();updateRestoreStatus()",
+              "voiceRecorder.start(250)",
+              "stop.hidden=false",
+          ]
+          missing = [item for item in required_html if item not in html]
+          if missing:
+              raise SystemExit("Missing conditional timeline/audio behavior: " + ", ".join(missing))
+          if "saveRecordedVoiceover" in html:
+              raise SystemExit("Redundant Save recorded voiceover control must not be present.")
+          stop = re.search(r'<button id="stopVoiceoverRecording"[^>]*>', html)
+          if not stop or "hidden" not in stop.group(0):
+              raise SystemExit("Stop recording must be hidden until recording actually starts.")
+          if 'type = "audio/*"' not in kotlin or "EXTRA_LOCAL_ONLY" in kotlin:
+              raise SystemExit("Android audio picker must support broad audio/* document providers.")
+          if 'Manifest.permission.RECORD_AUDIO' not in kotlin:
+              raise SystemExit("Android microphone permission bridge is missing.")
+          print("Conditional timeline, audio import, recording visibility and Android picker checks passed.")
+          PY
           PY
       - name: Check stable update signing secrets
         id: signing
