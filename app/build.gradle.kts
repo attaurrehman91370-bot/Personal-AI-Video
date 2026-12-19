@@ -37,4 +37,5 @@ dependencies {
  implementation("com.google.mlkit:image-labeling:17.0.9")
  implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4")
  implementation("org.apache.commons:commons-compress:1.27.1")
+ testImplementation("junit:junit:4.13.2")
 }
