@@ -141,8 +141,8 @@ class GalleryActivity : Activity() {
             textSize = 15f
             isAllCaps = false
             minHeight = 52
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.rgb(45, 45, 45))
+            setTextColor(Color.BLACK)
+            setBackgroundColor(Color.WHITE)
             setOnClickListener {
                 android.app.AlertDialog.Builder(this@GalleryActivity)
                     .setTitle("Albums")
@@ -307,6 +307,8 @@ class GalleryActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 29) {
             projection.add("bucket_display_name")
             projection.add(MediaStore.MediaColumns.RELATIVE_PATH)
+        } else {
+            projection.add(MediaStore.MediaColumns.DATA)
         }
         try {
             contentResolver.query(collection, projection.toTypedArray(), null, null, "date_added DESC")?.use { c: Cursor ->
@@ -315,10 +317,11 @@ class GalleryActivity : Activity() {
                 val dateCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
                 val bucketCol = c.getColumnIndex("bucket_display_name")
                 val pathCol = c.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
+                val dataCol = c.getColumnIndex(MediaStore.MediaColumns.DATA)
                 while (c.moveToNext()) {
                     val id = c.getLong(idCol)
                     val uri = ContentUris.withAppendedId(collection, id)
-                    val relativePath = if (pathCol >= 0) c.getString(pathCol).orEmpty() else ""
+                    val relativePath = if (pathCol >= 0) c.getString(pathCol).orEmpty() else if (dataCol >= 0) c.getString(dataCol).orEmpty().substringBeforeLast('/', "") else ""
                     val folder = if (bucketCol >= 0) c.getString(bucketCol).orEmpty() else relativePath.trimEnd('/').substringAfterLast('/')
                     output.add(MediaItem(uri, c.getString(nameCol) ?: if (isVideo) "Video" else "Photo", isVideo, c.getLong(dateCol), folder, relativePath))
                 }
