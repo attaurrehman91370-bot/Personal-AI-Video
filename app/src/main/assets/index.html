@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Vision Craft Studio · 1.1.4</title>
+<title>Vision Craft Studio · 1.1.5</title>
 
 <style>
 :root{color-scheme:dark;--bg:#101827;--panel:#192538;--panel2:#223149;--text:#f4f7fb;--muted:#bdc9d8;--accent:#8fc7ff;--line:#3b4b62;--good:#a7e4bf}
@@ -1130,9 +1130,46 @@ try{
   </section>
   <section class="home-projects" aria-labelledby="home-projects-title">
    <div class="home-section-head"><h3 id="home-projects-title">Recent Projects</h3><button type="button" class="home-see-all" data-home-nav="recent">See All</button></div>
-   <div class="home-empty-projects" id="homeEmptyProjects"><span class="empty-project-icon" aria-hidden="true">▧</span><strong>No recent projects</strong><p>Your saved projects and drafts will appear here.</p></div>
+   <div class="recent-project-grid" id="homeProjectGrid" role="list" aria-label="Recent saved projects"></div><div class="home-empty-projects" id="homeEmptyProjects"><span class="empty-project-icon" aria-hidden="true">▧</span><strong>No recent projects</strong><p>Your saved projects and drafts will appear here.</p></div>
   </section>
  `;
+ let activeSavedProjectId=null;
+ async function renderRecentProjects(){
+  const grid=home.querySelector('#homeProjectGrid'),empty=home.querySelector('#homeEmptyProjects');if(!grid||!empty)return;
+  grid.replaceChildren();
+  try{
+   const db=await openAutosaveDB();
+   const records=await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readonly'),req=tx.objectStore('projects').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error||new Error('Could not read projects'));});
+   records.sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||'')));
+   records.slice(0,4).forEach(record=>{
+    const card=document.createElement('article');card.className='recent-project-card';card.setAttribute('role','listitem');
+    const open=document.createElement('button');open.type='button';open.className='recent-project-open';
+    open.setAttribute('aria-label',(record.title||'Untitled project')+', duration '+formatTime(record.duration||0)+', last edited '+(record.savedAt?new Date(record.savedAt).toLocaleDateString():'unknown date')+'. Double tap to open in editor.');
+    const thumb=document.createElement('div');thumb.className='recent-project-thumb';
+    if(record.thumbnail){const img=document.createElement('img');img.src=record.thumbnail;img.alt='';img.setAttribute('aria-hidden','true');thumb.append(img);}
+    const duration=document.createElement('span');duration.className='recent-project-duration';duration.textContent=formatTime(record.duration||0);thumb.append(duration);
+    const title=document.createElement('strong');title.className='recent-project-title';title.textContent=record.title||'Untitled project';
+    const date=document.createElement('span');date.className='recent-project-date';date.textContent=record.savedAt?new Date(record.savedAt).toLocaleDateString():'Saved project';
+    open.append(thumb,title,date);
+    open.addEventListener('click',()=>{const input=document.getElementById('projectFile');if(!input)return;const file=new File([JSON.stringify(record.project)],'saved-project.json',{type:'application/json'});const transfer=new DataTransfer();transfer.items.add(file);input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));activate('edit',true,'edit');announce('pageStatus','Project opened. Re-import its original media files if they are not currently linked.');});
+    card.append(open);grid.append(card);
+   });
+   empty.hidden=records.length>0;
+  }catch(error){empty.hidden=false;const p=empty.querySelector('p');if(p)p.textContent='Saved projects could not be loaded: '+(error.message||'storage unavailable');}
+ }
+ async function saveProjectToLibrary(project){
+  try{
+   const db=await openAutosaveDB(),now=new Date().toISOString();
+   const duration=(project.scenePlan||[]).reduce((sum,scene)=>sum+Math.max(.1,Number(scene.duration)||0),0);
+   const media=document.getElementById('preview')?.querySelector('img');let thumbnail='';
+   if(media?.complete&&media.naturalWidth){const canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;const ctx=canvas.getContext('2d');if(ctx){const scale=Math.max(320/media.naturalWidth,180/media.naturalHeight),w=media.naturalWidth*scale,h=media.naturalHeight*scale;ctx.drawImage(media,(320-w)/2,(180-h)/2,w,h);thumbnail=canvas.toDataURL('image/jpeg',.72);}}
+   const first=(project.scenePlan||[])[0],title=(first?.imageName||(project.videoNames||[])[0]||'Untitled Project').replace(/\.[^.]+$/,'').slice(0,48);
+   const record={id:activeSavedProjectId||('project-'+Date.now()),title,savedAt:now,duration,thumbnail,project};
+   activeSavedProjectId=record.id;
+   await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not save project'));tx.onabort=()=>reject(tx.error||new Error('Project save aborted'));});
+   await renderRecentProjects();return true;
+  }catch(error){announce('appStatus','Project file will still be exported, but Recent Projects could not be updated: '+(error.message||'storage error'));return false;}
+ }
  const resumeBanner=document.createElement('section');
  resumeBanner.id='resumeDraftBanner';resumeBanner.className='home-hero';resumeBanner.hidden=true;resumeBanner.setAttribute('aria-labelledby','resumeDraftHeading');
  resumeBanner.innerHTML='<h3 id="resumeDraftHeading">Draft recovery available</h3><p id="resumeDraftMessage">An autosaved project is available.</p><div class="row"><button type="button" id="resumeDraftButton" class="primary">Resume draft</button><button type="button" id="discardDraftButton">Discard draft</button></div>';
@@ -1157,7 +1194,7 @@ try{
  function setStage(stage){const editing=stage==='editing',dashboard=stage==='dashboard';nav.hidden=!(editing||dashboard);editToolbar.hidden=!editing;buttons.forEach(b=>b.hidden=!editing);homeNavButtons.forEach(b=>b.hidden=!dashboard);hint.hidden=!editing;const actions=document.getElementById('editorTopActions');if(actions)actions.hidden=!editing;if(topExport)topExport.hidden=!editing;document.body.classList.toggle('editing-stage',editing);document.body.classList.toggle('setup-stage',!editing);document.body.classList.toggle('dashboard-stage',dashboard);}
  function selectNav(id){buttons.forEach(b=>{const selected=b.id==='tab-'+id;if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');b.tabIndex=0});homeNavButtons.forEach(b=>{const selected=b.dataset.homeNav===(id==='home'?'projects':id);if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');})}
  function activate(id,shouldAnnounce,navId){const changed=activeEditorPage!==id;activeEditorPage=id;home.hidden=true;sectionGroups.forEach(g=>{pages[g.id].hidden=g.id!==id});selectNav(navId||id);setStage(id==='media'?'import':'editing');if(changed&&pages[id])pages[id].scrollTop=0;if(shouldAnnounce)status.textContent=(sectionGroups.find(g=>g.id===(navId||id))?.label||sectionGroups.find(g=>g.id===id).label)+' tools opened.';}
- function showHome(shouldAnnounce){activeEditorPage='home';activeEditTool='edit';sectionGroups.forEach(g=>{pages[g.id].hidden=true});home.hidden=false;selectNav('home');setStage('dashboard');if(shouldAnnounce)status.textContent='Dashboard. New Project available.';}
+ function showHome(shouldAnnounce){activeEditorPage='home';activeEditTool='edit';sectionGroups.forEach(g=>{pages[g.id].hidden=true});home.hidden=false;selectNav('home');setStage('dashboard');renderRecentProjects();if(shouldAnnounce)status.textContent='Dashboard. New Project available.';}
  
  home.querySelectorAll('[data-home-action="new"]').forEach(button=>button.addEventListener('click',()=>{const picker=document.getElementById('images');if(picker){activate('media',false);picker.value='';status.textContent='Choose one or more photos from your gallery.';picker.click();}}));
  home.querySelector('[data-home-action="settings"]')?.addEventListener('click',()=>{activate('more',true);refreshNativeCacheUsage();});
@@ -2012,8 +2049,8 @@ function openAutosaveDB(){
  if(autosaveDbPromise)return autosaveDbPromise;
  const pending=new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(new Error('IndexedDB is not supported'));return}
-  const request=indexedDB.open('PersonalAIVideoStudio',1);
-  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('recovery'))db.createObjectStore('recovery')};
+  const request=indexedDB.open('PersonalAIVideoStudio',2);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('recovery'))db.createObjectStore('recovery');if(!db.objectStoreNames.contains('projects'))db.createObjectStore('projects',{keyPath:'id'})};
   request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>{db.close();autosaveDbPromise=null};resolve(db)};
   request.onerror=()=>reject(request.error||new Error('Could not open recovery storage'));
   request.onblocked=()=>reject(new Error('Recovery storage is busy in another app window. Close the other editor window and try again.'));
@@ -2103,7 +2140,7 @@ document.addEventListener('click',e=>{if(e.target?.closest('#discardDraftButton'
 window.addEventListener('pagehide',()=>{if(!autosaveRestoring)writeAutosave()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&!autosaveRestoring){clearTimeout(autosaveTimer);writeAutosave();}});
 window.addEventListener('DOMContentLoaded',checkAutosave);
-$('saveProject')?.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(projectData(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='personal-ai-video-studio-project.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);announce('appStatus','Project file prepared. Complete the Save As step and keep the original media files separately.')});
+$('saveProject')?.addEventListener('click',async()=>{const project=projectData();await saveProjectToLibrary(project);const blob=new Blob([JSON.stringify(project,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='personal-ai-video-studio-project.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);announce('appStatus','Project saved to Recent Projects and project file prepared. Keep original media files separately.')});
 $('loadProject')?.addEventListener('click',()=>$('projectFile').click());
 let loadedDescriptionByName = {}, loadedDescriptionByKey = {};
 function updateRestoreStatus(){
@@ -2830,6 +2867,44 @@ window.addEventListener('DOMContentLoaded',()=>{
  });
 })();
 </script>
+<style id="master-spec-final-overrides">
+html,body{width:100%;height:100%;background:#000!important;color:#fff!important;overscroll-behavior:none}
+body{max-width:100vw!important;overflow:hidden!important}
+.app-header{background:#000!important;border:0!important;box-shadow:none!important}
+body.dashboard-stage main{background:#000!important}
+body.dashboard-stage .home-screen{max-width:none!important;width:100%!important;gap:20px!important;padding:5vh 0 12px!important}
+body.dashboard-stage .home-hero{background:transparent!important;border:0!important;padding:0!important}
+body.dashboard-stage .home-new-project{background:#141417!important;color:#fff!important;border:0!important;border-radius:14px!important;min-height:64px!important}
+body.dashboard-stage .home-hero>p{color:#8e8e93!important}
+body.dashboard-stage .home-projects{margin-top:12px!important}
+body.dashboard-stage .home-section-head h3{color:#fff!important}
+body.dashboard-stage .home-see-all{color:#8e8e93!important}
+.recent-project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin-top:10px}
+.recent-project-grid:empty{display:none}
+.recent-project-card{min-width:0;background:transparent!important;border:0!important}
+.recent-project-open{display:grid!important;grid-template-columns:minmax(0,1fr);gap:5px!important;width:100%!important;min-width:0!important;padding:0!important;background:transparent!important;border:0!important;text-align:left!important;color:#fff!important}
+.recent-project-thumb{position:relative;aspect-ratio:16/10;width:100%;overflow:hidden;border-radius:12px;background:#141417!important}
+.recent-project-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.recent-project-duration{position:absolute;right:7px;bottom:7px;padding:3px 6px;border-radius:6px;background:#000b;color:#fff;font-size:.72rem}
+.recent-project-title{color:#fff;font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-project-date{color:#8e8e93;font-size:.76rem}
+.home-empty-projects[hidden]{display:none!important}
+.bottom-nav{background:#0a0a0c!important;border:0!important;box-shadow:none!important}
+.bottom-nav .home-bottom-nav{min-height:58px!important;color:#8e8e93!important;background:transparent!important;border:0!important}
+.bottom-nav .home-bottom-nav[aria-current=page]{color:#fff!important}
+body.editing-stage{height:100dvh!important;overflow:hidden!important;background:#000!important}
+body.editing-stage main{height:calc(100dvh - 54px)!important;overflow:hidden!important;background:#000!important}
+body.editing-stage .tab-page{height:100%!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+body.editing-stage .panel,body.editing-stage .workflow-card{background:#0c0c0f!important;border:0!important;box-shadow:none!important}
+body.editing-stage .editor-tools{display:flex!important;overflow-x:auto!important;overscroll-behavior-x:contain!important;scroll-snap-type:x proximity!important;scrollbar-width:thin!important;gap:8px!important}
+body.editing-stage .editor-tools button{flex:0 0 78px!important;min-width:78px!important;min-height:76px!important;height:76px!important;scroll-snap-align:start!important;background:#1a1a1f!important;border:0!important;color:#fff!important}
+body.editing-stage .editor-tools button[aria-pressed=true]{background:#fff!important;color:#000!important}
+body.editing-stage .editor-tools button[aria-pressed=true] .tool-label,body.editing-stage .editor-tools button[aria-pressed=true] .tool-icon{color:#000!important}
+body.editing-stage .preview{aspect-ratio:9/16!important;width:auto!important;height:min(35dvh,360px)!important;max-height:35dvh!important;min-height:0!important;margin:0 auto!important;border:0!important;border-radius:0!important;background:#000!important}
+body.editing-stage .preview img,body.editing-stage .preview video{max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+body.editing-stage .bottom-nav{display:none!important}
+@media(max-width:390px){.recent-project-grid{gap:12px 9px}.recent-project-title{font-size:.8rem}}
+</style>
 </body></html>
 
 
