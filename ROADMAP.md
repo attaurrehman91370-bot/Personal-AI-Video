@@ -51,10 +51,11 @@ The app-shell rebuild is complete. The user has now explicitly started a visual-
 - [ ] Final on-device verification of media permissions, album discovery, and large-library behavior.
 
 ### User-directed Editor interface update
-- [x] Apply a dedicated final CSS layer for the locked Editor shell: black OLED canvas, three-item top bar, centered 9:16 preview, compact playback strip, six-track timeline area, and fixed horizontally scrolling 11-tool bottom toolbar.
-- [x] Keep the existing editor controls, JavaScript handlers, project state, and export behavior untouched in this visual-only pass.
+- [x] Inspect and use the actual locked `02_Main_Editor_Screen_9x16.webp` reference image as the primary visual target; the keyframing sheet is deferred and is not part of this pass.
+- [x] Match the reference Editor shell: black canvas, Share/Export at left, centered resolution/FPS selector, Close at right, centered 9:16 preview, playback/history/fullscreen strip, six always-visible timeline lanes with a time ruler, and fixed horizontally scrolling 11-tool bottom toolbar.
+- [x] Keep editing-tool actions, JavaScript handlers, project state, and export behavior unchanged; the timeline renderer changes in this pass are presentation-only (ruler and empty track lanes).
 - [ ] Run CI validation and inspect the updated Editor screen on a real Android device.
-- [ ] Compare against the original three locked reference images when their actual image files are available. The Master Prompt currently records their filenames and textual design requirements; the image files themselves have not been verified in the Library.
+- [ ] Compare the rendered Android screen against the locked Editor reference on-device and adjust any remaining spacing differences.
 
 ## Scope guard
 - Do not change editing-tool functionality, timeline operations, keyframe behavior, filters, effects, audio tools, text studio, overlays, animation, aspect ratio, or editing/export logic as part of this visual-only interface pass. These require separate user direction.
