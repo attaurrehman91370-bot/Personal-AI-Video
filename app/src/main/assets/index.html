@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Vision Craft Studio · 1.1.1</title>
+<title>Vision Craft Studio · 1.1.3</title>
 
 <style>
 :root{color-scheme:dark;--bg:#101827;--panel:#192538;--panel2:#223149;--text:#f4f7fb;--muted:#bdc9d8;--accent:#8fc7ff;--line:#3b4b62;--good:#a7e4bf}
@@ -729,7 +729,7 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 <div class="controls"><div><label for="chromaColor">Background color to remove</label><input id="chromaColor" type="color" value="#00ff00"></div><div><label for="chromaTolerance">Color tolerance (0–180)</label><input id="chromaTolerance" type="number" min="0" max="180" value="65"></div></div>
 <label for="replacementBackground">Replacement background image (optional)</label><input id="replacementBackground" type="file" accept="image/*">
 <div class="row"><button type="button" id="backgroundRemoveInfo">Apply color removal</button><button type="button" id="backgroundChangeInfo">Use replacement background</button><button type="button" id="clearBackground">Clear background settings</button></div>
-<div class="workflow-card" style="margin-top:12px"><h4 style="margin:0 0 6px">AI portrait background removal</h4><p class="help">The offline MODNet model is not included in this build, so AI portrait background removal is unavailable. Color removal and manual replacement-background controls remain separate tools.</p><div class="row"><button type="button" id="aiRemoveCurrent" class="primary">AI remove current image background</button><button type="button" id="aiRemoveAll">AI remove all image backgrounds</button><button type="button" id="clearAiCutouts">Clear AI cutouts</button></div><p id="aiBackgroundStatus" class="status" role="status" aria-live="polite">AI background removal has not started. Processed cutouts are used in video export.</p></div>
+<div class="workflow-card" style="margin-top:12px"><h4 style="margin:0 0 6px">AI portrait background removal</h4><p class="help">The offline MODNet model is not included in this build, so AI portrait background removal is unavailable. Color removal and manual replacement-background controls remain separate tools.</p><div class="row"><button type="button" id="aiRemoveCurrent" class="primary">AI remove current image background</button><button type="button" id="aiRemoveAll">AI remove all image backgrounds</button><button type="button" id="clearAiCutouts">Clear AI cutouts</button></div><p id="aiBackgroundStatus" class="status" role="status" aria-live="polite">AI background removal is unavailable in this build. No AI cutouts have been generated; use color removal or a manual replacement background.</p></div>
 <div class="workflow-card" style="margin-top:12px" aria-labelledby="ai-motion-heading">
 <h4 id="ai-motion-heading" style="margin:0 0 6px">AI subject motion</h4>
 <p class="help">Run AI background removal first, then choose a replacement background. The transparent subject can move independently over that background during export. This is a lightweight 2D effect, not full 3D animation.</p>
@@ -815,7 +815,7 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 
 <section class="panel wide" aria-labelledby="subtitle-heading">
 <h2 id="subtitle-heading">8. Voiceover subtitles</h2>
-<p class="help">Automatic Whisper transcription is currently unavailable because the offline speech model is not included in this build. You can paste a transcript manually or use microphone recognition where the browser supports it.</p>
+<p class="help">Automatic Whisper transcription is currently unavailable because the offline speech model is not included in this build. You can paste a transcript manually or use browser microphone recognition, which may depend on the device's speech service and network availability.</p>
 <div class="kf" aria-labelledby="auto-subtitle-heading">
   <h3 id="auto-subtitle-heading" style="margin:0 0 6px">Automatic subtitles from uploaded audio</h3>
   <p id="autoSubtitleStatus" class="status" role="status" aria-live="polite">Automatic Whisper transcription is unavailable because its runtime and model are not bundled in this build. Paste a transcript manually or import an SRT file.</p>
@@ -867,11 +867,11 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 
 <section class="panel wide" aria-labelledby="next-heading">
 <h2 id="next-heading">10. App information</h2>
-<p>Vision Craft Studio 1.1.1. Includes a mixed photo/video timeline with visible media thumbnails, audio tools, subtitles, keyframe motion, visual effects, background tools, project recovery and accessible editing controls. The editor uses a consistent dark interface. AI models run locally in the browser after download and may require internet access on first use. Device-specific playback, TalkBack and export checks are still pending.</p>
+<p>Vision Craft Studio 1.1.3. Includes a mixed photo/video timeline with visible media thumbnails, audio tools, subtitles, keyframe motion, visual effects, background tools, project recovery and accessible editing controls. Bundled image recognition runs on-device. Whisper transcription and MODNet background removal are unavailable until their runtimes and model weights are integrated. Device-specific playback, TalkBack and export checks are still pending.</p>
 <div class="status" id="appStatus" role="status" aria-live="polite">App ready. Start a new project.</div>
 </section>
 </main>
-<footer>Privacy note: media is processed locally on this device. A project JSON file stores the timeline, scene order, image assignments, audio mix settings, visual effects, titles, transcript, subtitle cues, keyframes and media manifest. Original photos, videos, music and sound-effect files are not embedded in the project file. Keep those originals and select them again after loading a project to relink the media. Downloaded AI models may be cached separately by the browser.</footer>
+<footer>Privacy note: media is processed locally on this device. A project JSON file stores the timeline, scene order, image assignments, audio mix settings, visual effects, titles, transcript, subtitle cues, keyframes and media manifest. Original photos, videos, music and sound-effect files are not embedded in the project file. Keep those originals and select them again after loading a project to relink the media. The bundled image-labeling model runs locally on this device.</footer>
 <script>
 /* Report navigation setup failures without exposing hidden editor pages. */
 window.__showNavigationSetupError=function(message){
