@@ -41,7 +41,7 @@ class NativeExportService : Service() {
         const val ACTION_TIMEOUT = "com.personal.aivideostudio.export.TIMEOUT"
         const val ACTION_COMPLETED = "com.personal.aivideostudio.export.COMPLETED"
         const val ACTION_FAILED = "com.personal.aivideostudio.export.FAILED"
-        const val EXTRA_PROJECT_JSON = "project_json"
+        const val EXTRA_PROJECT_PATH = "project_path"
         const val EXTRA_PROGRESS = "progress"
         const val EXTRA_MESSAGE = "message"
         const val EXTRA_OUTPUT_PATH = "output_path"
@@ -121,8 +121,20 @@ class NativeExportService : Service() {
                 currentStartId = startId
                 startAsForeground(buildNotification(0))
                 persistState("running", "", "")
-                val projectJson = intent.getStringExtra(EXTRA_PROJECT_JSON).orEmpty()
-                startExport(projectJson)
+                try {
+                    val projectFile = File(intent.getStringExtra(EXTRA_PROJECT_PATH).orEmpty())
+                    require(projectFile.parentFile?.canonicalFile == cacheDir.canonicalFile) {
+                        "The native export project file is outside app cache storage."
+                    }
+                    require(projectFile.isFile && projectFile.length() in 1L..(20L * 1024L * 1024L)) {
+                        "The native export project data is missing or too large."
+                    }
+                    val projectJson = projectFile.readText(Charsets.UTF_8)
+                    projectFile.delete()
+                    startExport(projectJson)
+                } catch (error: Exception) {
+                    failExport(error.message ?: "Could not read native export project data.")
+                }
             }
             else -> {
                 if (transformer == null) {
