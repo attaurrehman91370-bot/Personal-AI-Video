@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: android-build-${{ github.ref }}
   cancel-in-progress: true
@@ -378,7 +378,31 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle --no-daemon :app:assembleRelease :app:bundleRelease
+          RELEASE_VERSION_CODE: ${{ 10000 + github.run_number }}
+          RELEASE_VERSION_NAME: 1.2.${{ github.run_number }}
+        run: |
+          gradle --no-daemon :app:assembleRelease :app:bundleRelease \
+            -PAPP_VERSION_CODE="$RELEASE_VERSION_CODE" \
+            -PAPP_VERSION_NAME="$RELEASE_VERSION_NAME"
+      - name: Prepare signed GitHub release assets
+        if: steps.signing.outputs.stable == 'true'
+        env:
+          RELEASE_VERSION_CODE: ${{ 10000 + github.run_number }}
+          RELEASE_VERSION_NAME: 1.2.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp app/build/outputs/apk/release/app-release.apk release/Vision-Craft-Studio.apk
+          cp app/build/outputs/bundle/release/app-release.aab release/Vision-Craft-Studio.aab
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          Path("release/version.json").write_text(json.dumps({
+              "applicationId": "com.personal.aivideostudio",
+              "versionCode": int(os.environ["RELEASE_VERSION_CODE"]),
+              "versionName": os.environ["RELEASE_VERSION_NAME"]
+          }, separators=(",", ":")), encoding="utf-8")
+          PY
       - name: Report unit test results
         if: always()
         run: |
@@ -408,6 +432,7 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
+            release/*
           if-no-files-found: error
           retention-days: 14
       - name: Upload lint report
@@ -418,3 +443,16 @@ jobs:
           path: app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
           retention-days: 14
+      - name: Publish the signed Android update release
+        if: github.event_name == 'push' && steps.signing.outputs.stable == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.2.${{ github.run_number }}
+          name: Vision Craft Studio 1.2.${{ github.run_number }}
+          generate_release_notes: true
+          files: |
+            release/Vision-Craft-Studio.apk
+            release/Vision-Craft-Studio.aab
+            release/version.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
