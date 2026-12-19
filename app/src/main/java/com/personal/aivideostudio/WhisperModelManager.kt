@@ -55,6 +55,8 @@ object WhisperModelManager {
             val archive = File(appContext.cacheDir, "whisper-tiny.tar.bz2.part")
             val staging = File(appContext.filesDir, "whisper-tiny.installing")
             try {
+                archive.delete()
+                staging.deleteRecursively()
                 val existingModelBytes = modelDirectory(appContext).walkTopDown()
                     .filter { it.isFile }
                     .sumOf { it.length() }
@@ -63,8 +65,6 @@ object WhisperModelManager {
                 check(availableBytes >= requiredFreeBytes) {
                     "Free at least ${formatBytes(requiredFreeBytes)} of internal storage before downloading Whisper."
                 }
-                archive.delete()
-                staging.deleteRecursively()
                 listener.onProgress(0, "Downloading multilingual Whisper model (about 116 MB).")
                 val connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 20000
