@@ -197,3 +197,26 @@
 - NativeExportService now uses the same tested policy before reading the project JSON.
 - Added JUnit to the app's test configuration and made Android CI run `:app:testDebugUnitTest` as part of the normal source-validation workflow.
 - Added a separate manual GitHub Actions workflow to verify the release keystore, alias, keystore password and private-key password without creating an APK. The actual GitHub secret values are not readable from source-code CI; the verification workflow must be manually run to confirm the configured secrets.
+
+
+## Production hardening and CI/CD follow-up
+
+- Added a MediaStore export helper for Android 10+ that saves completed MP4 files under `Movies/VisionCraftStudio`, marks rows pending during copy, and deletes incomplete MediaStore rows on failure. Android 9 and earlier retain the Save As flow.
+- Added an Android FileProvider configuration and a content-URI share helper. The export screen now exposes an accessible Share saved video action through the Android system chooser.
+- Added Android 14 selected-media permission management in the native gallery.
+- Hardened WebView settings by disabling file URL access and universal file URL access and by disabling WebView debugging for non-debuggable builds.
+- Added bounded validation for project JSON, text fields, request IDs, MIME types, filenames and native save chunks crossing the JavaScript bridge.
+- Added a pre-export free-space check requiring approximately twice the estimated output size. Added clearer out-of-memory and codec/encoder error messages plus a 720p H.264 Standard retry action.
+- Added screen-awake handling during native export and voiceover recording. Configured Media3 preview audio focus handling and pause-on-noisy-route behavior.
+- Added edge-to-edge system-bar and display-cutout insets, AndroidX SplashScreen integration, adaptive launcher icons and a monochrome icon resource.
+- Added a Settings cache panel with disk-cache size in MB and a guarded temporary-cache clear action. Saved MediaStore videos and IndexedDB project recovery are not cleared.
+- Added a dashboard recovery banner with Resume draft and Discard draft actions, preserving the existing IndexedDB autosave flow.
+- Added haptic feedback for timeline clip selection, split and delete actions.
+- Centralized `APP_VERSION_CODE=9` and `APP_VERSION_NAME=1.1.4` in root `gradle.properties`.
+- Enabled release R8 minification and resource shrinking and added keep rules for Media3, ML Kit and WebView JavaScript bridge methods.
+- Added `.github/workflows/android-build.yml` for push/PR JavaScript validation, Android Lint, JVM tests, debug APK assembly, minified release AAB build and artifact upload. Added a concurrency group to cancel superseded CI runs.
+- Changed `.github/workflows/build-apk.yml` to manual-only so a final distributable APK is not produced on every push.
+- Added `BridgeInputPolicy.kt` and JVM tests for project payload size/shape, request IDs, MIME types and filenames.
+- Signing secrets remain in GitHub Actions Secrets. The separate manual signing preflight workflow has successfully verified the current keystore and passwords without building a release APK.
+
+Verification status: the newest CI run must finish against the latest commit before claiming that the new R8, resource, MediaStore, splash and bridge changes compile cleanly. Physical-device tests remain pending. No final distributable release APK has been built.
