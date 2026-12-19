@@ -155,12 +155,6 @@ class NativeExportService : Service() {
             val fps = settings.optInt("fps", 30).coerceIn(24, 60)
             val quality = settings.optString("quality", "high").lowercase()
             val bitrate = exportBitrate(width, height, fps, quality)
-            val estimatedBytes = ((timelineDurationMs / 1000.0) * bitrate / 8.0 * 1.35).toLong().coerceAtLeast(1L)
-            val requiredBytes = estimatedBytes * 2L
-            val availableBytes = StatFs(cacheDir.absolutePath).availableBytes
-            require(availableBytes >= requiredBytes) {
-                "Low storage: this export needs about ${(requiredBytes / (1024.0 * 1024.0)).toInt()} MB free, but only ${(availableBytes / (1024.0 * 1024.0)).toInt()} MB is available. Free storage or retry at 720p Standard."
-            }
             val editedItems = ArrayList<EditedMediaItem>(clips.length())
             val timelineDurationMs = (0 until clips.length()).sumOf { index ->
                 val clip = clips.getJSONObject(index)
@@ -174,6 +168,12 @@ class NativeExportService : Service() {
                 val requestedSpeed = clip.optDouble("speed", 1.0)
                 val speed = if (requestedSpeed.isFinite()) requestedSpeed.coerceIn(0.25, 4.0) else 1.0
                 if (isImage) sourceDurationMs else (sourceDurationMs / speed).toLong().coerceAtLeast(1L)
+            }
+            val estimatedBytes = ((timelineDurationMs / 1000.0) * bitrate / 8.0 * 1.35).toLong().coerceAtLeast(1L)
+            val requiredBytes = estimatedBytes * 2L
+            val availableBytes = StatFs(cacheDir.absolutePath).availableBytes
+            require(availableBytes >= requiredBytes) {
+                "Low storage: this export needs about ${(requiredBytes / (1024.0 * 1024.0)).toInt()} MB free, but only ${(availableBytes / (1024.0 * 1024.0)).toInt()} MB is available. Free storage or retry at 720p Standard."
             }
             val audioSequences = ArrayList<EditedMediaItemSequence>()
 
