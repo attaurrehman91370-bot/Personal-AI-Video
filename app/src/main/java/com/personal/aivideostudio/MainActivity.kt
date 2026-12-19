@@ -3,7 +3,6 @@ package com.personal.aivideostudio
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
-import android.provider.MediaStore
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.content.pm.PackageManager
