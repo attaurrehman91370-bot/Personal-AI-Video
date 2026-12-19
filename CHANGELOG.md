@@ -143,3 +143,7 @@
 ### Phase 2 - Annotate Media3 gain API usage
 - Added the required `@OptIn(UnstableApi::class)` annotation to the native gain-processor helper, whose public signature uses Media3's unstable gain automation API.
 - The Kotlin source was fetched back and verified. The Media3 1.9.4 compile result remains pending.
+
+### Phase 2 - Use supported Media3 mixed-sequence factory
+- The Media3 1.9.4 compile check reduced the native-export errors to one remaining private-constructor call for the main mixed audio/video sequence.
+- Replaced the direct constructor with `EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)`, preserving both audio and video tracks in the primary sequence. The Kotlin source was fetched back and verified; the next compile result is pending.
