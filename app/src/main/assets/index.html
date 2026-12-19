@@ -1169,8 +1169,9 @@ try{
   try{
    const db=await openAutosaveDB(),now=new Date().toISOString();
    const duration=(project.scenePlan||[]).reduce((sum,scene)=>sum+Math.max(.1,Number(scene.duration)||0),0);
-   const media=document.getElementById('preview')?.querySelector('img');let thumbnail='';
-   if(media?.complete&&media.naturalWidth){const canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;const ctx=canvas.getContext('2d');if(ctx){const scale=Math.max(320/media.naturalWidth,180/media.naturalHeight),w=media.naturalWidth*scale,h=media.naturalHeight*scale;ctx.drawImage(media,(320-w)/2,(180-h)/2,w,h);thumbnail=canvas.toDataURL('image/jpeg',.72);}}
+   const media=document.getElementById('preview')?.querySelector('img,video');let thumbnail='';
+   const mediaReady=media&&(media.tagName==='IMG'?(media.complete&&media.naturalWidth>0):(media.readyState>=2&&media.videoWidth>0));
+   if(mediaReady){try{const canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;const ctx=canvas.getContext('2d');if(ctx){const sourceWidth=media.tagName==='IMG'?media.naturalWidth:media.videoWidth,sourceHeight=media.tagName==='IMG'?media.naturalHeight:media.videoHeight,scale=Math.max(320/sourceWidth,180/sourceHeight),w=sourceWidth*scale,h=sourceHeight*scale;ctx.drawImage(media,(320-w)/2,(180-h)/2,w,h);thumbnail=canvas.toDataURL('image/jpeg',.72);}}catch(error){thumbnail='';}}
    const first=(project.scenePlan||[])[0],title=(first?.imageName||(project.videoNames||[])[0]||'Untitled Project').replace(/\.[^.]+$/,'').slice(0,48);
    const record={id:activeSavedProjectId||('project-'+Date.now()),title,savedAt:now,duration,thumbnail,project};
    activeSavedProjectId=record.id;
