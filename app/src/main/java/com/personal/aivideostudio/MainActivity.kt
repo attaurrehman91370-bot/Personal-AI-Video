@@ -330,7 +330,12 @@ class MainActivity : ComponentActivity() {
             val bitrate = exportBitrate(width, height, fps, quality)
             val editedItems = ArrayList<EditedMediaItem>(clips.length())
             val timelineDurationMs = (0 until clips.length()).sumOf { i ->
-                clips.getJSONObject(i).optLong("durationMs", 5000L).coerceAtLeast(200L)
+                val clip = clips.getJSONObject(i)
+                val sourceDurationMs = clip.optLong("durationMs", 5000L).coerceAtLeast(200L)
+                val isImage = clip.optString("type", "video") == "image"
+                val requestedSpeed = clip.optDouble("speed", 1.0)
+                val speed = if (requestedSpeed.isFinite()) requestedSpeed.coerceIn(0.25, 4.0) else 1.0
+                if (isImage) sourceDurationMs else (sourceDurationMs / speed).toLong().coerceAtLeast(1L)
             }
             val audioSequences = ArrayList<EditedMediaItemSequence>()
 
