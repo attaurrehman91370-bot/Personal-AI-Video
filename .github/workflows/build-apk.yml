@@ -35,7 +35,30 @@ jobs:
               subprocess.run(["node", "--check", str(path)], check=True)
           PY
       - name: Compile Android Kotlin sources and validate Android packaging metadata
-        run: gradle --no-daemon :app:compileDebugKotlin :app:checkDebugAarMetadata :app:processDebugManifest
+        run: gradle --no-daemon :app:compileDebugKotlin :app:checkDebugAarMetadata :app:processDebugManifest :app:testDebugUnitTest
+      - name: Report local JVM unit test results
+        if: always()
+        run: |
+          if [ -f app/build/test-results/testDebugUnitTest/TEST-com.personal.aivideostudio.WhisperLanguageTest.xml ]; then
+            python3 - <<'PY'
+            import glob
+            import xml.etree.ElementTree as ET
+            files = glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml")
+            total = failures = errors = skipped = 0
+            for name in files:
+                root = ET.parse(name).getroot()
+                total += int(root.attrib.get("tests", 0))
+                failures += int(root.attrib.get("failures", 0))
+                errors += int(root.attrib.get("errors", 0))
+                skipped += int(root.attrib.get("skipped", 0))
+            print(f"Local JVM unit tests: {total} tests, {failures} failures, {errors} errors, {skipped} skipped.")
+            if failures or errors:
+                raise SystemExit(1)
+            PY
+          else
+            echo "Unit test result XML is missing."
+            exit 1
+          fi
       - name: Validate editor controls and accessibility basics
         run: |
           python3 - <<'PY'
