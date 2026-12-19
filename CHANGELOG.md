@@ -103,3 +103,4 @@
 - Removed a duplicate `if` key from the stable-signing preparation step. The duplicated condition made the workflow definition invalid or ambiguous to the Actions parser.
 - The workflow still gates signing preparation, APK-producing Gradle tasks, and artifact upload on `workflow_dispatch`; ordinary pushes run validation only.
 - The corrected workflow file was fetched back and verified. A new Actions run has not yet been observed.
+- Updated the remaining disabled Transformers runtime guard to report the actual missing local-model condition, removing the obsolete claim that all native offline AI work is still scheduled for a future phase.
