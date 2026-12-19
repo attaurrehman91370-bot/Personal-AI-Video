@@ -56,3 +56,5 @@
 - Added temporary native MP4 cleanup for every terminal path: export failure, export startup exception, Save As success/cancellation/failure, explicit cancellation, and Activity destruction. After Save As, the cached source MP4 is deleted once copying finishes; failed or cancelled exports no longer leave stale partial files in the app cache.
 
 - Added a native export session-generation guard. Cancellation and Activity destruction invalidate the active session; delayed Media3 completion/error callbacks from an older export are ignored so they cannot reset a newer export's lock, stop its foreground service, or delete its temporary output.
+
+- Fixed native export duration conversion so fractional-second timeline clip lengths (for example, 2.35 seconds) are converted to milliseconds before rounding. This prevents image durations and fallback video trim ranges from being rounded to whole seconds.
