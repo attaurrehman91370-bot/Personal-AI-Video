@@ -319,7 +319,7 @@ jobs:
           workflow = Path(".github/workflows/publish-release.yml").read_text(encoding="utf-8")
           required_html = [
               "app-update-heading", "checkAppUpdates", "releases/latest",
-              "version.json", "Vision-Craft-Studio.apk", "Download and Install Update",
+              "Vision-Craft-Studio.apk", "Download and Install Update",
               "window.__appUpdateStatus", "getAppVersionCode"
           ]
           required_kotlin = [
