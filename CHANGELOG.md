@@ -182,3 +182,10 @@
 - When Android invokes the media-processing foreground-service timeout, the service signals the Activity; the Activity cancels the active Media3 Transformer, invalidates the export session, removes progress callbacks, deletes the incomplete temporary MP4, releases the export lock, and reports the interruption to the WebView and user.
 - This prevents the Activity-owned Transformer from being left running after the foreground service reaches its system time limit. The Transformer is still owned by MainActivity, so Activity destruction can still cancel export; moving full export ownership into the service remains unfinished.
 - Source changes were fetched back and verified. GitHub Actions runs #270 and #271 are pending; device timeout testing remains required.
+
+
+### Code-level audit fixes - Whisper and export lifecycle
+- Fixed the Whisper model-download cancel bridge so it cancels only the download. It no longer cancels the active transcription task or shuts down the Activity's single-thread executor, which previously prevented later transcriptions in the same Activity from being submitted.
+- Set Sherpa-ONNX multilingual Whisper tail padding to the documented recommended value of 300 frames.
+- Declared both `mediaProcessing` and `dataSync` foreground-service types and their permissions. API 35 uses `mediaProcessing`; API 29-34 uses the typed `dataSync` fallback; API 23-28 uses the legacy foreground-service overload.
+- Updated Android build documentation to record the foreground-service compatibility behavior. These changes are source-level fixes; automated CI and target-device verification are tracked separately.
