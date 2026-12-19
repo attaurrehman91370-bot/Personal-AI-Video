@@ -2479,58 +2479,29 @@ function renderAutoArrangeResults(){
 async function runAutoArrange(){
  if(autoArrangeBusy)return;
  if(!files.length){announce('autoArrangeStatus','Upload multiple images first.');return;}
- if(!audioFile){announce('autoArrangeStatus','Upload a voiceover audio file first.');return;}
+ if(!audioFile){announce('autoArrangeStatus','Upload a voiceover file so the app can use its duration.');return;}
  const duration=$('audioPlayer').duration;
  if(!Number.isFinite(duration)||duration<=0){announce('autoArrangeStatus','Audio duration is not available yet. Wait for the audio metadata to load.');return;}
+ const transcript=String($('transcript')?.value||'').trim();
+ if(!transcript){announce('autoArrangeStatus','Paste or enter the voiceover transcript manually before arranging images. Automatic offline Whisper transcription is not installed in this build.');$('transcript')?.focus();return;}
  autoArrangeBusy=true;cancelAutoArrange=false;$('autoArrange').disabled=true;$('stopAutoArrange').disabled=false;$('stopAutoArrange').hidden=false;updateProgressUI('autoArrange',0);
  try{
-  updateProgressUI('autoArrange',5);announce('autoArrangeStatus',`Step 1 of 3: Transcribing the ${Math.round(duration)}-second voiceover.`);
-  const decoded=await decodeVoiceover16k(audioFile);
-  const whisper=await loadWhisperPipeline();
-  const lang=$('autoSubtitleLanguage')?.value||'auto';
-  const asr=await whisper(decoded.audio,{sampling_rate:16000,chunk_length_s:30,stride_length_s:5,return_timestamps:true,...(lang!=='auto'?{language:lang}:{})});
-  const transcript=String(asr?.text||'').trim();
-  if(!transcript)throw new Error('No transcript was produced from the voiceover. Select a language and try again.');
-  $('transcript').value=transcript;
-  const cues=makeTimestampedCues(asr,decoded.duration);if(cues.length){subtitleCues=cues;renderSubtitleList();}
-  // The vision caption model produces English descriptions. Translate Urdu, Arabic,
-  // Hindi and other non-Latin narration locally with the same Whisper model for fairer matching.
-  let matchingAsr=asr,matchingTranscript=transcript;
-  if(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\u0900-\u097F]/.test(transcript)){
-   updateProgressUI('autoArrange',15);
-   announce('autoArrangeStatus','Transcription complete. Translating narration to English locally so it can be compared with image descriptions.');
-   try{
-    const translated=await whisper(decoded.audio,{sampling_rate:16000,chunk_length_s:30,stride_length_s:5,return_timestamps:true,task:'translate',...(lang!=='auto'?{language:lang}:{})});
-    if(String(translated?.text||'').trim()){matchingAsr=translated;matchingTranscript=String(translated.text).trim();}
-   }catch(translationError){announce('autoArrangeStatus','English translation was unavailable. Matching will continue with the original transcript and may have lower confidence.');}
-  }
-  if(cancelAutoArrange)throw new Error('Auto Edit stopped by user.');
-  updateProgressUI('autoArrange',20);announce('autoArrangeStatus',`Step 2 of 3: Analyzing visual captions for ${files.length} images. This may take some time on your phone.`);
-  const pipe=await loadImageCaptionPipeline();const visionLib=await loadTransformersRuntime();let completed=0,failed=0;
-  for(let i=0;i<files.length;i++){
-   if(cancelAutoArrange)throw new Error('Auto Edit stopped by user.');
-   announce('autoArrangeStatus',`Image analysis ${i+1} of ${files.length}: ${files[i].name}`);
-   try{
-    const raw=await visionLib.RawImage.fromBlob(files[i]);
-    const result=await pipe(raw,{max_new_tokens:48});
-    const caption=String(result?.[0]?.generated_text||'').trim();
-    if(caption){imageDescriptions[i]=caption;completed++;}else failed++;
-   }catch(e){failed++;}
-   updateProgressUI('autoArrange',20+60*((i+1)/Math.max(1,files.length)));await new Promise(resolve=>setTimeout(resolve,0));
-  }
-  renderDescriptions();
-  if(cancelAutoArrange)throw new Error('Auto Edit stopped by user.');
-  updateProgressUI('autoArrange',85);announce('autoArrangeStatus','Step 3 of 3: Comparing timestamped narration with image captions and calculating the best complete image order.');
-  const segments=timestampedNarrationSegments(matchingAsr,matchingTranscript,files.length,decoded.duration);
+  updateProgressUI('autoArrange',10);
+  announce('autoArrangeStatus','Step 1 of 2: Dividing your transcript across the voiceover duration.');
+  const segments=balancedNarrationSegments(transcript,files.length,duration);
   if(!segments.length)throw new Error('Transcript ko scenes mein divide nahi kiya ja saka.');
+  if(cancelAutoArrange)throw new Error('Auto Edit stopped by user.');
+  updateProgressUI('autoArrange',45);
+  announce('autoArrangeStatus','Step 2 of 2: Matching transcript segments against existing image descriptions and filenames.');
   const pairs=globalGreedyPair(segments);
+  if(!pairs.length)throw new Error('Image and narration matching could not be calculated.');
   matchAssignments=segments.map((seg,i)=>({segment:seg.text||transcript,imageIndex:pairs[i]?.fi??i,score:pairs[i]?.score||0,margin:pairs[i]?.margin||0,confidence:pairs[i]?.confidence||'low',start:seg.start,duration:seg.duration}));
   scenePlan=matchAssignments.map(m=>({imageIndex:m.imageIndex,imageName:files[m.imageIndex].name,duration:m.duration,start:m.start}));
   selectedTimelineScene=0;recalculateStarts();renderAutoArrangeResults();updateProgressUI('autoArrange',100);
-  if(cues.length)announce('subtitleStatus',`${cues.length} speech-timed subtitle cues generated. Review them before export.`);
+  const described=files.filter((file,i)=>String(imageDescriptions[i]||'').trim()).length;
   const low=matchAssignments.filter(m=>m.confidence!=='high').length;
   announce('timelineSummary',`${scenePlan.length} scenes arranged in voiceover order. Total duration ${formatTime(scenePlan.reduce((a,x)=>a+x.duration,0))}. Every uploaded image is included.`);
-  announce('autoArrangeStatus',`Auto Edit complete. ${scenePlan.length} images arranged across ${formatTime(decoded.duration)} of narration. ${completed} image captions created; ${failed} caption analyses failed. ${low} scene match(es) have low text confidence. Matching language: ${matchingTranscript===transcript?'original narration':'English translation'}. Review low-confidence scenes before export.`);
+  announce('autoArrangeStatus',`Auto Edit complete. ${scenePlan.length} images arranged across ${formatTime(duration)} using the transcript you supplied and ${described} image description(s). No automatic speech transcription or image captions were generated. ${low} scene match(es) need manual review.`);
  }catch(err){
   announce('autoArrangeStatus',`Auto Edit could not complete: ${err?.message||'Unknown error'}. Your original media is unchanged. You can retry or use manual matching.`);
  }finally{autoArrangeBusy=false;$('autoArrange').disabled=false;$('stopAutoArrange').disabled=true;$('stopAutoArrange').hidden=true;scheduleAutosave();}
