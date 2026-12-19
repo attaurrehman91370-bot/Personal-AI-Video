@@ -1258,7 +1258,7 @@ function renderVideoTimeline(){
  announce('videoTimelineStatus',videoFiles.length+' video clip(s) selected and available. '+(videoFiles.length?'Video 1: '+videoFiles[0].name+'. ':'')+'Select a video thumbnail or timeline item to preview and play.');
  renderPreviewTimeline();
 }
-function nativeUriForMedia(file){const list=window.__nativeMediaSources||[];const found=list.find(x=>x&&x.name===file.name&&(!x.size||Number(x.size)===Number(file.size)))||list.find(x=>x&&x.name===file.name);return found?.uri||null}
+function nativeUriForMedia(file){const list=window.__nativeMediaSources||[];const exact=list.filter(x=>x&&x.name===file.name&&Number(x.size||0)===Number(file.size||0));const matches=exact.length?exact:list.filter(x=>x&&x.name===file.name);const uris=[...new Set(matches.map(x=>x.uri).filter(Boolean))];return uris.length===1?uris[0]:null}
 function nativeUriForVideo(file){return nativeUriForMedia(file)}
 function positionNativePreview(){if(!nativePreviewActive||!window.AndroidMedia)return;const r=$('preview').getBoundingClientRect();window.AndroidMedia.positionPlayer(r.left,r.top,r.width,r.height)}
 function showVideoClip(i){
