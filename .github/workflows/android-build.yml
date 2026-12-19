@@ -123,6 +123,26 @@ jobs:
               f"{len(audit.buttons)} named buttons, contextual stop/cancel controls hidden."
           )
           PY
+      - name: Validate branded launch animation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          required = [
+              'id="vcsLaunchIntro"',
+              'Vision Craft Studio</div>',
+              'vcsLogoReveal 1s',
+              'vcsAuraReveal 1s',
+              'window.setTimeout(finish,1000)',
+              'prefers-reduced-motion:reduce',
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Launch animation requirements missing: " + ", ".join(missing))
+          if html.index('id="vcsLaunchIntro"') > html.index("<header"):
+              raise SystemExit("Launch animation must appear before the app header.")
+          print("Branded one-second launch animation, soft glow, early overlay and reduced-motion fallback validated.")
+          PY
       - name: Validate locked master UI requirements
         run: |
           python3 - <<'PY'
