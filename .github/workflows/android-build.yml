@@ -166,6 +166,10 @@ jobs:
               "imageCount<2",
               "if(activePreviewType==='image'){",
               "Pause photo sequence",
+              "function syncMediaActionButtons()",
+              'id="saveProject" class="primary" type="button" hidden',
+              'id="clearMedia" type="button" hidden',
+              "syncMediaActionButtons();",
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
@@ -179,7 +183,7 @@ jobs:
               raise SystemExit("Android audio picker must support broad audio/* document providers.")
           if 'Manifest.permission.RECORD_AUDIO' not in kotlin:
               raise SystemExit("Android microphone permission bridge is missing.")
-          print("Conditional timeline, audio import, recording visibility, photo sequence playback and Android picker checks passed.")
+          print("Conditional timeline, audio import, recording visibility, photo sequence playback, conditional project actions and Android picker checks passed.")
           PY
       - name: Check stable update signing secrets
         id: signing
