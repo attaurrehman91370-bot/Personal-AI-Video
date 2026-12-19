@@ -29,6 +29,10 @@ This is the active delivery sequence for the current rebuild. Keep the existing 
 - [x] Accessibility preferences for large controls, high-contrast focus, and reduced motion.
 - [x] Project/export defaults, storage/cache information and cleanup controls.
 - [x] Privacy information, preference reset that preserves saved projects, and About/Developer Information.
+- [x] Settings includes automatic GitHub release checks and an accessible Check for Updates / Download and Install Update action.
+- [x] Android downloads the trusted signed APK and hands it to the system package installer with the required user confirmation.
+- [x] Main-branch updates publish a versioned signed APK/AAB release automatically, only after the full Android CI workflow succeeds.
+- [ ] Verify update download and installer handoff on a physical Android device (deferred; no manual device testing requested yet).
 - [ ] Verify Settings behavior and theme persistence on Android device with TalkBack.
 - [ ] Confirm all selected preferences are actually applied consistently across the app; language selector currently saves preference but full-screen localization is deferred.
 
