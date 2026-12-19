@@ -688,7 +688,7 @@ class MainActivity : ComponentActivity() {
         }
         val payload = entries.toString()
         web.post {
-            web.evaluateJavascript("window.__nativeMediaSources = [...(window.__nativeMediaSources || []), ...$payload].filter((item, index, all) => all.findIndex(other => other.name === item.name && Number(other.size || 0) === Number(item.size || 0)) === index); window.__onNativeMediaSourcesChanged && window.__onNativeMediaSourcesChanged();", null)
+            web.evaluateJavascript("window.__nativeMediaSources = [...(window.__nativeMediaSources || []), ...$payload]; window.__onNativeMediaSourcesChanged && window.__onNativeMediaSourcesChanged();", null)
         }
     }
 
