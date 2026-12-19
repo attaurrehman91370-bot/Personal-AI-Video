@@ -1968,7 +1968,7 @@ $('exportVideo')?.addEventListener('click',runVideoExport);$('aspectRatio')?.add
 $('cancelExport')?.addEventListener('click',()=>{exportCancelled=true;if(window.__nativeExportActive&&window.AndroidMedia?.cancelNativeExport){window.AndroidMedia.cancelNativeExport();announce('exportProgress','Cancelling native export. Please wait.');return}announce('exportProgress','Cancelling export. Please wait.');});
 
 
-let autosaveTimer=null,autosaveDbPromise=null,autosaveRestoring=false;
+let autosaveTimer=null,autosaveDbPromise=null,autosaveRestoring=false,autosaveWriteQueue=Promise.resolve();
 function openAutosaveDB(){
  if(autosaveDbPromise)return autosaveDbPromise;
  const pending=new Promise((resolve,reject)=>{
@@ -1988,20 +1988,26 @@ function hasRecoverableContent(project){
  const manifest=project.mediaManifest||{};
  return !!((manifest.images||[]).length||(project.videoNames||[]).length||(project.scenePlan||[]).length||manifest.audio||manifest.music||(manifest.sfx||[]).length);
 }
-async function writeAutosave(){
- if(autosaveRestoring)return;
- try{
-  const data=projectData();
-  if(!hasRecoverableContent(data)){const recover=$('restoreAutosave');if(recover)recover.hidden=true;const status=$('autosaveStatus');if(status)status.textContent='No active project to recover.';return;}
-  const db=await openAutosaveDB();
-  await new Promise((resolve,reject)=>{
-   const tx=db.transaction('recovery','readwrite');
-   tx.objectStore('recovery').put({savedAt:new Date().toISOString(),project:data},'latest');
-   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Autosave failed'));tx.onabort=()=>reject(tx.error||new Error('Autosave aborted'));
-  });
-  const status=$('autosaveStatus');if(status)status.textContent='Autosaved at '+new Date().toLocaleTimeString()+'. Media files are not included; keep the originals.';
-  const recover=$('restoreAutosave');if(recover)recover.hidden=false;
- }catch(err){const status=$('autosaveStatus');if(status)status.textContent='Autosave unavailable: '+(err.message||'storage error')+'. Use Save project file.';}
+function writeAutosave(){
+ if(autosaveRestoring)return autosaveWriteQueue;
+ let data;
+ try{data=projectData()}catch(err){const status=$('autosaveStatus');if(status)status.textContent='Autosave unavailable: '+(err.message||'project data error')+'. Use Save project file.';return autosaveWriteQueue}
+ const write=async()=>{
+  if(autosaveRestoring)return;
+  try{
+   if(!hasRecoverableContent(data)){const recover=$('restoreAutosave');if(recover)recover.hidden=true;const status=$('autosaveStatus');if(status)status.textContent='No active project to recover.';return;}
+   const db=await openAutosaveDB();
+   await new Promise((resolve,reject)=>{
+    const tx=db.transaction('recovery','readwrite');
+    tx.objectStore('recovery').put({savedAt:new Date().toISOString(),project:data},'latest');
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Autosave failed'));tx.onabort=()=>reject(tx.error||new Error('Autosave aborted'));
+   });
+   const status=$('autosaveStatus');if(status)status.textContent='Autosaved at '+new Date().toLocaleTimeString()+'. Media files are not included; keep the originals.';
+   const recover=$('restoreAutosave');if(recover)recover.hidden=false;
+  }catch(err){const status=$('autosaveStatus');if(status)status.textContent='Autosave unavailable: '+(err.message||'storage error')+'. Use Save project file.';}
+ };
+ autosaveWriteQueue=autosaveWriteQueue.catch(()=>{}).then(write);
+ return autosaveWriteQueue;
 }
 function scheduleAutosave(){
  if(autosaveRestoring)return;
