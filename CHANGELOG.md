@@ -54,3 +54,5 @@
 - Fixed native export cancellation cleanup: explicitly cancels the Transformer on the main thread, removes progress callbacks, resets the export lock, stops the foreground service, deletes the incomplete temporary output, and notifies the WebView that export was cancelled. This is required because Media3 does not invoke `onCompleted` or `onError` for a cancelled export. Also clears any pending progress callback if export startup throws.
 
 - Added temporary native MP4 cleanup for every terminal path: export failure, export startup exception, Save As success/cancellation/failure, explicit cancellation, and Activity destruction. After Save As, the cached source MP4 is deleted once copying finishes; failed or cancelled exports no longer leave stale partial files in the app cache.
+
+- Added a native export session-generation guard. Cancellation and Activity destruction invalidate the active session; delayed Media3 completion/error callbacks from an older export are ignored so they cannot reset a newer export's lock, stop its foreground service, or delete its temporary output.
