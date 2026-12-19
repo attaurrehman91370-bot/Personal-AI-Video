@@ -40,6 +40,89 @@ jobs:
               subprocess.run(["node", "--check", str(path)], check=True)
           print(f"Validated {len(scripts)} embedded JavaScript blocks.")
           PY
+      - name: Validate editor controls and TalkBack accessibility basics
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class Audit(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+                  self.buttons = []
+                  self.current_button = None
+
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if attrs.get("id"):
+                      self.ids.append(attrs["id"])
+                  if tag == "button":
+                      self.current_button = {
+                          "label": attrs.get("aria-label", ""),
+                          "text": "",
+                          "id": attrs.get("id", ""),
+                          "hidden": "hidden" in attrs,
+                      }
+
+              def handle_data(self, data):
+                  if self.current_button is not None:
+                      self.current_button["text"] += data
+
+              def handle_endtag(self, tag):
+                  if tag == "button" and self.current_button is not None:
+                      self.buttons.append(self.current_button)
+                      self.current_button = None
+
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          audit = Audit()
+          audit.feed(html)
+          duplicates = sorted({item for item in audit.ids if audit.ids.count(item) > 1})
+          if duplicates:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
+
+          unnamed = [
+              button["id"] or "(no id)"
+              for button in audit.buttons
+              if not (button["label"].strip() or button["text"].strip())
+          ]
+          if unnamed:
+              raise SystemExit("Buttons without accessible names: " + ", ".join(unnamed))
+
+          scripts = "".join(
+              __import__("re").findall(
+                  r"<script\\b[^>]*>([\\s\\S]*?)</script>",
+                  html,
+                  __import__("re").I,
+              )
+          )
+          unreferenced = [
+              button["id"]
+              for button in audit.buttons
+              if button["id"] and button["id"] not in scripts
+          ]
+          if unreferenced:
+              raise SystemExit("Button IDs not referenced by editor logic: " + ", ".join(unreferenced))
+
+          required_hidden = [
+              "stopVoiceoverRecording",
+              "pauseKeyframes",
+              "stopKeyframes",
+              "stopSpeech",
+              "stopImageAnalysis",
+              "stopAutoArrange",
+              "cancelExport",
+          ]
+          by_id = {button["id"]: button for button in audit.buttons if button["id"]}
+          for button_id in required_hidden:
+              if button_id not in by_id or not by_id[button_id]["hidden"]:
+                  raise SystemExit(f"Contextual control must start hidden: {button_id}")
+
+          print(
+              f"Accessibility audit passed: {len(audit.ids)} IDs, "
+              f"{len(audit.buttons)} named buttons, contextual stop/cancel controls hidden."
+          )
+          PY
       - name: Run Android lint, unit tests, debug APK and release bundle
         run: gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease
       - name: Report unit test results
