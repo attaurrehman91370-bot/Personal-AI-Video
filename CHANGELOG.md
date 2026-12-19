@@ -134,3 +134,8 @@
 
 ### Phase 4 - Clarify microphone recognition privacy
 - Updated the privacy note to distinguish local imported-media editing, bundled image recognition and rendering from browser microphone recognition, which may use the device speech service and network.
+
+### Phase 2 / Phase 5 - Align Media3 version with native export APIs
+- CI compilation showed that the project was pinned to Media3 1.5.1, which does not expose the `GainProcessor` and `EditedMediaItemSequence.Builder` APIs used by the native audio composition code.
+- Upgraded all four Media3 modules together to 1.9.4. This version includes the newer audio gain and composition APIs while keeping the module versions aligned.
+- The Gradle dependency file was fetched back and verified. Kotlin compilation against the upgraded APIs is pending; no APK was assembled.
