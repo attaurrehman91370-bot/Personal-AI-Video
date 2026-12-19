@@ -153,6 +153,9 @@ class MainActivity : ComponentActivity() {
                 if (it.isFile) it.delete()
             }
         }
+        cacheDir.listFiles()
+            ?.filter { it.isFile && it.name.startsWith("vision-craft-project-") }
+            ?.forEach { it.delete() }
         val exportEvents = IntentFilter().apply {
             addAction(NativeExportService.ACTION_PROGRESS)
             addAction(NativeExportService.ACTION_COMPLETED)
