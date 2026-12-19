@@ -30,6 +30,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 class GalleryActivity : Activity() {
     private data class MediaItem(val uri: Uri, val name: String, val isVideo: Boolean, val dateAdded: Long)
@@ -54,7 +57,7 @@ class GalleryActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
-        window.decorView.systemUiVisibility = 0
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         if (hasMediaPermission()) showGallery() else requestMediaPermission()
     }
 
@@ -172,7 +175,13 @@ class GalleryActivity : Activity() {
             setPadding(4, 7, 4, 0)
         }, LinearLayout.LayoutParams(-1, -2))
         root.addView(bottom, LinearLayout.LayoutParams(-1, -2))
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            insets
+        }
         setContentView(root)
+        ViewCompat.requestApplyInsets(root)
 
         adapter = MediaAdapter()
         grid.adapter = adapter
