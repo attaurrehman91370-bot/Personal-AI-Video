@@ -57,6 +57,18 @@ class NativeExportService : Service() {
         return START_NOT_STICKY
     }
 
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        // Android 15 requires mediaProcessing foreground services to stop promptly
+        // after the system's time budget expires.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
+        stopSelf(startId)
+    }
+
     private fun startAsForeground(notification: Notification) {
         if (Build.VERSION.SDK_INT >= 35) {
             startForeground(
