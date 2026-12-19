@@ -1,5 +1,46 @@
 # Personal AI Video Studio: Engineering Roadmap
 
+## Current app-shell rebuild (active scope: Phase 1 and Phase 2)
+This is the active delivery sequence for the current rebuild. Keep the existing Editor implementation and editing tools unchanged until the user explicitly starts a later editor phase.
+
+### App opening and home
+- [x] Branded app launch/opening screen.
+- [x] Home screen and New Project entry point.
+- [x] Import screen entry point and media selection workflow.
+- [x] Preserve TalkBack-readable controls and activation behavior.
+
+### Recent Projects on Home
+- [x] Show all saved projects with no fixed item cap.
+- [x] Three-column gallery grid with vertical scrolling.
+- [x] Sort newest modified projects first.
+- [x] Show thumbnail, project title, and last-modified date/time.
+- [x] Long-press project to reveal Delete.
+- [x] Select All and Delete All with confirmation.
+- [x] Open a selected project directly in the existing Editor.
+- [x] Keep Recent Projects as a Home section; no separate Back button is required.
+
+### Settings (implementation committed; consolidated Android build validation in progress)
+- [x] Settings entry and Settings screen sections.
+- [x] Appearance: Dark default, Black, and Light built-in themes.
+- [x] Five custom image-theme slots; each slot can be added to or replaced using Change Theme.
+- [x] No Remove Theme control; maximum of five custom themes.
+- [x] Custom image resized/compressed before local storage; storage-full errors are reported.
+- [x] Language preference selector (English, Urdu, Hindi, Arabic) and 12/24-hour time preference.
+- [x] Accessibility preferences for large controls, high-contrast focus, and reduced motion.
+- [x] Project/export defaults, storage/cache information and cleanup controls.
+- [x] Privacy information, preference reset that preserves saved projects, and About/Developer Information.
+- [ ] Verify Settings behavior and theme persistence on Android device with TalkBack.
+- [ ] Confirm all selected preferences are actually applied consistently across the app; language selector currently saves preference but full-screen localization is deferred.
+
+### Media Import
+- [x] Dark media import interface and media type filters.
+- [x] Gallery thumbnails, albums, selection counts, and accessible selection controls.
+- [x] Automated import workflow checks pass.
+- [ ] Final on-device verification of media permissions, album discovery, and large-library behavior.
+
+### Scope guard
+- Do not redesign or modify the Editor screen, timeline, keyframes, filters, effects, audio tools, text studio, overlays, animation, aspect ratio, or editing/export behavior during this app-shell/settings phase. These remain future phases and require explicit user direction.
+
 ## Product target
 A private, accessible Android editor with a CapCut-inspired workflow. Priorities are responsive playback, predictable editing, reliable long exports, and complete TalkBack operation. APK size is not a constraint; paid APIs and subscriptions are not required.
 
