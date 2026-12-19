@@ -139,3 +139,7 @@
 - CI compilation showed that the project was pinned to Media3 1.5.1, which does not expose the `GainProcessor` and `EditedMediaItemSequence.Builder` APIs used by the native audio composition code.
 - Upgraded all four Media3 modules together to 1.9.4. This version includes the newer audio gain and composition APIs while keeping the module versions aligned.
 - The Gradle dependency file was fetched back and verified. Kotlin compilation against the upgraded APIs is pending; no APK was assembled.
+
+### Phase 2 - Annotate Media3 gain API usage
+- Added the required `@OptIn(UnstableApi::class)` annotation to the native gain-processor helper, whose public signature uses Media3's unstable gain automation API.
+- The Kotlin source was fetched back and verified. The Media3 1.9.4 compile result remains pending.
