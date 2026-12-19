@@ -1470,7 +1470,7 @@ function showVideoClip(i){
  $('preview').innerHTML='';$('preview').setAttribute('aria-label','Video preview: '+file.name);
  if(uri&&window.AndroidMedia){
   nativePreviewActive=true;nativePreviewPlaying=false;
-  const r=$('preview').getBoundingClientRect();window.AndroidMedia.showPlayer(uri,r.left,r.top,r.width,r.height);
+  const r=$('preview').getBoundingClientRect();window.AndroidMedia.showPlayer(uri,r.left,r.top,r.width,r.height);const previewSpeedScene=scenePlan.find(s=>s.type==='video'&&resolveTimelineVideoIndex(s)===currentVideoIndex);window.AndroidMedia.setPlaybackSpeed?.(previewSpeedScene?Math.max(.25,Math.min(4,Number(previewSpeedScene.speed)||1)):1);
   button.disabled=false;button.textContent='▶ Play';button.setAttribute('aria-label','Play video preview');
   renderVideoTimeline();
   nativeTimelineTimer=setInterval(()=>{if(!nativePreviewActive||!window.AndroidMedia)return;const duration=Number(window.AndroidMedia.duration?.()||0)/1000,position=Number(window.AndroidMedia.currentPosition?.()||0)/1000,seek=$('previewTimelineSeek');if(duration>0&&seek){seek.disabled=false;seek.value=String(Math.round(Math.min(1,position/duration)*1000));$('previewTimelineLabel').textContent='Video playback timeline';$('previewTimelineTime').textContent=formatPreviewClock(position)+' / '+formatPreviewClock(duration)}},250);
@@ -1481,6 +1481,7 @@ function showVideoClip(i){
  const v=document.createElement('video');v.src=videoPreviewUrl;v.preload='metadata';v.playsInline=true;v.controls=false;v.style.cssText='width:100%;height:100%;object-fit:contain';v.setAttribute('aria-label','Video preview: '+file.name);
  v.onloadedmetadata=()=>{announce('sceneAnnouncement','Video '+(currentVideoIndex+1)+' of '+videoFiles.length+': '+file.name+'. Duration '+(Number.isFinite(v.duration)?v.duration.toFixed(1)+' seconds':'unknown')+'.');renderPreviewTimeline()};v.ontimeupdate=()=>{const seek=$('previewTimelineSeek');if(seek&&Number.isFinite(v.duration)&&v.duration>0){seek.value=String(Math.round(v.currentTime/v.duration*1000));$('previewTimelineTime').textContent=formatPreviewClock(v.currentTime)+' / '+formatPreviewClock(v.duration)}};
  v.onplay=()=>{button.textContent='Ⅱ Pause';button.setAttribute('aria-label','Pause video preview')};v.onpause=()=>{button.textContent='▶ Play';button.setAttribute('aria-label','Play video preview')};v.onended=()=>{button.textContent='▶ Replay'};
+ const previewSpeedScene=scenePlan.find(s=>s.type==='video'&&resolveTimelineVideoIndex(s)===currentVideoIndex);v.playbackRate=previewSpeedScene?Math.max(.25,Math.min(4,Number(previewSpeedScene.speed)||1)):1;
  $('preview').append(v);previewVideoElement=v;button.disabled=false;button.textContent='▶ Play';button.setAttribute('aria-label','Play video preview');
  renderVideoTimeline();announce('sceneAnnouncement','Video '+(currentVideoIndex+1)+' loading: '+file.name);
 }
@@ -2298,7 +2299,7 @@ function renderScenePlan(){
   if(i===selectedTimelineScene){wrap.style.border='2px solid var(--accent)';wrap.setAttribute('aria-current','true')}
   const title=document.createElement('strong');title.textContent=`Clip ${i+1} (${kind==='video'?'Video':'Photo'}): ${kind==='video'?(scene.videoName||videoFiles[vi]?.name||'Video missing'):(scene.imageName||files[scene.imageIndex]?.name||'Image missing')}`;
   const start=document.createElement('p');start.className='muted';const sceneTimelineDuration=scene.duration/(kind==='video'?Math.max(.25,Math.min(4,Number(scene.speed)||1)):1);start.textContent=`Starts at ${formatTime(scene.start)} · Ends at ${formatTime(scene.start+sceneTimelineDuration)}`;
-  const durationLabel=document.createElement('label');durationLabel.htmlFor=`sceneDuration${i}`;durationLabel.textContent=`Clip ${i+1} duration (seconds)`;
+  const durationLabel=document.createElement('label');durationLabel.htmlFor=`sceneDuration${i}`;durationLabel.textContent=kind==='video'?'Source duration (seconds)':'Clip duration (seconds)';
   const input=document.createElement('input');input.type='text';input.inputMode='decimal';input.min='0.1';input.max='3600';input.step='0.1';input.id=`sceneDuration${i}`;input.value=Number(scene.duration).toFixed(1);input.setAttribute('aria-label',`Duration for clip ${i+1}`);
   input.addEventListener('change',async()=>{const v=Number(input.value);if(!Number.isFinite(v)||v<.1||v>3600){input.value=Number(scene.duration).toFixed(1);announce('timelineSummary','Enter a clip duration between 0.1 and 3600 seconds.');return}if(kind==='video'&&vi>=0){try{const sourceDuration=await getVideoDuration(videoFiles[vi]),trim=Math.max(0,Number(scene.trimStart)||0);if(trim+v>sourceDuration+.02){input.value=Number(scene.duration).toFixed(1);announce('timelineSummary',`Clip duration exceeds the remaining source video. Maximum duration from the current trim-in is ${Math.max(.1,sourceDuration-trim).toFixed(2)} seconds.`);return}}catch(error){announce('timelineSummary','Could not validate the source video duration.');return}}recordTimelineEdit();scene.duration=v;recalculateStarts();announce('timelineSummary',`Clip ${i+1} duration changed to ${v.toFixed(2)} seconds.`)});
   if(kind==='video'&&vi>=0){
@@ -2312,7 +2313,7 @@ function renderScenePlan(){
    const speedSelect=document.createElement('select');speedSelect.id=`sceneSpeed${i}`;speedSelect.setAttribute('aria-label',`Playback speed for video clip ${i+1}`);
    [[.25,'0.25×'],[.5,'0.5×'],[.75,'0.75×'],[1,'1× Normal'],[1.25,'1.25×'],[1.5,'1.5×'],[2,'2×'],[3,'3×'],[4,'4×']].forEach(([value,label])=>{const option=document.createElement('option');option.value=String(value);option.textContent=label;speedSelect.append(option)});
    speedSelect.value=String(Math.max(.25,Math.min(4,Number(scene.speed)||1)));
-   speedSelect.addEventListener('change',()=>{const value=Math.max(.25,Math.min(4,Number(speedSelect.value)||1));recordTimelineEdit();scene.speed=value;recalculateStarts();announce('timelineSummary',`Video clip ${i+1} playback speed set to ${value}×. Timeline duration recalculated.`);});
+   speedSelect.addEventListener('change',()=>{const value=Math.max(.25,Math.min(4,Number(speedSelect.value)||1));recordTimelineEdit();scene.speed=value;recalculateStarts();const previewScene=scenePlan.find(s=>s.type==='video'&&resolveTimelineVideoIndex(s)===currentVideoIndex);if(previewScene===scene){if(nativePreviewActive)window.AndroidMedia?.setPlaybackSpeed?.(value);else if(previewVideoElement)previewVideoElement.playbackRate=value;}announce('timelineSummary',`Video clip ${i+1} playback speed set to ${value}×. Timeline duration recalculated.`);});
    wrap.append(title,start,durationLabel,input,trimLabel,trimInput,trimOutLabel,trimOutInput,speedLabel,speedSelect);
   }else wrap.append(title,start,durationLabel,input);
   const mediaLabel=document.createElement('label');mediaLabel.htmlFor=`sceneMedia${i}`;mediaLabel.textContent=kind==='video'?`Video for clip ${i+1}`:`Image for clip ${i+1}`;
