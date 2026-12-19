@@ -2,9 +2,11 @@ package com.personal.aivideostudio
 
 import android.Manifest
 import android.app.Activity
+import android.app.DownloadManager
 import android.content.Intent
 import android.content.ContentValues
 import android.provider.MediaStore
+import android.provider.Settings
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.content.pm.PackageManager
@@ -14,6 +16,7 @@ import android.media.MediaMetadataRetriever
 import android.provider.OpenableColumns
 import android.os.Bundle
 import android.os.Build
+import android.os.Environment
 import android.util.Base64
 import android.view.View
 import android.view.ViewGroup
@@ -146,6 +149,40 @@ class MainActivity : ComponentActivity() {
     private val galleryReq = 4105
     private val audioReq = 4106
     private val microphoneReq = 4104
+    private var updateDownloadId = -1L
+    private var updateDownloadReceiverRegistered = false
+    private val updateDownloadReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: Intent?) {
+            if (intent?.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
+            val completedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+            if (completedId != updateDownloadId) return
+            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            val cursor = manager.query(DownloadManager.Query().setFilterById(completedId))
+            cursor?.use {
+                if (!it.moveToFirst()) return
+                val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    val apkUri = manager.getUriForDownloadedFile(completedId)
+                    if (apkUri != null) {
+                        reportAppUpdateStatus("Update downloaded. Android installer is opening.")
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            })
+                        } catch (error: Exception) {
+                            reportAppUpdateStatus("APK downloaded, but installer could not open: ${error.message ?: "unknown error"}")
+                        }
+                    } else {
+                        reportAppUpdateStatus("Update download completed, but the APK file could not be opened.")
+                    }
+                } else if (status == DownloadManager.STATUS_FAILED) {
+                    val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                    reportAppUpdateStatus("Update download failed (code $reason). Check your internet connection and try again.")
+                }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -178,6 +215,13 @@ class MainActivity : ComponentActivity() {
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
         nativeExportTimeoutReceiverRegistered = true
+        ContextCompat.registerReceiver(
+            this,
+            updateDownloadReceiver,
+            IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        updateDownloadReceiverRegistered = true
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (backDispatchPending) return
@@ -419,7 +463,61 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun reportAppUpdateStatus(message: String) {
+        val safeMessage = JSONObject.quote(message)
+        mainHandler.post {
+            if (::web.isInitialized && !isFinishing && !isDestroyed) {
+                web.evaluateJavascript("window.__appUpdateStatus && window.__appUpdateStatus($safeMessage);", null)
+            }
+        }
+    }
+
     inner class NativeMediaBridge {
+        @JavascriptInterface
+        fun getAppVersionCode(): Int = BuildConfig.VERSION_CODE
+
+        @JavascriptInterface
+        fun getAppVersionName(): String = BuildConfig.VERSION_NAME
+
+        @JavascriptInterface
+        fun startUpdateDownload(downloadUrl: String): Boolean {
+            val parsed = try { Uri.parse(downloadUrl) } catch (_: Exception) { return false }
+            if (parsed.scheme != "https" || parsed.host != "github.com" ||
+                !parsed.path.orEmpty().startsWith("/attaurrehman91370-bot/Personal-AI-Video/releases/download/") ||
+                !parsed.path.orEmpty().endsWith(".apk") || downloadUrl.length > 2048
+            ) {
+                reportAppUpdateStatus("Update link was rejected because it is not a trusted Vision Craft Studio release.")
+                return false
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                runOnUiThread {
+                    reportAppUpdateStatus("Allow Vision Craft Studio to install updates, then tap Download and Install again.")
+                    try {
+                        startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                    } catch (error: Exception) {
+                        reportAppUpdateStatus("Could not open Android install permission settings: ${error.message ?: "unknown error"}")
+                    }
+                }
+                return false
+            }
+            return try {
+                val request = DownloadManager.Request(parsed).apply {
+                    setTitle("Vision Craft Studio update")
+                    setDescription("Downloading the latest app version")
+                    setMimeType("application/vnd.android.package-archive")
+                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    setAllowedOverMetered(true)
+                    setAllowedOverRoaming(false)
+                    setDestinationInExternalFilesDir(this@MainActivity, Environment.DIRECTORY_DOWNLOADS, "Vision-Craft-Studio-update.apk")
+                }
+                updateDownloadId = (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+                reportAppUpdateStatus("Update download started. Android will show its progress in notifications.")
+                true
+            } catch (error: Exception) {
+                reportAppUpdateStatus("Could not start update download: ${error.message ?: "unknown error"}")
+                false
+            }
+        }
         @JavascriptInterface
         fun analyzeImage(uriText: String, requestId: String) {
             if (!BridgeInputPolicy.isSafeRequestId(requestId) || uriText.length > 4096) return
@@ -1090,6 +1188,10 @@ class MainActivity : ComponentActivity() {
         if (nativeExportTimeoutReceiverRegistered) {
             unregisterReceiver(nativeExportTimeoutReceiver)
             nativeExportTimeoutReceiverRegistered = false
+        }
+        if (updateDownloadReceiverRegistered) {
+            unregisterReceiver(updateDownloadReceiver)
+            updateDownloadReceiverRegistered = false
         }
         pendingWebPermission?.deny()
         pendingWebPermission = null
