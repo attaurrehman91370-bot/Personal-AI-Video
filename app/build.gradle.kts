@@ -3,14 +3,20 @@ android {
  namespace="com.personal.aivideostudio"
  compileSdk=35
  defaultConfig { applicationId="com.personal.aivideostudio"; minSdk=23; targetSdk=35; versionCode=providers.gradleProperty("APP_VERSION_CODE").get().toInt(); versionName=providers.gradleProperty("APP_VERSION_NAME").get() }
- signingConfigs {
-  create("stableRelease") {
-   val storePath = System.getenv("ANDROID_KEYSTORE_PATH")
-   if (!storePath.isNullOrBlank()) {
-    storeFile = file(storePath)
-    storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-    keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-    keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+ val stableStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+ val stableStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+ val stableKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+ val stableKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+ val stableSigningConfigured = listOf(
+  stableStorePath, stableStorePassword, stableKeyAlias, stableKeyPassword
+ ).all { !it.isNullOrBlank() }
+ if (stableSigningConfigured) {
+  signingConfigs {
+   create("stableRelease") {
+    storeFile = file(requireNotNull(stableStorePath))
+    storePassword = requireNotNull(stableStorePassword)
+    keyAlias = requireNotNull(stableKeyAlias)
+    keyPassword = requireNotNull(stableKeyPassword)
    }
   }
  }
@@ -23,7 +29,7 @@ android {
    isShrinkResources=true
    proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
    isDebuggable=false
-   signingConfig=signingConfigs.getByName("stableRelease")
+   if (stableSigningConfigured) signingConfig=signingConfigs.getByName("stableRelease")
   }
  }
  compileOptions { sourceCompatibility=JavaVersion.VERSION_17; targetCompatibility=JavaVersion.VERSION_17 }
