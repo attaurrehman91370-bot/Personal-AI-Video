@@ -311,15 +311,15 @@ class GalleryActivity : Activity() {
     private fun queryCollection(collection: Uri, isVideo: Boolean, output: MutableList<MediaItem>) {
         val projection = mutableListOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_ADDED)
         if (Build.VERSION.SDK_INT >= 29) {
-            projection.add(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+            projection.add("bucket_display_name")
             projection.add(MediaStore.MediaColumns.RELATIVE_PATH)
         }
         try {
-            contentResolver.query(collection, projection, null, null, "date_added DESC")?.use { c: Cursor ->
+            contentResolver.query(collection, projection.toTypedArray(), null, null, "date_added DESC")?.use { c: Cursor ->
                 val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
                 val nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
                 val dateCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
-                val bucketCol = c.getColumnIndex(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+                val bucketCol = c.getColumnIndex("bucket_display_name")
                 val pathCol = c.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
                 while (c.moveToNext()) {
                     val id = c.getLong(idCol)
