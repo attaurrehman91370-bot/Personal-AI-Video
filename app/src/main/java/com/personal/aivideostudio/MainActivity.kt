@@ -549,12 +549,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startNativeExportService(projectJson: String) {
-        val intent = Intent(this, NativeExportService::class.java).apply {
-            action = NativeExportService.ACTION_START
-            putExtra(NativeExportService.EXTRA_PROJECT_JSON, projectJson)
+        val projectFile = File(cacheDir, "vision-craft-project-${System.nanoTime()}.json")
+        projectFile.writeText(projectJson, Charsets.UTF_8)
+        try {
+            val intent = Intent(this, NativeExportService::class.java).apply {
+                action = NativeExportService.ACTION_START
+                putExtra(NativeExportService.EXTRA_PROJECT_PATH, projectFile.absolutePath)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
+            else startService(intent)
+        } catch (error: Exception) {
+            projectFile.delete()
+            throw error
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
-        else startService(intent)
     }
 
     private fun cancelNativeExportService() {
