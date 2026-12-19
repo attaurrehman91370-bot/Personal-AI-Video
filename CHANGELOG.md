@@ -91,3 +91,10 @@
 - Corrected the editor's AI image-captioning, Whisper transcription, Auto Edit, and MODNet background-removal descriptions. The current build does not bundle their model weights, and the shared Transformers runtime is deliberately disabled.
 - UI guidance now states that these model-dependent actions are unavailable until offline model integration is complete, instead of claiming that they download or run locally.
 - Manual image descriptions, manual transcript editing, narration matching, color removal, and the existing audio editing/export paths remain separate available workflows.
+
+### Phase 4 - Bundled offline image recognition
+- Added the bundled Android ML Kit image-labeling dependency. Its base model is packaged with the app, so image labeling does not require a model download or network access after installation.
+- Added an Android-to-WebView bridge that analyzes selected local image URIs on-device and returns up to eight labels ordered by confidence. The labeler is closed after each request.
+- Replaced the unavailable browser caption-model path with native offline image labels. The UI explicitly distinguishes labels from full generated captions and retains manual editing.
+- Updated Auto Edit to use a user-supplied transcript plus existing image descriptions/filenames for timeline matching. It no longer attempts unavailable Whisper or vision model calls.
+- The dependency and source are committed and fetched back for verification. Android compilation, offline airplane-mode testing, image permission testing, and TalkBack verification remain pending.
