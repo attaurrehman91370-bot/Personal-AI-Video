@@ -162,6 +162,10 @@ jobs:
               "renderAudioTrackOverview();scheduleAutosave();updateRestoreStatus()",
               "voiceRecorder.start(250)",
               "stop.hidden=false",
+              "function startImageSequencePlayback()",
+              "imageCount<2",
+              "if(activePreviewType==='image'){",
+              "Pause photo sequence",
           ]
           missing = [item for item in required_html if item not in html]
           if missing:
@@ -175,7 +179,7 @@ jobs:
               raise SystemExit("Android audio picker must support broad audio/* document providers.")
           if 'Manifest.permission.RECORD_AUDIO' not in kotlin:
               raise SystemExit("Android microphone permission bridge is missing.")
-          print("Conditional timeline, audio import, recording visibility and Android picker checks passed.")
+          print("Conditional timeline, audio import, recording visibility, photo sequence playback and Android picker checks passed.")
           PY
       - name: Check stable update signing secrets
         id: signing
