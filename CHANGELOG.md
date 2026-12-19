@@ -59,3 +59,5 @@
 
 - Fixed native export duration conversion so fractional-second timeline clip lengths (for example, 2.35 seconds) are converted to milliseconds before rounding. This prevents image durations and fallback video trim ranges from being rounded to whole seconds.
 - Fixed video trim-in conversion to round seconds after converting to milliseconds. Fractional trim-in points (for example, 1.35 seconds) are now preserved instead of being rounded to a whole second before conversion.
+
+- Fixed native audio duration semantics: a zero voiceover or sound-effect duration now means the remaining source file after source trim-in, not the full video timeline. Native export reads source duration, clamps explicit durations to available source media, and clips each track to the remaining video timeline. Tracks with trim-in beyond the source or less than 200 ms of usable timeline now fail with a clear error instead of passing invalid clipping positions to Media3.
