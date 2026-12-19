@@ -52,3 +52,5 @@
 - Corrected native timeline-duration calculation to use each video clip's effective trimmed interval (`trimEndMs - trimStartMs`) before applying playback speed. This keeps delayed audio-track offsets and the calculated project duration aligned with the actual clipped video timeline.
 
 - Fixed native export cancellation cleanup: explicitly cancels the Transformer on the main thread, removes progress callbacks, resets the export lock, stops the foreground service, deletes the incomplete temporary output, and notifies the WebView that export was cancelled. This is required because Media3 does not invoke `onCompleted` or `onError` for a cancelled export. Also clears any pending progress callback if export startup throws.
+
+- Added temporary native MP4 cleanup for every terminal path: export failure, export startup exception, Save As success/cancellation/failure, explicit cancellation, and Activity destruction. After Save As, the cached source MP4 is deleted once copying finishes; failed or cancelled exports no longer leave stale partial files in the app cache.
