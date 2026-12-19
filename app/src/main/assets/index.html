@@ -1370,9 +1370,34 @@ function updateGallerySelection(){
  const items=$('gallery')?.querySelectorAll('.thumb')||[];
  items.forEach((item,i)=>{const selected=activePreviewType==='image'&&i===current;item.setAttribute('aria-pressed',String(selected));if(selected)item.setAttribute('aria-current','true');else item.removeAttribute('aria-current');item.setAttribute('aria-label',`Image ${i+1}${selected?' selected':' not selected'}: ${files[i]?.name||''}`)});
 }
+let imagePlaybackTimer=null,imagePlaybackRemaining=0,imagePlaybackDeadline=0,imagePlaybackNextScene=-1,imagePlaybackPaused=false;
+function stopImageSequencePlayback(announceStop=false){
+ if(imagePlaybackTimer){clearTimeout(imagePlaybackTimer);imagePlaybackTimer=null;}
+ imagePlaybackRemaining=0;imagePlaybackNextScene=-1;imagePlaybackPaused=false;
+ const button=$('videoPlayToggle');if(button&&activePreviewType==='image'){button.textContent='▶ Play';button.setAttribute('aria-label','Play photo sequence');}
+ if(announceStop)announce('sceneAnnouncement','Photo sequence stopped.');
+}
+function scheduleImageSequenceStep(){
+ if(imagePlaybackNextScene<0||imagePlaybackNextScene>=scenePlan.length){stopImageSequencePlayback();announce('sceneAnnouncement','Photo sequence complete.');return;}
+ const scene=scenePlan[imagePlaybackNextScene];
+ if((scene.type||'image')!=='image'){imagePlaybackNextScene++;scheduleImageSequenceStep();return;}
+ selectTimelineScene(imagePlaybackNextScene,true);
+ const duration=Math.max(1,Number(scene.duration)||Number($('sceneSeconds')?.value)||5)*1000;
+ imagePlaybackDeadline=Date.now()+duration;
+ imagePlaybackTimer=setTimeout(()=>{imagePlaybackTimer=null;imagePlaybackNextScene++;scheduleImageSequenceStep();},duration);
+}
+function startImageSequencePlayback(){
+ const imageScenes=scenePlan.map((scene,index)=>({scene,index})).filter(x=>(x.scene.type||'image')==='image'&&Number.isInteger(x.scene.imageIndex)&&files[x.scene.imageIndex]);
+ if(imageScenes.length<2){announce('sceneAnnouncement','Add at least two photos to play a photo sequence.');return;}
+ const currentIndex=imageScenes.findIndex(x=>x.index===selectedTimelineScene);
+ imagePlaybackNextScene=currentIndex>=0?imageScenes[currentIndex].index:imageScenes[0].index;
+ imagePlaybackPaused=false;
+ const button=$('videoPlayToggle');if(button){button.textContent='Ⅱ Pause';button.setAttribute('aria-label','Pause photo sequence');}
+ scheduleImageSequenceStep();
+}
 function showImage(i){
  if(nativeTimelineTimer){clearInterval(nativeTimelineTimer);nativeTimelineTimer=null}
- nativePreviewActive=false;nativePreviewPlaying=false;window.AndroidMedia?.hidePlayer();activePreviewType='image';const pb=$('videoPlayToggle');if(pb){pb.disabled=true;pb.textContent='▶ Play';pb.setAttribute('aria-label','Video playback unavailable for photo preview')}if(previewVideoElement){try{previewVideoElement.pause();previewVideoElement.removeAttribute('src');previewVideoElement.load()}catch(e){}previewVideoElement=null}if(videoPreviewUrl){URL.revokeObjectURL(videoPreviewUrl);videoPreviewUrl=null}
+ nativePreviewActive=false;nativePreviewPlaying=false;window.AndroidMedia?.hidePlayer();activePreviewType='image';const pb=$('videoPlayToggle');if(pb){const imageCount=scenePlan.filter(scene=>(scene.type||'image')==='image').length;pb.disabled=imageCount<2;pb.textContent='▶ Play';pb.setAttribute('aria-label',imageCount<2?'Add at least two photos to play a sequence':'Play photo sequence')}if(previewVideoElement){try{previewVideoElement.pause();previewVideoElement.removeAttribute('src');previewVideoElement.load()}catch(e){}previewVideoElement=null}if(videoPreviewUrl){URL.revokeObjectURL(videoPreviewUrl);videoPreviewUrl=null}
  stopKeyframePreview(false);
  if(!files.length){current=0;$('preview').innerHTML='<div class="empty">No image selected.</div>';$('preview').setAttribute('aria-label','Preview area. No image selected.');announce('sceneAnnouncement','Scene 0 of 0. No image selected.');return}
  current=Math.max(0,Math.min(files.length-1,i));const f=files[current];updateGallerySelection();if(previewObjectUrl){URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;}let url;if(aiCutoutCanvases.has(f)){url=URL.createObjectURL(aiCutoutCanvases.get(f));previewObjectUrl=url}else{url=URL.createObjectURL(f);previewObjectUrl=url}
@@ -1495,7 +1520,7 @@ window.__onNativeMediaSourcesChanged=()=>{if(activePreviewType==='video'&&videoF
 window.__nativePlaybackEnded=()=>{nativePreviewPlaying=false;const b=$('videoPlayToggle');if(b){b.textContent='▶ Replay';b.setAttribute('aria-label','Replay video preview')}announce('sceneAnnouncement','Video playback complete. Activate Replay to play it again.')};
 window.__nativePlaybackError=message=>{nativePreviewPlaying=false;const b=$('videoPlayToggle');if(b){b.textContent='▶ Play';b.setAttribute('aria-label','Play video preview')}announce('sceneAnnouncement','Native video playback failed: '+String(message||'Unsupported video format')+'. Try another video or use a supported MP4 file.')};
 window.__nativePlaybackPaused=()=>{if(!nativePreviewActive)return;nativePreviewPlaying=false;const b=$('videoPlayToggle');if(b){b.textContent='▶ Play';b.setAttribute('aria-label','Play video preview')}};
-$('videoPlayToggle')?.addEventListener('click',()=>{if(nativePreviewActive&&window.AndroidMedia){nativePreviewPlaying=!nativePreviewPlaying;if(nativePreviewPlaying){window.AndroidMedia.play();$('videoPlayToggle').textContent='Ⅱ Pause';$('videoPlayToggle').setAttribute('aria-label','Pause video preview')}else{window.AndroidMedia.pause();$('videoPlayToggle').textContent='▶ Play';$('videoPlayToggle').setAttribute('aria-label','Play video preview')}return}if(!previewVideoElement)return;if(previewVideoElement.paused){if(previewVideoElement.ended)previewVideoElement.currentTime=0;previewVideoElement.play().catch(()=>announce('sceneAnnouncement','Video could not play. Check its format and try again.'))}else previewVideoElement.pause()});
+$('videoPlayToggle')?.addEventListener('click',()=>{if(activePreviewType==='image'){if(imagePlaybackTimer){clearTimeout(imagePlaybackTimer);imagePlaybackTimer=null;imagePlaybackPaused=true;imagePlaybackRemaining=Math.max(0,imagePlaybackDeadline-Date.now());$('videoPlayToggle').textContent='▶ Resume';$('videoPlayToggle').setAttribute('aria-label','Resume photo sequence');announce('sceneAnnouncement','Photo sequence paused.');}else if(imagePlaybackPaused&&imagePlaybackNextScene>=0){const scene=scenePlan[imagePlaybackNextScene];if(scene&&(scene.type||'image')==='image'){imagePlaybackPaused=false;$('videoPlayToggle').textContent='Ⅱ Pause';$('videoPlayToggle').setAttribute('aria-label','Pause photo sequence');const wait=imagePlaybackRemaining||Math.max(1,Number(scene.duration)||5)*1000;imagePlaybackDeadline=Date.now()+wait;imagePlaybackTimer=setTimeout(()=>{imagePlaybackTimer=null;imagePlaybackNextScene++;scheduleImageSequenceStep();},wait);}else startImageSequencePlayback();}else startImageSequencePlayback();return;}if(nativePreviewActive&&window.AndroidMedia){nativePreviewPlaying=!nativePreviewPlaying;if(nativePreviewPlaying){window.AndroidMedia.play();$('videoPlayToggle').textContent='Ⅱ Pause';$('videoPlayToggle').setAttribute('aria-label','Pause video preview')}else{window.AndroidMedia.pause();$('videoPlayToggle').textContent='▶ Play';$('videoPlayToggle').setAttribute('aria-label','Play video preview')}return}if(!previewVideoElement)return;if(previewVideoElement.paused){if(previewVideoElement.ended)previewVideoElement.currentTime=0;previewVideoElement.play().catch(()=>announce('sceneAnnouncement','Video could not play. Check its format and try again.'))}else previewVideoElement.pause()});
 function syncTopExportSettings(){if($('topAspectRatio')&&$('aspectRatio'))$('aspectRatio').value=$('topAspectRatio').value;if($('topExportSize')&&$('exportSize'))$('exportSize').value=$('topExportSize').value;if($('topExportFps')&&$('exportFps'))$('exportFps').value=$('topExportFps').value;if($('preview')&&$('topAspectRatio'))$('preview').style.aspectRatio=$('topAspectRatio').value.replace(':',' / ');const size=$('topExportSize')?.value||'1920x1080',fps=$('topExportFps')?.value||'30',resolution=Number(size.split('x')[0])>=1920?'1080p':'720p',button=$('openExportSettings');if(button){button.textContent=resolution+' · '+fps+'fps ▾';button.setAttribute('aria-label','Export resolution and frame rate, currently '+resolution+' at '+fps+' frames per second. Double tap to change.');}}
 $('topAspectRatio')?.addEventListener('change',()=>{syncTopExportSettings();announce('pageStatus','Preview and export ratio set to '+$('topAspectRatio').value)});
 $('aspectRatio')?.addEventListener('change',()=>{if($('topAspectRatio'))$('topAspectRatio').value=$('aspectRatio').value;syncTopExportSettings();announce('pageStatus','Preview and export ratio set to '+$('aspectRatio').value)});
