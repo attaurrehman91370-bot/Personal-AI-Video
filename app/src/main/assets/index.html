@@ -646,6 +646,28 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 @keyframes vcsAuraReveal{0%{opacity:.2;transform:scale(.55)}65%{opacity:1;transform:scale(1.12)}100%{opacity:.82;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#vcsLaunchIntro .vcs-launch-lockup,#vcsLaunchIntro .vcs-launch-aura{animation:none;transform:scale(1)}}
 
+
+/* Phase Two Recent Projects: last-modified ordering, accessible selection and bottom confirmation. */
+.home-projects{display:flex!important;flex-direction:column!important;gap:10px!important;min-height:0}
+.home-section-head{gap:12px!important}
+.home-see-all#selectAllProjects{background:#fff!important;color:#000!important;border:2px solid #fff!important;border-radius:9px!important;padding:8px 14px!important;min-height:44px!important}
+.recent-project-grid{display:flex!important;flex-direction:column!important;gap:8px!important;max-height:min(84vh,690px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:2px 3px 10px!important}
+.recent-project-card{display:grid!important;grid-template-columns:42px minmax(0,1fr) auto!important;align-items:center!important;gap:10px!important;padding:10px!important;background:#111!important;border:1px solid #454545!important;border-radius:10px!important;min-height:68px!important}
+.recent-project-select{width:24px!important;height:24px!important;min-height:24px!important;accent-color:#16a34a!important}
+.recent-project-open{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:3px!important;min-width:0!important;width:100%!important;min-height:52px!important;padding:5px 2px!important;background:transparent!important;color:#fff!important;border:0!important;text-align:left!important}
+.recent-project-title{font-size:.98rem!important;overflow-wrap:anywhere!important}
+.recent-project-date{font-size:.78rem!important;color:#c5c5c5!important;line-height:1.35!important}
+.recent-project-delete{min-height:42px!important;padding:7px 12px!important;background:#fff!important;color:#000!important}
+.recent-project-bottom-bar{position:fixed!important;z-index:1450!important;right:12px!important;bottom:calc(70px + env(safe-area-inset-bottom))!important;display:flex!important;justify-content:flex-end!important;padding:8px!important;background:#101010!important;border:1px solid #555!important;border-radius:12px!important}
+.recent-project-bottom-bar[hidden],.recent-project-confirm[hidden]{display:none!important}
+.recent-project-bottom-bar button{min-width:118px!important;background:#d62828!important;color:#fff!important;border-color:#d62828!important}
+.recent-project-confirm{position:fixed!important;z-index:1500!important;left:10px!important;right:10px!important;bottom:calc(68px + env(safe-area-inset-bottom))!important;max-width:620px!important;margin:0 auto!important;padding:18px!important;background:#151515!important;border:2px solid #fff!important;border-radius:14px!important;box-shadow:0 0 0 9999px rgba(0,0,0,.72)!important}
+.recent-project-confirm h2{margin:0 0 8px!important;font-size:1.05rem!important}
+.recent-project-confirm p{margin:0 0 14px!important;color:#ddd!important;font-size:.9rem!important}
+.recent-project-confirm-actions{display:flex!important;justify-content:flex-end!important;gap:10px!important}
+.recent-project-confirm-actions button{min-width:94px!important}
+@media(max-width:390px){.recent-project-card{grid-template-columns:34px minmax(0,1fr) auto!important;gap:7px!important;padding:8px!important}.recent-project-title{font-size:.9rem!important}.recent-project-date{font-size:.72rem!important}}
+
 </style>
 
 
@@ -1190,46 +1212,85 @@ try{
  settingsPanel.querySelector('#clearTemporaryCache').addEventListener('click',()=>{const status=document.getElementById('cacheUsageStatus');if(!window.AndroidMedia?.clearTemporaryCache){status.textContent='Cache clearing is only available in the Android app.';return;}if(!window.AndroidMedia.clearTemporaryCache()){status.textContent='Cache cannot be cleared while an export is running or waiting to be saved.';return;}refreshNativeCacheUsage();status.textContent+=' Temporary cache cleared.';});
  const footer=document.querySelector('footer');if(footer)pages.more.appendChild(footer);
  const home=document.createElement('section');home.id='homeScreen';home.className='home-screen';home.setAttribute('aria-labelledby','home-title');
- home.innerHTML=`
-  <div class="home-top-space" aria-hidden="true"></div>
-  <section class="home-hero" aria-label="Create a project">
-   <button type="button" class="home-new-project" data-home-action="new" aria-label="New project. Create a video or photo project."><span aria-hidden="true">＋</span> New Project</button>
-   <p>Import video or photos</p>
-  </section>
-  <section class="home-projects" aria-labelledby="home-projects-title">
-   <div class="home-section-head"><h3 id="home-projects-title">Recent Projects</h3><button type="button" class="home-see-all" data-home-nav="recent">See All</button></div>
-   <div class="recent-project-grid" id="homeProjectGrid" role="list" aria-label="Recent saved projects"></div><div class="home-empty-projects" id="homeEmptyProjects"><span class="empty-project-icon" aria-hidden="true">▧</span><strong>No recent projects</strong><p>Your saved projects and drafts will appear here.</p></div>
-  </section>
- `;
+ home.innerHTML='<div class="home-top-space" aria-hidden="true"></div><section class="home-hero" aria-label="Create a project"><button type="button" class="home-new-project" data-home-action="new" aria-label="New project. Create a video or photo project."><span aria-hidden="true">＋</span> New Project</button><p>Import video or photos</p></section>'+
+ '<section class="home-projects" aria-labelledby="home-projects-title"><div class="home-section-head"><h3 id="home-projects-title">Recent Projects</h3><button type="button" class="home-see-all" id="selectAllProjects" aria-pressed="false">Select All</button></div><div class="recent-project-grid" id="homeProjectGrid" role="list" aria-label="Recent saved projects"></div><div class="home-empty-projects" id="homeEmptyProjects" hidden></div></section>'+
+ '<div id="recentProjectsBottomBar" class="recent-project-bottom-bar" hidden><button type="button" id="deleteAllProjects" class="primary">Delete All</button></div>'+
+ '<section id="recentProjectsConfirm" class="recent-project-confirm" role="alertdialog" aria-modal="true" aria-labelledby="deleteAllHeading" aria-describedby="deleteAllMessage" hidden><h2 id="deleteAllHeading">Delete all recent projects?</h2><p id="deleteAllMessage">This will remove every project from Recent Projects. This action cannot be undone.</p><div class="recent-project-confirm-actions"><button type="button" id="cancelDeleteAll">Cancel</button><button type="button" id="confirmDeleteAll" class="primary">OK</button></div></section>';
  let activeSavedProjectId=null;
+ let selectedRecentProjectIds=new Set();
+ let recentProjectRecords=[];
+ let recentDeleteAllPending=false;
+ async function readRecentProjectRecords(){
+  const db=await openAutosaveDB();
+  return await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readonly'),req=tx.objectStore('projects').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error||new Error('Could not read projects'));});
+ }
+ async function deleteRecentProject(id){
+  const db=await openAutosaveDB();
+  await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not delete project'));tx.onabort=()=>reject(tx.error||new Error('Project deletion was cancelled'));});
+  if(activeSavedProjectId===id)activeSavedProjectId=null;
+  selectedRecentProjectIds.delete(id);await renderRecentProjects();announce('pageStatus','Project deleted from Recent Projects.');
+ }
  async function renderRecentProjects(){
-  const grid=home.querySelector('#homeProjectGrid'),empty=home.querySelector('#homeEmptyProjects');if(!grid||!empty)return;
+  const grid=home.querySelector('#homeProjectGrid'),empty=home.querySelector('#homeEmptyProjects');
+  if(!grid||!empty)return;
   grid.replaceChildren();
   try{
-   const db=await openAutosaveDB();
-   const records=await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readonly'),req=tx.objectStore('projects').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error||new Error('Could not read projects'));});
-   records.sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||'')));
-   records.slice(0,4).forEach(record=>{
+   recentProjectRecords=await readRecentProjectRecords();
+   recentProjectRecords.sort((a,b)=>new Date(b.savedAt||0).getTime()-new Date(a.savedAt||0).getTime());
+   const validIds=new Set(recentProjectRecords.map(record=>record.id));
+   selectedRecentProjectIds=new Set([...selectedRecentProjectIds].filter(id=>validIds.has(id)));
+   recentProjectRecords.forEach(record=>{
     const card=document.createElement('article');card.className='recent-project-card';card.setAttribute('role','listitem');
+    const check=document.createElement('input');check.type='checkbox';check.className='recent-project-select';check.dataset.projectId=String(record.id);check.checked=selectedRecentProjectIds.has(record.id);check.setAttribute('aria-label','Select '+(record.title||'Untitled project'));
+    check.addEventListener('change',()=>{if(check.checked)selectedRecentProjectIds.add(record.id);else selectedRecentProjectIds.delete(record.id);syncRecentProjectSelection();});
     const open=document.createElement('button');open.type='button';open.className='recent-project-open';
-    open.setAttribute('aria-label',(record.title||'Untitled project')+', duration '+formatTime(record.duration||0)+', last edited '+(record.savedAt?new Date(record.savedAt).toLocaleDateString():'unknown date')+'. Double tap to open in editor.');
-    const thumb=document.createElement('div');thumb.className='recent-project-thumb';
-    if(record.thumbnail){const img=document.createElement('img');img.src=record.thumbnail;img.alt='';img.setAttribute('aria-hidden','true');thumb.append(img);}
-    const duration=document.createElement('span');duration.className='recent-project-duration';duration.textContent=formatTime(record.duration||0);thumb.append(duration);
+    const modified=record.savedAt?new Date(record.savedAt):null;
+    const modifiedText=modified&&!Number.isNaN(modified.getTime())?modified.toLocaleString():'Date and time unavailable';
+    open.setAttribute('aria-label',(record.title||'Untitled project')+'. Last modified '+modifiedText+'. Double tap to open. Long press for Delete.');
     const title=document.createElement('strong');title.className='recent-project-title';title.textContent=record.title||'Untitled project';
-    const date=document.createElement('span');date.className='recent-project-date';date.textContent=record.savedAt?new Date(record.savedAt).toLocaleDateString():'Saved project';
-    open.append(thumb,title,date);
-    open.addEventListener('click',()=>{activeSavedProjectId=record.id;const input=document.getElementById('projectFile');if(!input)return;const file=new File([JSON.stringify(record.project)],'saved-project.json',{type:'application/json'});const transfer=new DataTransfer();transfer.items.add(file);input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));activate('edit',true,'edit');announce('pageStatus','Project opened. Re-import its original media files if they are not currently linked.');});
-    const menu=document.createElement('button');menu.type='button';menu.className='recent-project-menu';menu.textContent='⋮';menu.setAttribute('aria-label','More options for '+(record.title||'Untitled project')+'. Rename, duplicate, or delete.');
-    const actions=document.createElement('div');actions.className='recent-project-actions';actions.hidden=true;actions.setAttribute('role','group');actions.setAttribute('aria-label','Project actions');
-    const rename=document.createElement('button');rename.type='button';rename.textContent='Rename';rename.addEventListener('click',async()=>{const next=window.prompt('Project name',record.title||'Untitled project');if(!next||!next.trim())return;record.title=next.trim().slice(0,64);record.savedAt=new Date().toISOString();const db=await openAutosaveDB();await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});renderRecentProjects();});
-    const duplicate=document.createElement('button');duplicate.type='button';duplicate.textContent='Duplicate';duplicate.addEventListener('click',async()=>{const db=await openAutosaveDB();const copy={...record,id:'project-'+Date.now(),title:(record.title||'Project')+' copy',savedAt:new Date().toISOString(),project:JSON.parse(JSON.stringify(record.project))};await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(copy);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});renderRecentProjects();});
-    const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';remove.addEventListener('click',async()=>{if(!window.confirm('Delete '+(record.title||'this project')+' from Recent Projects?'))return;const db=await openAutosaveDB();await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').delete(record.id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});if(activeSavedProjectId===record.id)activeSavedProjectId=null;renderRecentProjects();});
-    actions.append(rename,duplicate,remove);menu.addEventListener('click',()=>{actions.hidden=!actions.hidden;if(!actions.hidden)rename.focus();});card.append(open,menu,actions);grid.append(card);
+    const date=document.createElement('span');date.className='recent-project-date';date.textContent='Last modified: '+modifiedText;open.append(title,date);
+    let longPressTimer=null,longPressTriggered=false;
+    const remove=document.createElement('button');remove.type='button';remove.className='recent-project-delete';remove.textContent='Delete';remove.hidden=true;remove.setAttribute('aria-label','Delete '+(record.title||'Untitled project'));remove.addEventListener('click',()=>deleteRecentProject(record.id));
+    const revealDelete=()=>{remove.hidden=false;longPressTriggered=true;remove.focus();announce('pageStatus','Delete option shown for '+(record.title||'project')+'.');};
+    open.addEventListener('pointerdown',()=>{longPressTriggered=false;longPressTimer=window.setTimeout(revealDelete,600);});
+    ['pointerup','pointerleave','pointercancel'].forEach(name=>open.addEventListener(name,()=>{if(longPressTimer!==null){window.clearTimeout(longPressTimer);longPressTimer=null;}}));
+    open.addEventListener('contextmenu',event=>{event.preventDefault();if(longPressTimer!==null)window.clearTimeout(longPressTimer);revealDelete();});
+    open.addEventListener('click',()=>{if(longPressTriggered){longPressTriggered=false;return;}activeSavedProjectId=record.id;const input=document.getElementById('projectFile');if(!input)return;const savedFile=new File([JSON.stringify(record.project)],'saved-project.json',{type:'application/json'});const transfer=new DataTransfer();transfer.items.add(savedFile);input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));activate('edit',true,'edit');announce('pageStatus','Project opened. Re-import its original media files if they are not currently linked.');});
+    card.append(check,open,remove);grid.append(card);
    });
-   empty.hidden=records.length>0;
-  }catch(error){empty.hidden=false;const p=empty.querySelector('p');if(p)p.textContent='Saved projects could not be loaded: '+(error.message||'storage unavailable');}
+   empty.hidden=true;syncRecentProjectSelection();
+  }catch(error){empty.hidden=true;announce('pageStatus','Saved projects could not be loaded: '+(error.message||'storage unavailable'));}
  }
+ function syncRecentProjectSelection(){
+  const selectAll=home.querySelector('#selectAllProjects'),bottom=home.querySelector('#recentProjectsBottomBar'),checks=[...home.querySelectorAll('.recent-project-select')];
+  const allSelected=checks.length>0&&checks.every(check=>check.checked);
+  if(selectAll){selectAll.textContent=allSelected?'Deselect All':'Select All';selectAll.setAttribute('aria-pressed',String(allSelected));}
+  if(bottom)bottom.hidden=selectedRecentProjectIds.size===0;
+ }
+ home.querySelector('#selectAllProjects').addEventListener('click',()=>{
+  const checks=[...home.querySelectorAll('.recent-project-select')],allSelected=checks.length>0&&checks.every(check=>check.checked);
+  selectedRecentProjectIds=allSelected?new Set():new Set(recentProjectRecords.map(record=>record.id));
+  checks.forEach(check=>{check.checked=selectedRecentProjectIds.has(check.dataset.projectId);});
+  syncRecentProjectSelection();announce('pageStatus',allSelected?'Project selection cleared.':'All recent projects selected.');
+ });
+ home.querySelector('#deleteAllProjects').addEventListener('click',()=>{
+  const panel=home.querySelector('#recentProjectsConfirm');if(!panel)return;
+  recentDeleteAllPending=true;panel.hidden=false;home.querySelector('#confirmDeleteAll')?.focus();
+  announce('pageStatus','Confirmation required. Press OK to delete all recent projects, or Cancel to keep them.');
+ });
+ home.querySelector('#cancelDeleteAll').addEventListener('click',()=>{
+  recentDeleteAllPending=false;home.querySelector('#recentProjectsConfirm').hidden=true;home.querySelector('#deleteAllProjects')?.focus();announce('pageStatus','Delete all cancelled. Recent projects were kept.');
+ });
+ home.querySelector('#confirmDeleteAll').addEventListener('click',async()=>{
+  if(!recentDeleteAllPending)return;
+  const button=home.querySelector('#confirmDeleteAll');button.disabled=true;
+  try{
+   const db=await openAutosaveDB();
+   await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not delete all projects'));tx.onabort=()=>reject(tx.error||new Error('Delete all was cancelled'));});
+   activeSavedProjectId=null;selectedRecentProjectIds.clear();recentDeleteAllPending=false;home.querySelector('#recentProjectsConfirm').hidden=true;await renderRecentProjects();announce('pageStatus','All recent projects have been deleted. Recent Projects is now empty.');
+  }catch(error){announce('pageStatus','Could not delete all projects: '+(error.message||'storage error'));}
+  finally{button.disabled=false;}
+ });
  async function saveProjectToLibrary(project){
   try{
    const db=await openAutosaveDB(),now=new Date().toISOString();
