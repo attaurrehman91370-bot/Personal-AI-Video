@@ -281,16 +281,12 @@ class MainActivity : ComponentActivity() {
                     } else if (audioOnly) {
                         // Force Android's document picker to filter for audio files only.
                         // A generic */* intent can show unrelated Downloads entries and app packages.
-                        val audioMimeTypes = arrayOf(
-                            "audio/mpeg", "audio/mp4", "audio/aac", "audio/wav", "audio/x-wav",
-                            "audio/ogg", "audio/flac", "audio/webm", "audio/3gpp", "audio/amr",
-                            "audio/midi", "audio/x-m4a"
-                        )
                         val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
+                            // Let Android and third-party document providers resolve audio/* themselves.
+                            // Extra MIME allow-lists and LOCAL_ONLY can hide valid M4A, AAC, OPUS,
+                            // cloud-backed and vendor-labelled audio documents on some devices.
                             type = "audio/*"
-                            putExtra(Intent.EXTRA_MIME_TYPES, audioMimeTypes)
-                            putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                         }
