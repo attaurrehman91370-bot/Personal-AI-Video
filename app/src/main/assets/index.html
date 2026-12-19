@@ -1408,7 +1408,7 @@ function splitCaptionText(text,maxChars=72){
  sentences.forEach(sentence=>{if(sentence.length<=maxChars){pieces.push(sentence);return;}let rest=sentence;while(rest.length>maxChars){let cut=rest.lastIndexOf(' ',maxChars);if(cut<Math.floor(maxChars*.55))cut=maxChars;pieces.push(rest.slice(0,cut).trim());rest=rest.slice(cut).trim()}if(rest)pieces.push(rest)});
  return pieces;
 }
-async function loadTransformersRuntime(){throw new Error('Remote AI model loading has been disabled. The native offline AI replacement is scheduled for Phase 4.');}
+async function loadTransformersRuntime(){throw new Error('The required offline AI model is not bundled in this build.');}
 async function loadWhisperPipeline(){
  if(asrPipelinePromise)return asrPipelinePromise;
  asrPipelinePromise=(async()=>{
