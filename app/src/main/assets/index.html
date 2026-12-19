@@ -2247,8 +2247,9 @@ if (!SpeechRecognitionAPI) {
 }
 
 
-let whisperTranscriptionRequestId=0;
+let whisperTranscriptionRequestId=0,activeWhisperRequestId='';
 window.__onWhisperTranscription=function(requestId,payload){
+ if(String(requestId)!==activeWhisperRequestId)return;
  const button=$('transcribeUploadedAudio'),cancel=$('cancelWhisperTranscription'),status=$('autoSubtitleStatus');
  if(button)button.disabled=false;
  if(cancel){cancel.hidden=true;cancel.disabled=true;}
@@ -2268,6 +2269,7 @@ $('transcribeUploadedAudio')?.addEventListener('click',()=>{
  if(!bridge?.transcribeUploadedAudio){announce('autoSubtitleStatus','Offline audio transcription is available in the Android app only.');return}
  if(!bridge.isWhisperModelReady?.()){announce('autoSubtitleStatus','Download the Whisper model before transcribing.');return}
  const requestId=String(++whisperTranscriptionRequestId);
+ activeWhisperRequestId=requestId;
  const language=$('speechLanguage')?.value||'ur-PK';
  $('transcribeUploadedAudio').disabled=true;
  $('cancelWhisperTranscription').hidden=false;
