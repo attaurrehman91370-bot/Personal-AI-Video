@@ -48,3 +48,5 @@
 - Native audio routing safeguard: projects with automatic voiceover ducking, audio gain above 100%, or background music set to run for the full export (duration 0, which requires looping) remain on the browser renderer. This avoids silently clipping gain or exporting a short non-looped music bed. Native Media3 audio mixing remains available when the requested mix fits its current capabilities.
 - Fixed the audio-gain routing check: preserve requested voiceover, music and SFX gain values until native-path eligibility is evaluated. Tracks requesting more than 100% now correctly stay on the browser renderer instead of being clamped to 100% before the fallback check.
 - Phase 2 verification remains source-level only. No Gradle build, device export test, or APK build has been run.
+
+- Corrected native timeline-duration calculation to use each video clip's effective trimmed interval (`trimEndMs - trimStartMs`) before applying playback speed. This keeps delayed audio-track offsets and the calculated project duration aligned with the actual clipped video timeline.
