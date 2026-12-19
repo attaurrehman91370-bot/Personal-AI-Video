@@ -588,7 +588,7 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
   display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
   min-height:0!important;height:auto!important;max-height:none!important;
   overflow:hidden!important;overscroll-behavior:none!important;
-  padding:8px 10px 10px!important;margin:0!important;
+  padding:8px 10px calc(108px + env(safe-area-inset-bottom))!important;margin:0!important;
  }
  body.editing-stage>main>.tab-page{
   display:block!important;flex:1 1 auto!important;
@@ -619,7 +619,6 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
   border-radius:7px!important;
  }
  body.editing-stage .nav-hint{display:none!important}
- body.editing-stage main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
  body.editing-stage :is(button,a,input,select,textarea,[tabindex]):focus{
   scroll-margin-block:8px!important;scroll-margin-inline:6px!important;
  }
