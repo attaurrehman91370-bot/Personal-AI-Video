@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private val nativeExportBusy = AtomicBoolean(false)
     private val whisperExecutor = Executors.newSingleThreadExecutor()
     @Volatile private var whisperTranscriptionTask: Future<*>? = null
+    @Volatile private var whisperTaskGeneration = 0L
     private val nativeMediaUriByName = HashMap<String, String>()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var nativeExportTimeoutReceiverRegistered = false
@@ -498,6 +499,7 @@ class MainActivity : ComponentActivity() {
                 deliver(JSONObject().put("error", "The selected audio URI is invalid."))
                 return false
             }
+            val taskGeneration = ++whisperTaskGeneration
             whisperTranscriptionTask = whisperExecutor.submit {
                 try {
                     val transcript = WhisperTranscriber.transcribe(
@@ -513,7 +515,7 @@ class MainActivity : ComponentActivity() {
                 } catch (error: Exception) {
                     deliver(JSONObject().put("error", error.message ?: "Offline Whisper transcription failed."))
                 } finally {
-                    whisperTranscriptionTask = null
+                    if (whisperTaskGeneration == taskGeneration) whisperTranscriptionTask = null
                 }
             }
             return true
