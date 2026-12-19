@@ -195,8 +195,10 @@ jobs:
           html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
           kotlin = Path("app/src/main/java/com/personal/aivideostudio/MainActivity.kt").read_text(encoding="utf-8")
           required_html = [
-              "const visibleTracks=tracks.filter(track=>track.items.length>0)",
-              "if(!visibleTracks.length){root.hidden=true;return;}",
+              "const visibleTracks=tracks;",
+              "root.hidden=false;",
+              "const ruler=document.createElement('div');ruler.className='master-track-ruler';",
+              "visibleTracks.forEach(track=>{",
               "$('audio')?.addEventListener('change'",
               "renderAudioTrackOverview();scheduleAutosave();updateRestoreStatus()",
               "voiceRecorder.start(250)",
