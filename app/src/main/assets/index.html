@@ -770,7 +770,7 @@ body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{cont
 <h2 id="keyframe-heading">3. Accessible keyframe controls</h2>
 <p class="help">Use labeled numeric controls. You do not need to drag a visual timeline.</p>
 <div class="controls">
-<div><label for="zoom">Zoom (%)</label><input id="zoom" type="number" min="50" max="300" value="100" step="1"></div>
+<div><label for="zoom">Zoom (%)</label><input id="zoom" type="number" min="10" max="500" value="100" step="1"></div>
 <div><label for="rotation">Rotation (degrees)</label><input id="rotation" type="number" min="-180" max="180" value="0" step="1"></div>
 <div><label for="posX">Horizontal position (%)</label><input id="posX" type="number" min="-100" max="100" value="0"></div>
 <div><label for="posY">Vertical position (%)</label><input id="posY" type="number" min="-100" max="100" value="0"></div>
@@ -2748,6 +2748,55 @@ window.addEventListener('DOMContentLoaded',()=>{
   const seek=byId('exportSeek');if(seek)seek.value='0';
   const percent=byId('exportPercent');if(percent)percent.textContent='0% complete';
   byId('exportVideo')?.focus();
+ });
+})();
+</script>
+
+<style id="accessible-keyframe-steppers">
+.keyframe-stepper-group{display:grid;grid-template-columns:minmax(84px,1fr) minmax(110px,1.3fr) minmax(84px,1fr);align-items:center;gap:10px;margin:10px 0}
+.keyframe-stepper-group button{min-width:84px;min-height:52px;padding:10px 8px;background:#1a1a1f!important;color:#fff!important;border:0!important;border-radius:10px!important;font-size:1rem;font-weight:700}
+.keyframe-stepper-value{min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center;background:#0c0c0f;color:#fff;border-radius:9px;font-size:1rem;font-weight:650}
+.keyframe-stepper-value:focus-visible,.keyframe-stepper-group button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.keyframe-stepper-source{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.keyframe-step-size{display:flex;justify-content:center;gap:8px;margin:12px 0}
+.keyframe-step-size button{min-width:64px;min-height:44px;background:#1a1a1f;color:#fff;border:0;border-radius:10px}
+.keyframe-step-size button[aria-pressed=true]{background:#fff;color:#000}
+.keyframe-stepper-status{min-height:24px;text-align:center;color:#fff}
+</style>
+<script id="accessible-keyframe-stepper-logic">
+(function(){
+ const ids=['zoom','posX','posY','rotation','opacity'];
+ const labels={
+  zoom:{name:'Zoom',unit:'%',plus:'Zoom in plus',minus:'Zoom out minus',min:10,max:500},
+  posX:{name:'Position X',unit:'',plus:'Move right plus',minus:'Move left minus',min:-100,max:100},
+  posY:{name:'Position Y',unit:'',plus:'Move up plus',minus:'Move down minus',min:-100,max:100},
+  rotation:{name:'Rotation',unit:'°',plus:'Rotate clockwise plus',minus:'Rotate counter-clockwise minus',min:-180,max:180},
+  opacity:{name:'Opacity',unit:'%',plus:'Increase opacity plus',minus:'Decrease opacity minus',min:0,max:100}
+ };
+ const fields=ids.map(id=>document.getElementById(id));
+ if(fields.some(x=>!x))return;
+ const panel=document.getElementById('keyframe-heading')?.closest('section');
+ const controls=panel?.querySelector('.controls');
+ if(!panel||!controls||panel.dataset.stepperReady==='true')return;
+ panel.dataset.stepperReady='true';
+ let step=1;
+ const size=document.createElement('div');size.className='keyframe-step-size';size.setAttribute('role','group');size.setAttribute('aria-label','Keyframe step size');
+ [1,5,10].forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n+'%';b.setAttribute('aria-pressed',String(n===1));b.setAttribute('aria-label','Set step size to '+n+' percent');b.addEventListener('click',()=>{step=n;size.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));status.textContent='Step size set to '+n+' percent.';});size.appendChild(b)});
+ panel.insertBefore(size,controls);
+ const status=document.createElement('p');status.className='keyframe-stepper-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent='Step size set to 1 percent.';size.after(status);
+ ids.forEach(id=>{
+  const input=document.getElementById(id),cfg=labels[id],wrapper=input.parentElement;
+  wrapper.classList.add('keyframe-stepper-source');
+  const row=document.createElement('div');row.className='keyframe-stepper-group';row.setAttribute('role','group');row.setAttribute('aria-label',cfg.name+' controls');
+  const plus=document.createElement('button');plus.type='button';plus.textContent=id==='rotation'?'+1°':(id==='posX'||id==='posY'?'+1':'+1%');plus.setAttribute('aria-label',cfg.plus+' 1 '+(id==='rotation'?'degree':cfg.unit==='%'?'percent':''));plus.setAttribute('role','button');
+  const value=document.createElement('button');value.type='button';value.className='keyframe-stepper-value';value.setAttribute('aria-live','polite');value.setAttribute('aria-label',cfg.name+'. Tap to enter an exact value.');
+  const minus=document.createElement('button');minus.type='button';minus.textContent=id==='rotation'?'-1°':(id==='posX'||id==='posY'?'-1':'-1%');minus.setAttribute('aria-label',cfg.minus+' 1 '+(id==='rotation'?'degree':cfg.unit==='%'?'percent':''));minus.setAttribute('role','button');
+  function read(){const n=Number(input.value);return Number.isFinite(n)?n:0}
+  function render(){const n=read();value.textContent=cfg.name+': '+n+cfg.unit;plus.textContent='+'+step+(cfg.unit||'');minus.textContent='-'+step+(cfg.unit||'');plus.setAttribute('aria-label',cfg.plus+' '+step+(cfg.unit==='%'?' percent':cfg.unit==='°'?' degree':''));minus.setAttribute('aria-label',cfg.minus+' '+step+(cfg.unit==='%'?' percent':cfg.unit==='°'?' degree':''));}
+  function change(delta){const before=read(),next=Math.max(cfg.min,Math.min(cfg.max,before+delta*step));input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));render();status.textContent=cfg.name+' '+next+cfg.unit+(next===cfg.min||next===cfg.max?' . Minimum or maximum reached.':'');window.AndroidMedia?.hapticFeedback?.(next===cfg.min||next===cfg.max?'boundary':'click');}
+  plus.addEventListener('click',()=>change(1));minus.addEventListener('click',()=>change(-1));
+  value.addEventListener('click',()=>{const answer=window.prompt('Enter '+cfg.name+' value ('+cfg.min+' to '+cfg.max+')',String(read()));if(answer===null)return;const n=Number(answer);if(!Number.isFinite(n)){status.textContent='Enter a valid number for '+cfg.name+'.';return;}const next=Math.max(cfg.min,Math.min(cfg.max,n));input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));render();status.textContent=cfg.name+' '+next+cfg.unit+'.';});
+  input.addEventListener('input',render);row.append(plus,value,minus);controls.before(row);render();
  });
 })();
 </script>
