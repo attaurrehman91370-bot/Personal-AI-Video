@@ -523,7 +523,7 @@ class MainActivity : ComponentActivity() {
                 audioSequences.add(sequenceBuilder.build())
             }
 
-            val sequences = arrayListOf(EditedMediaItemSequence(editedItems))
+            val sequences = arrayListOf(EditedMediaItemSequence.withAudioAndVideoFrom(editedItems))
             sequences.addAll(audioSequences)
             val composition = Composition.Builder(sequences).build()
             val output = File(cacheDir, "vision-craft-native-export.mp4")
