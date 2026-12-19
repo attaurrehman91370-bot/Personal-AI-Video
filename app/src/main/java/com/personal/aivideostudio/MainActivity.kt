@@ -3,6 +3,8 @@ package com.personal.aivideostudio
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.graphics.Color
@@ -67,6 +69,12 @@ class MainActivity : ComponentActivity() {
     private var nativeExportSessionId = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
     private var nativeProgressTask: Runnable? = null
+    private var nativeExportTimeoutReceiverRegistered = false
+    private val nativeExportTimeoutReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: Intent?) {
+            if (intent?.action == NativeExportService.ACTION_TIMEOUT) handleNativeExportTimeout()
+        }
+    }
     private var pendingWebPermission: PermissionRequest? = null
     private val saveReq = 4102
     private val openReq = 4103
@@ -76,6 +84,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ContextCompat.registerReceiver(
+            this,
+            nativeExportTimeoutReceiver,
+            IntentFilter(NativeExportService.ACTION_TIMEOUT),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        nativeExportTimeoutReceiverRegistered = true
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (backDispatchPending) return
@@ -892,7 +907,34 @@ class MainActivity : ComponentActivity() {
 
     private var backDispatchPending = false
 
+    private fun handleNativeExportTimeout() {
+        if (!nativeExportBusy.get()) return
+        nativeExportSessionId++
+        nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
+        nativeProgressTask = null
+        try {
+            nativeTransformer?.cancel()
+        } catch (_: Exception) {
+        }
+        nativeTransformer = null
+        nativeExportFile?.let { if (it.exists()) it.delete() }
+        nativeExportFile = null
+        nativeExportBusy.set(false)
+        stopNativeExportService()
+        if (::web.isInitialized && !isFinishing && !isDestroyed) {
+            web.evaluateJavascript(
+                "window.__nativeExportFinished && window.__nativeExportFinished(false, 'Android stopped the export because its background processing time limit was reached.');",
+                null
+            )
+        }
+        Toast.makeText(this, "Export stopped by Android background time limit.", Toast.LENGTH_LONG).show()
+    }
+
     override fun onDestroy() {
+        if (nativeExportTimeoutReceiverRegistered) {
+            unregisterReceiver(nativeExportTimeoutReceiver)
+            nativeExportTimeoutReceiverRegistered = false
+        }
         nativeExportSessionId++
         pendingWebPermission?.deny()
         pendingWebPermission = null
