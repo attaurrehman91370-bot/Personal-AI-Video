@@ -277,6 +277,14 @@ class MainActivity : ComponentActivity() {
         // Always start at the clean dashboard. Do not restore a stale WebView import/editor page after process recreation.
         web.clearHistory()
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+        if (NativeExportService.isActive()) nativeExportBusy.set(true)
+        NativeExportService.takeCompletedOutput(this)?.let { completedFile ->
+            nativeExportBusy.set(true)
+            web.post {
+                if (!isFinishing && !isDestroyed) promptSaveNativeExport(completedFile)
+                else if (completedFile.exists()) completedFile.delete()
+            }
+        }
     }
 
     private fun dp(value: Double): Int = (value * resources.displayMetrics.density).toInt().coerceAtLeast(0)
@@ -385,6 +393,7 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun startNativeExport(projectJson: String): Boolean {
+            if (NativeExportService.isActive()) return false
             if (!nativeExportBusy.compareAndSet(false, true)) return false
             runOnUiThread {
                 try {
