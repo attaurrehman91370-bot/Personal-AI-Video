@@ -238,7 +238,7 @@ class MainActivity : ComponentActivity() {
                             addCategory(Intent.CATEGORY_OPENABLE)
                             type = requestedType
                             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                         }
                         startActivityForResult(i, openReq)
                     }
