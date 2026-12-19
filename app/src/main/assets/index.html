@@ -823,6 +823,7 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
     <button id="downloadWhisperModel" class="primary" type="button">Download offline Whisper model (116 MB)</button>
     <button id="cancelWhisperDownload" type="button" disabled hidden>Cancel model download</button>
     <button id="transcribeUploadedAudio" type="button">Transcribe uploaded voiceover offline</button>
+    <button id="cancelWhisperTranscription" type="button" disabled hidden>Cancel offline transcription</button>
   </div>
   <label for="whisperModelProgress">Whisper model download progress</label>
   <progress id="whisperModelProgress" max="100" value="0" aria-label="Whisper model download progress" style="width:100%;height:16px"></progress>
@@ -2248,8 +2249,9 @@ if (!SpeechRecognitionAPI) {
 
 let whisperTranscriptionRequestId=0;
 window.__onWhisperTranscription=function(requestId,payload){
- const button=$('transcribeUploadedAudio'),status=$('autoSubtitleStatus');
+ const button=$('transcribeUploadedAudio'),cancel=$('cancelWhisperTranscription'),status=$('autoSubtitleStatus');
  if(button)button.disabled=false;
+ if(cancel){cancel.hidden=true;cancel.disabled=true;}
  let result={};try{result=JSON.parse(String(payload||'{}'))}catch(e){result={error:'Could not read Whisper transcription result.'}}
  if(result.error){announce('autoSubtitleStatus',String(result.error));return}
  const text=String(result.text||'').trim();
@@ -2268,6 +2270,8 @@ $('transcribeUploadedAudio')?.addEventListener('click',()=>{
  const requestId=String(++whisperTranscriptionRequestId);
  const language=$('speechLanguage')?.value||'ur-PK';
  $('transcribeUploadedAudio').disabled=true;
+ $('cancelWhisperTranscription').hidden=false;
+ $('cancelWhisperTranscription').disabled=false;
  announce('autoSubtitleStatus','Preparing audio and running Whisper on this phone. Long audio may take several minutes. No audio is uploaded.');
  const started=bridge.transcribeUploadedAudio(audioFile.name,language,requestId);
  if(!started)$('transcribeUploadedAudio').disabled=false;
@@ -2287,6 +2291,13 @@ window.__onWhisperModelComplete=function(success,message){
  if(download){download.disabled=!!success;download.textContent=success?'Whisper model installed':'Retry Whisper model download';}
  if(!success&&$('whisperModelProgress'))$('whisperModelProgress').value=0;
 };
+$('cancelWhisperTranscription')?.addEventListener('click',()=>{
+ window.AndroidMedia?.cancelWhisperTranscription?.();
+ $('cancelWhisperTranscription').disabled=true;
+ $('cancelWhisperTranscription').hidden=true;
+ $('transcribeUploadedAudio').disabled=false;
+ announce('autoSubtitleStatus','Offline transcription cancellation requested.');
+});
 $('downloadWhisperModel')?.addEventListener('click',()=>{
  const bridge=window.AndroidMedia;
  if(!bridge?.downloadWhisperModel){announce('autoSubtitleStatus','Offline Whisper download is available in the Android app only.');return;}
