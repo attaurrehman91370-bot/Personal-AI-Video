@@ -2179,39 +2179,48 @@ if (!SpeechRecognitionAPI) {
   speechRecognition = new SpeechRecognitionAPI();
   speechRecognition.continuous = true;
   speechRecognition.interimResults = true;
+  let speechLastError = '';
   speechRecognition.onstart = () => {
+    speechLastError = '';
     $('startSpeech').disabled = true;
     $('stopSpeech').disabled = false;$('stopSpeech').hidden = false;
-    announce('speechStatus', 'Listening. Speak clearly into the microphone.');
+    announce('speechStatus', 'Listening. Speak clearly into the microphone. Internet may be required by the device speech service; no paid API is used.');
   };
   speechRecognition.onresult = (event) => {
     let interim = '';
     let finalChunk = '';
     for (let i = event.resultIndex; i < event.results.length; i++) {
-      const phrase = event.results[i][0].transcript;
+      const phrase = String(event.results[i][0]?.transcript || '').trim();
+      if (!phrase) continue;
       if (event.results[i].isFinal) finalChunk += phrase + ' ';
       else interim += phrase;
     }
     if (finalChunk) {
       speechFinalText += finalChunk;
-      $('transcript').value = ($('transcript').value.trim() ? $('transcript').value.trim() + '\n' : '') + finalChunk.trim();
+      const transcript = $('transcript');
+      const existing = transcript.value.trimEnd();
+      transcript.value = (existing ? existing + '\n' : '') + finalChunk.trim();
+      transcript.dispatchEvent(new Event('input', {bubbles:true}));
     }
     announce('speechStatus', (interim ? 'Recognizing: ' + interim : 'Speech text added to transcript.') +
       ' Recognized words are editable in the transcript field.');
   };
   speechRecognition.onerror = (event) => {
     const messages = {
-      'not-allowed': 'Microphone permission was denied. Allow microphone access in browser settings.',
+      'not-allowed': 'Microphone permission was denied. Allow microphone access in Android app settings.',
       'no-speech': 'No speech detected. Try again in a quieter place.',
-      'network': 'Speech recognition network service failed. Check internet access or paste the transcript manually.',
-      'audio-capture': 'No microphone was found or the microphone is unavailable.'
+      'network': 'The device speech service could not connect. Check Wi-Fi or mobile data, then retry. No paid API is configured.',
+      'audio-capture': 'No microphone was found or the microphone is unavailable.',
+      'service-not-allowed': 'The device speech service is unavailable. Enable a speech recognition service in Android settings.'
     };
-    announce('speechStatus', messages[event.error] || ('Speech recognition error: ' + event.error));
+    speechLastError = messages[event.error] || ('Speech recognition error: ' + event.error);
+    announce('speechStatus', speechLastError);
   };
   speechRecognition.onend = () => {
     $('startSpeech').disabled = false;
     $('stopSpeech').disabled = true;$('stopSpeech').hidden = true;
-    announce('speechStatus', 'Microphone transcription stopped. Check and correct the transcript before matching images.');
+    if (speechLastError) announce('speechStatus', speechLastError);
+    else announce('speechStatus', 'Microphone transcription stopped. Check and correct the transcript before matching images.');
   };
   $('startSpeech')?.addEventListener('click', () => {
     speechFinalText = '';
