@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
     private var stream: OutputStream? = null
     private var pendingStreamMediaUri: Uri? = null
     private var streamWriteFailed = false
+    private var streamIsVideo = false
     private var pendingNativeExportFile: File? = null
     @Volatile private var lastExportMediaUri: Uri? = null
     private val nativeExportBusy = AtomicBoolean(false)
@@ -830,6 +831,7 @@ class MainActivity : ComponentActivity() {
                         pendingStreamMediaUri?.let { contentResolver.delete(it, null, null) }
                         pendingStreamMediaUri = null
                         streamWriteFailed = false
+                        streamIsVideo = safeMime.startsWith("video/")
                     }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && safeMime.startsWith("video/")) {
                         val values = ContentValues().apply {
@@ -886,21 +888,24 @@ class MainActivity : ComponentActivity() {
         fun saveFinish() {
             val mediaUri: Uri?
             val writeFailed: Boolean
+            val notifyVideoSave: Boolean
             synchronized(this@MainActivity) {
                 try { stream?.flush(); stream?.close() } catch (_: Exception) { streamWriteFailed = true }
                 stream = null
                 mediaUri = pendingStreamMediaUri
                 pendingStreamMediaUri = null
                 writeFailed = streamWriteFailed
+                notifyVideoSave = streamIsVideo
                 streamWriteFailed = false
+                streamIsVideo = false
             }
             if (writeFailed) {
                 mediaUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) {} }
                 lastExportMediaUri = null
                 mainHandler.post {
                     if (!isFinishing && !isDestroyed) {
-                        web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete(false);", null)
-                        Toast.makeText(this@MainActivity, "Save failed. The incomplete video was discarded.", Toast.LENGTH_LONG).show()
+                        if (notifyVideoSave) web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete(false);", null)
+                        Toast.makeText(this@MainActivity, if (notifyVideoSave) "Save failed. The incomplete video was discarded." else "File save failed. The incomplete file was discarded.", Toast.LENGTH_LONG).show()
                     }
                 }
                 return
@@ -916,15 +921,17 @@ class MainActivity : ComponentActivity() {
                     lastExportMediaUri = null
                     mainHandler.post {
                         if (!isFinishing && !isDestroyed) {
-                            web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete(false);", null)
-                            Toast.makeText(this@MainActivity, "Could not publish exported video: ${error.message}", Toast.LENGTH_LONG).show()
+                            if (notifyVideoSave) web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete(false);", null)
+                            Toast.makeText(this@MainActivity, "Could not publish saved file: ${error.message}", Toast.LENGTH_LONG).show()
                         }
                     }
                     return
                 }
             }
-            mainHandler.post {
-                if (!isFinishing && !isDestroyed) web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete(true);", null)
+            if (notifyVideoSave) {
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete(true);", null)
+                }
             }
         }
     }
