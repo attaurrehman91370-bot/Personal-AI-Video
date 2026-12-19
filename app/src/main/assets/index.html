@@ -1081,8 +1081,6 @@ try{
   if(typeof voiceRecorder!=='undefined'&&voiceRecorder&&voiceRecorder.state==='recording'&&voiceStop&&!voiceStop.hidden){voiceStop.click();announce('pageStatus','Voiceover recording stopped. Press Back again to leave Audio Studio.');return true;}
   const speechStop=document.getElementById('stopSpeech');
   if(speechStop&&!speechStop.hidden&&!speechStop.disabled){speechStop.click();announce('pageStatus','Speech transcription stopped. Press Back again to leave this tool.');return true;}
-  const aiStop=document.getElementById('stopAiRemove');
-  if(typeof backgroundRemovalBusy!=='undefined'&&backgroundRemovalBusy&&aiStop&&!aiStop.hidden){aiStop.click();announce('pageStatus','AI background removal stop requested. Press Back again after it finishes to leave this tool.');return true;}
   const exportStop=document.getElementById('cancelExport');
   if(exportStop&&!exportStop.hidden&&!exportStop.disabled){exportStop.click();announce('pageStatus','Video export cancellation requested. Press Back again after it stops to leave Export.');return true;}
   const exportPanel=document.getElementById('exportSettingsPanel');
@@ -2432,9 +2430,6 @@ $('stopAutoArrange')?.addEventListener('click',()=>{cancelAutoArrange=true;$('st
 $('matchImages')?.addEventListener('click',runLocalMatching);
 $('clearDescriptions')?.addEventListener('click',()=>{imageDescriptions=files.map(()=> '');renderDescriptions();announce('matchingStatus','Image descriptions cleared.')});
 
-async function loadBackgroundRemovalPipeline(){
- throw new Error('Offline MODNet background removal is unavailable because its runtime and model are not bundled in this build.');
-}
 function runAiBackgroundRemoval(){
  announce('aiBackgroundStatus','AI background removal is unavailable because the MODNet runtime and model are not bundled in this build. Use color removal or a manual replacement background instead.');
 }
