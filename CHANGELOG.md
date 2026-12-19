@@ -98,3 +98,8 @@
 - Replaced the unavailable browser caption-model path with native offline image labels. The UI explicitly distinguishes labels from full generated captions and retains manual editing.
 - Updated Auto Edit to use a user-supplied transcript plus existing image descriptions/filenames for timeline matching. It no longer attempts unavailable Whisper or vision model calls.
 - The dependency and source are committed and fetched back for verification. Android compilation, offline airplane-mode testing, image permission testing, and TalkBack verification remain pending.
+
+### Phase 5 - GitHub Actions workflow syntax
+- Removed a duplicate `if` key from the stable-signing preparation step. The duplicated condition made the workflow definition invalid or ambiguous to the Actions parser.
+- The workflow still gates signing preparation, APK-producing Gradle tasks, and artifact upload on `workflow_dispatch`; ordinary pushes run validation only.
+- The corrected workflow file was fetched back and verified. A new Actions run has not yet been observed.
