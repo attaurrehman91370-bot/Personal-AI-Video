@@ -272,8 +272,20 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
                 nativeProgressTask = null
+                val transformer = nativeTransformer
+                nativeTransformer = null
+                try {
+                    transformer?.cancel()
+                } catch (_: Exception) {
+                }
+                nativeExportBusy.set(false)
                 stopNativeExportService()
-                nativeTransformer?.cancel()
+                nativeExportFile?.let { if (it.exists()) it.delete() }
+                nativeExportFile = null
+                web.evaluateJavascript(
+                    "window.__nativeExportFinished && window.__nativeExportFinished(false, 'Export cancelled.');",
+                    null
+                )
             }
         }
 
@@ -520,6 +532,8 @@ class MainActivity : ComponentActivity() {
             mainHandler.post(progress)
             transformer.start(composition, output.absolutePath)
         } catch (error: Exception) {
+            nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
+            nativeProgressTask = null
             nativeExportBusy.set(false)
             nativeTransformer = null
             stopNativeExportService()
