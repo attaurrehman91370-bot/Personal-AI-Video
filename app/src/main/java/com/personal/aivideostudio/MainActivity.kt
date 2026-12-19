@@ -62,6 +62,7 @@ import org.json.JSONObject
 import java.io.OutputStream
 
 class MainActivity : ComponentActivity() {
+    private fun File.lengthRecursivelySafe(): Long = if (isFile) length() else listFiles()?.sumOf { it.lengthRecursivelySafe() } ?: 0L
     private lateinit var web: WebView
     private var webRendererDestroyed = false
     private var rendererRecoveryInProgress = false
@@ -484,6 +485,26 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
+        fun cacheUsageBytes(): Long = cacheDir.listFiles()?.sumOf { it.lengthRecursivelySafe() } ?: 0L
+
+        @JavascriptInterface
+        fun clearTemporaryCache(): Boolean {
+            if (nativeExportBusy.get() || NativeExportService.isActive()) return false
+            return cacheDir.listFiles()?.all { it.deleteRecursively() } ?: true
+        }
+
+        @JavascriptInterface
+        fun hapticFeedback(kind: String) {
+            val feedback = when (kind.take(24)) {
+                "boundary" -> android.view.HapticFeedbackConstants.CLOCK_TICK
+                "split" -> android.view.HapticFeedbackConstants.CONTEXT_CLICK
+                "delete" -> android.view.HapticFeedbackConstants.LONG_PRESS
+                else -> android.view.HapticFeedbackConstants.VIRTUAL_KEY
+            }
+            mainHandler.post { if (::root.isInitialized) root.performHapticFeedback(feedback) }
+        }
+
+        @JavascriptInterface
         fun setKeepScreenOn(keepOn: Boolean) {
             runOnUiThread {
                 if (keepOn) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -858,6 +879,7 @@ class MainActivity : ComponentActivity() {
                 pendingNativeExportFile = null
                 if (res == Activity.RESULT_OK && data?.data != null) {
                     try {
+                        lastExportMediaUri = data.data
                         contentResolver.openOutputStream(data.data!!)?.use { output -> nativeFile.inputStream().use { input -> input.copyTo(output) } }
                             ?: throw IllegalStateException("Android could not open the selected file")
                         web.evaluateJavascript("window.__nativeExportSaved && window.__nativeExportSaved(true);", null)
