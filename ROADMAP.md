@@ -32,6 +32,7 @@ This is the active delivery sequence for the current rebuild. Keep the existing 
 - [x] Settings includes automatic GitHub release checks and an accessible Check for Updates / Download and Install Update action.
 - [x] Android downloads the trusted signed APK and hands it to the system package installer with the required user confirmation.
 - [x] Main-branch updates publish a versioned signed APK/AAB release automatically, only after the full Android CI workflow succeeds.
+- [x] Automated validation passed: JavaScript/source checks, Android lint, unit tests, debug APK, signed release APK/AAB, and GitHub release publishing (CI run 50505255635; release v1.2.180).
 - [ ] Verify update download and installer handoff on a physical Android device (deferred; no manual device testing requested yet).
 - [ ] Verify Settings behavior and theme persistence on Android device with TalkBack.
 - [ ] Confirm all selected preferences are actually applied consistently across the app; language selector currently saves preference but full-screen localization is deferred.
