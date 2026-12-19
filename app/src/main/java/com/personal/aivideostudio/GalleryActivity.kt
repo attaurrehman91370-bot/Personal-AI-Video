@@ -29,13 +29,15 @@ import android.widget.GridView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Spinner
+import android.widget.ArrayAdapter
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 class GalleryActivity : Activity() {
-    private data class MediaItem(val uri: Uri, val name: String, val isVideo: Boolean, val dateAdded: Long)
+    private data class MediaItem(val uri: Uri, val name: String, val isVideo: Boolean, val dateAdded: Long, val folderName: String, val relativePath: String)
     private val allItems = mutableListOf<MediaItem>()
     private val items = mutableListOf<MediaItem>()
     private val selected = linkedSetOf<Uri>()
@@ -45,6 +47,9 @@ class GalleryActivity : Activity() {
     private lateinit var photosTab: Button
     private lateinit var videosTab: Button
     private lateinit var allTab: Button
+    private lateinit var albumSpinner: Spinner
+    private var activeAlbum = "All Albums"
+    private val albumNames = mutableListOf("All Albums", "Camera", "Downloads", "WhatsApp", "Images", "Videos")
     private var activeFilter = FILTER_ALL
     private val permissionRequest = 5201
     private val thumbnailExecutor = Executors.newFixedThreadPool(3)
@@ -102,7 +107,7 @@ class GalleryActivity : Activity() {
     private fun showGallery() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK) }
         val heading = TextView(this).apply {
-            text = "Select photos and videos"
+            text = "Select Photos and Videos"
             textSize = 21f
             setTextColor(Color.WHITE)
             setPadding(16, 16, 16, 12)
@@ -126,6 +131,35 @@ class GalleryActivity : Activity() {
         tabs.addView(videosTab, LinearLayout.LayoutParams(0, 52, 1f).apply { marginEnd = 5 })
         tabs.addView(allTab, LinearLayout.LayoutParams(0, 52, 1f))
         root.addView(tabs, LinearLayout.LayoutParams(-1, -2))
+
+        val albumRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(12, 2, 12, 8)
+        }
+        albumRow.addView(TextView(this).apply {
+            text = "Albums"
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            contentDescription = "Filter media by album or device folder"
+        }, LinearLayout.LayoutParams(86, -2))
+        albumSpinner = Spinner(this).apply {
+            contentDescription = "Albums. Choose Camera, Downloads, WhatsApp, Images, Videos, or another device folder"
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        albumRow.addView(albumSpinner, LinearLayout.LayoutParams(0, 52, 1f))
+        root.addView(albumRow, LinearLayout.LayoutParams(-1, -2))
+        albumSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val chosen = albumNames.getOrNull(position) ?: "All Albums"
+                if (activeAlbum != chosen) {
+                    activeAlbum = chosen
+                    applyCurrentFilters()
+                }
+            }
+        }
+
         photosTab.setOnClickListener { setFilter(FILTER_PHOTOS) }
         videosTab.setOnClickListener { setFilter(FILTER_VIDEOS) }
         allTab.setOnClickListener { setFilter(FILTER_ALL) }
@@ -158,7 +192,7 @@ class GalleryActivity : Activity() {
             setBackgroundColor(Color.rgb(18, 18, 18))
         }
         countButton = Button(this).apply {
-            text = "Add 0 Photos, 0 Videos"
+            text = "Import 0 items"
             textSize = 16f
             isAllCaps = false
             setTextColor(Color.WHITE)
@@ -203,15 +237,45 @@ class GalleryActivity : Activity() {
 
     private fun setFilter(filter: Int) {
         activeFilter = filter
-        items.clear()
-        items.addAll(when (filter) {
+        applyCurrentFilters()
+        updateFilterButtons()
+    }
+
+    private fun applyCurrentFilters() {
+        val byType = when (activeFilter) {
             FILTER_PHOTOS -> allItems.filter { !it.isVideo }
             FILTER_VIDEOS -> allItems.filter { it.isVideo }
             else -> allItems
-        })
+        }
+        val album = activeAlbum
+        val byAlbum = when (album) {
+            "All Albums" -> byType
+            "Camera" -> byType.filter { it.relativePath.contains("DCIM/Camera", true) || it.folderName.equals("Camera", true) }
+            "Downloads" -> byType.filter { it.relativePath.contains("Download", true) || it.folderName.equals("Downloads", true) }
+            "WhatsApp" -> byType.filter { it.relativePath.contains("WhatsApp", true) || it.folderName.contains("WhatsApp", true) }
+            "Images" -> byType.filter { !it.isVideo && (it.relativePath.contains("Images", true) || it.folderName.contains("Image", true) || it.relativePath.contains("Pictures", true)) }
+            "Videos" -> byType.filter { it.isVideo }
+            else -> byType.filter { it.folderName.equals(album, true) }
+        }
+        items.clear()
+        items.addAll(byAlbum)
         adapter.notifyDataSetChanged()
-        updateFilterButtons()
         grid.setSelection(0)
+    }
+
+    private fun updateAlbumOptions() {
+        val discovered = allItems.map { it.folderName }.filter { it.isNotBlank() }.distinct().sortedBy { it.lowercase() }
+        val options = (listOf("All Albums", "Camera", "Downloads", "WhatsApp", "Images", "Videos") + discovered)
+            .distinctBy { it.lowercase() }
+        val previous = activeAlbum
+        albumNames.clear()
+        albumNames.addAll(options)
+        albumSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, albumNames).also {
+            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        val index = albumNames.indexOfFirst { it.equals(previous, true) }.coerceAtLeast(0)
+        albumSpinner.setSelection(index, false)
+        activeAlbum = albumNames[index]
     }
 
     private fun updateFilterButtons() {
@@ -235,22 +299,32 @@ class GalleryActivity : Activity() {
                 if (isFinishing || isDestroyed) return@post
                 allItems.clear()
                 allItems.addAll(loaded)
-                setFilter(activeFilter)
+                updateAlbumOptions()
+                applyCurrentFilters()
+                updateFilterButtons()
             }
         }
     }
 
     private fun queryCollection(collection: Uri, isVideo: Boolean, output: MutableList<MediaItem>) {
-        val projection = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_ADDED)
+        val projection = mutableListOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_ADDED)
+        if (Build.VERSION.SDK_INT >= 29) {
+            projection.add(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+            projection.add(MediaStore.MediaColumns.RELATIVE_PATH)
+        }
         try {
             contentResolver.query(collection, projection, null, null, "date_added DESC")?.use { c: Cursor ->
                 val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
                 val nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
                 val dateCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
+                val bucketCol = c.getColumnIndex(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+                val pathCol = c.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
                 while (c.moveToNext()) {
                     val id = c.getLong(idCol)
                     val uri = ContentUris.withAppendedId(collection, id)
-                    output.add(MediaItem(uri, c.getString(nameCol) ?: if (isVideo) "Video" else "Photo", isVideo, c.getLong(dateCol)))
+                    val relativePath = if (pathCol >= 0) c.getString(pathCol).orEmpty() else ""
+                    val folder = if (bucketCol >= 0) c.getString(bucketCol).orEmpty() else relativePath.trimEnd('/').substringAfterLast('/')
+                    output.add(MediaItem(uri, c.getString(nameCol) ?: if (isVideo) "Video" else "Photo", isVideo, c.getLong(dateCol), folder, relativePath))
                 }
             }
         } catch (_: SecurityException) {
@@ -271,8 +345,9 @@ class GalleryActivity : Activity() {
         val chosen = selected.mapNotNull { uri -> allItems.firstOrNull { it.uri == uri } }
         val photoCount = chosen.count { !it.isVideo }
         val videoCount = chosen.count { it.isVideo }
-        countButton.text = "Add " + photoCount + (if (photoCount == 1) " Photo, " else " Photos, ") + videoCount + (if (videoCount == 1) " Video" else " Videos")
-        countButton.contentDescription = "Add selected media: " + photoCount + " photos and " + videoCount + " videos"
+        val total = photoCount + videoCount
+        countButton.text = "Import " + total + (if (total == 1) " item" else " items")
+        countButton.contentDescription = "Import " + total + " selected media items: " + photoCount + " photos and " + videoCount + " videos"
         countButton.isEnabled = selected.isNotEmpty()
         countButton.alpha = if (selected.isEmpty()) 0.55f else 1f
     }
