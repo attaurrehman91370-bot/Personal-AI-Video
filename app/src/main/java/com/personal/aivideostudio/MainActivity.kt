@@ -146,6 +146,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7301)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ExportMediaStore.cleanupPendingVideos(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         if (NativeExportService.markInterruptedIfNeeded(this)) {
