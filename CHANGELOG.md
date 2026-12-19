@@ -172,3 +172,7 @@
 ### Android 15 foreground export timeout
 - Added `NativeExportService.onTimeout(startId, fgsType)` so Android 15 media-processing foreground service stops itself when the system's six-hour allowance expires, rather than risking a foreground-service timeout crash.
 - The service timeout handler was fetched back and verified. Long-export cancellation and process-death recovery still require Android device testing.
+
+### Export lifecycle limitation documented
+- Documented that the current foreground service supplies the notification while `MainActivity` owns the Media3 Transformer. Activity/process destruction cancels an active export; guaranteed background continuation requires moving export ownership into the service and remains unfinished.
+- Updated Android README and fetched it back to verify the wording.
