@@ -72,3 +72,8 @@
 ## Phase 3 - Recovery load sequencing
 - Removed the fixed 700 ms autosave-recovery delay. Project recovery now waits for the asynchronous project JSON loader to finish and reports a failed load instead of scheduling an autosave against partially restored state.
 - Verified the updated WebView source through GitHub fetch. IndexedDB behavior and recovery on Android still require runtime testing.
+
+## Phase 3 - IndexedDB recovery resilience
+- IndexedDB open failures no longer remain cached forever. A later autosave or recovery attempt can retry after transient storage errors.
+- Added a database version-change close handler and a clear blocked-storage error for another editor window holding the database upgrade.
+- Verified the updated WebView source through GitHub fetch. Multi-window and Android process-restart behavior still require runtime tests.
