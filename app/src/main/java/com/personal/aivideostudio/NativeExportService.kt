@@ -58,7 +58,7 @@ class NativeExportService : Service() {
         fun isActive(): Boolean = serviceActive
 
         fun persistedState(context: android.content.Context): String =
-            context.getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_STATE, "idle") ?: "idle"
+            context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString(KEY_STATE, "idle") ?: "idle"
 
         fun markInterruptedIfNeeded(context: android.content.Context): Boolean {
             val prefs = context.getSharedPreferences(PREFS, MODE_PRIVATE)
@@ -269,7 +269,8 @@ class NativeExportService : Service() {
             val output = File.createTempFile("vision-craft-export-", ".mp4", cacheDir)
             outputFile = output
 
-            val activeTransformer = Transformer.Builder(this)
+            lateinit var activeTransformer: Transformer
+            activeTransformer = Transformer.Builder(this)
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .setEncoderFactory(
