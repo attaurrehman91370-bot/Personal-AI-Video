@@ -517,7 +517,9 @@ class NativeExportService : Service() {
             transformer = null
             outputFile?.let { if (it.exists()) it.delete() }
             outputFile = null
-            persistState("interrupted", "", "Export was interrupted. Start the export again.")
+            val message = "Export was interrupted. Start the export again."
+            persistState("interrupted", "", message)
+            sendEvent(ACTION_FAILED, 0, message)
         }
         serviceActive = false
         super.onDestroy()
