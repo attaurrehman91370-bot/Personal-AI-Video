@@ -1,17 +1,59 @@
-# Vision Craft Studio - Android APK
+# Vision Craft Studio Android
 
-The GitHub Actions workflow runs source validation, Kotlin compilation, Android manifest/AAR checks and local JVM unit tests on pushes to `main`. It does not build or publish an APK on ordinary pushes. The local unit tests cover Whisper language-code normalization and native export project-file cache-boundary, symlink and size validation.
+Package: `com.personal.aivideostudio`  
+Current app version: **1.1.4** (versionCode 9)
 
-To verify release signing secrets and the keystore without building an APK, open the [Verify Android Release Signing workflow](https://github.com/attaurrehman91370-bot/Personal-AI-Video/actions/workflows/verify-signing.yml), select **Run workflow**, and start it on `main`. This manual check validates the keystore, alias, store password and private-key password. GitHub Actions secrets cannot be inspected from source-code CI runs.
-1. Open the [GitHub Actions build](https://github.com/attaurrehman91370-bot/Personal-AI-Video/actions/workflows/build-apk.yml).
-2. Select **Run workflow** and start a manual run on `main`.
-3. Open the completed run.
-4. Under **Artifacts**, download `Vision-Craft-Studio-APK` and extract the APK.
+## CI and build artifacts
 
-If stable signing secrets are configured, the workflow builds a signed release APK. Otherwise, it builds a temporary debug APK for testing. Do not distribute a debug APK as a production release.
+The [Android Build and Quality Checks workflow](https://github.com/attaurrehman91370-bot/Personal-AI-Video/actions/workflows/android-build.yml) runs on pushes to `main` and pull requests targeting `main`. It validates embedded JavaScript with Node.js, runs Android Lint and JVM unit tests, assembles a debug APK, and builds a minified release AAB. It uploads the debug APK and release AAB as the `Vision-Craft-Studio-CI-Build` artifact. These are CI validation artifacts, not a final signed release APK.
 
-Media import uses Android's media gallery and document picker. Project, SRT and video exports use Android Save As when the native bridge is available. Bundled image labels run on-device without downloading a model after installation. Browser microphone speech recognition may use the Android speech service and requires network access on devices whose recognition provider is online. The speech feature uses the device service and does not call a paid transcription API.
+The [Build Android APK workflow](https://github.com/attaurrehman91370-bot/Personal-AI-Video/actions/workflows/build-apk.yml) is manual-only. Run it when the source work is complete and a distributable APK is explicitly wanted. With valid signing secrets it creates a signed release APK; otherwise it creates a temporary debug APK for testing. Do not distribute a debug APK as a production release.
 
-Network access is permitted for optional features and public/free services. Do not add paid APIs, subscriptions, credit-based endpoints, or mandatory billing credentials. Prefer built-in Android/browser capabilities, bundled open-source components, and genuinely free public endpoints. A free-tier service must not be treated as unlimited or guaranteed; provide a local/manual fallback when its quota or availability is uncertain. No paid API key is required by the current app.
+## Configure Android release signing secrets
 
-AI portrait background removal is still unavailable because its model runtime and weights have not yet been integrated. Offline Whisper transcription now uses Sherpa-ONNX and the official multilingual Whisper Tiny int8 model. The app downloads the model archive (about 116 MB) on demand, extracts only the int8 encoder, decoder and tokenizer into app-private storage, and keeps the model for offline use. Allow about 240 MB of free internal storage during the first installation. Urdu, Hindi, Arabic and English language selections are supported by the multilingual model. Imported voiceover audio is decoded and transcribed locally; it is not uploaded. The app requests persistent read access for document-picker audio where the provider supports it, so Whisper can reuse a saved voiceover after an app restart; the full timeline editor may still require media relinking to rebuild browser File objects. Transcription is limited to 15 minutes per file to control memory use. Whisper currently returns transcript text without word-level timings, so generated subtitle cue timings are estimates and should be adjusted with the waveform. The first download requires Wi-Fi or mobile data. The native export foreground service now owns the Media3 Transformer, composition, progress tracking and temporary output file. It uses Android 15's media-processing foreground-service type on API 35 and a data-sync foreground-service fallback on API 29-34; older supported Android versions use the legacy foreground-service call. Destroying or recreating the Activity no longer cancels an active export. If Android kills the service/process or its Android 15 media-processing time budget expires, the current export is cancelled and must be restarted; partial exports are deleted. A completed export is kept temporarily so the Activity can recover the Save As step after recreation. A successful CI run confirms embedded JavaScript validation, Kotlin compilation and automated source/accessibility checks. It does not replace installation, model-download, offline transcription, TalkBack, online speech typing, media playback, audio-sync, storage-recovery or long-export testing on the target phone.
+1. Open the repository on GitHub.
+2. Select **Settings**.
+3. In the left sidebar, open **Secrets and variables** → **Actions**.
+4. Select **New repository secret**.
+5. Add these four secrets exactly:
+
+| Secret name | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Base64 text of your release `.jks` or `.keystore` file |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias |
+| `ANDROID_KEY_PASSWORD` | Private-key password |
+
+Do not commit the keystore file or passwords to the repository. Keep an encrypted offline backup of the keystore and its passwords. Loss of the original signing key can prevent future updates from being accepted as updates to the same app.
+
+To verify the secrets without building an APK, open the [Verify Android Release Signing workflow](https://github.com/attaurrehman91370-bot/Personal-AI-Video/actions/workflows/verify-signing.yml), select **Run workflow**, choose `main`, and run it. A successful result confirms that the configured keystore, alias and passwords can be used by `keytool`. The manual verification has succeeded for the current configured secrets.
+
+## Production hardening included
+
+- Android 10+ native exports are saved in `Movies/VisionCraftStudio` using MediaStore. Android 9 and earlier keep the Android Save As fallback.
+- Saved videos can be shared through Android's system share sheet using content URIs. FileProvider is configured for private-file sharing without exposing file paths.
+- Android 14+ gallery access supports selected-photo/video permission and provides a **Manage selected media** action.
+- WebView local assets are served through WebViewAssetLoader. File access and file-URL cross-origin access are disabled; WebView debugging follows the app debuggable flag.
+- JavaScript bridge payloads, request IDs, MIME types, filenames and save chunks are validated and bounded.
+- Native export checks for approximately twice the estimated output size before starting, cleans up temporary files on failure/cancel, and reports memory/codec errors with a 720p H.264 Standard retry.
+- The screen stays awake during native export and voiceover recording. Native preview uses Media3 audio focus and pauses on audio-focus loss/headphone disconnect.
+- Android edge-to-edge insets, Android 12+ splash screen, adaptive launcher icons and monochrome icon resource are configured.
+- Settings show the exact disk cache size and provide a temporary-cache clear action. This does not delete saved MediaStore videos or the IndexedDB recovery draft.
+- An autosaved draft can be resumed or discarded from the dashboard. Original media files are not embedded in the draft; re-import them to relink after recovery.
+- Release builds enable R8 minification and resource shrinking with keep rules for the JavaScript bridge, Media3 and ML Kit. App version metadata is centralized in root `gradle.properties`.
+
+## Offline AI and free-service policy
+
+Offline Whisper transcription uses Sherpa-ONNX and the multilingual Whisper Tiny int8 model. The model archive is about 116 MB and is downloaded on demand into app-private storage. The first download requires Wi-Fi or mobile data; transcription runs locally afterward. Urdu, Hindi, Arabic and English are supported. Imported voiceover audio is not uploaded. Transcription is limited to 15 minutes per file.
+
+Bundled ML Kit image labeling runs on-device. AI portrait background removal remains unavailable because its model runtime and weights are not integrated. Browser microphone recognition may depend on the device speech service and network availability.
+
+No paid API, subscription, credit-based service or mandatory billing credential is required. Free external services are not assumed to be unlimited or guaranteed.
+
+## Verification boundaries
+
+CI can validate source syntax, compile Kotlin, run local unit tests, run Android Lint, assemble a debug APK and build a minified release AAB. It does not prove real-device behavior.
+
+Target-phone testing is still required for TalkBack, Android 14 partial gallery access, MediaStore save/share, low-storage handling, codec fallback, phone-call/audio-focus interruptions, export cancellation, long exports, cache clearing and draft recovery. Preserve existing TalkBack labels and keyboard activation during all further UI changes.
+
+The editor autosaves project structure in IndexedDB. Original photos, videos, audio and sound-effect files are not embedded in the project file. Keep those originals and re-import them after restoring a draft.
