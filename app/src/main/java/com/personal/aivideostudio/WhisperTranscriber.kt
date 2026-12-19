@@ -119,6 +119,9 @@ object WhisperTranscriber {
                 "For memory safety, offline transcription is limited to 15 minutes per audio file. Split longer audio and transcribe each part."
             }
             extractor.selectTrack(audioTrack)
+            if (mime == "audio/raw") {
+                return decodeRawAudio(extractor, format, sourceRate)
+            }
             decoder = MediaCodec.createDecoderByType(mime)
             decoder.configure(format, null, null, 0)
             decoder.start()
@@ -215,6 +218,55 @@ object WhisperTranscriber {
             try { decoder?.release() } catch (_: Exception) { }
             extractor.release()
         }
+    }
+
+    private fun decodeRawAudio(
+        extractor: MediaExtractor,
+        format: MediaFormat,
+        sourceRate: Int
+    ): FloatArray {
+        val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, 8)
+        val encoding = if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+            format.containsKey(MediaFormat.KEY_PCM_ENCODING)
+        ) format.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
+        val maxInput = if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+            format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE).coerceAtLeast(64 * 1024)
+        } else 1024 * 1024
+        val buffer = java.nio.ByteBuffer.allocate(maxInput).order(ByteOrder.LITTLE_ENDIAN)
+        val resampler = StreamingResampler(sourceRate, TARGET_SAMPLE_RATE)
+        while (true) {
+            check(!Thread.currentThread().isInterrupted) { "Offline transcription was cancelled." }
+            buffer.clear()
+            val size = extractor.readSampleData(buffer, 0)
+            if (size < 0) break
+            buffer.position(0)
+            buffer.limit(size)
+            val bytesPerSample = if (
+                encoding == AudioFormat.ENCODING_PCM_FLOAT &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+            ) 4 else if (encoding == AudioFormat.ENCODING_PCM_8BIT) 1 else 2
+            val frameCount = buffer.remaining() / (bytesPerSample * channels)
+            repeat(frameCount) {
+                var mono = 0f
+                repeat(channels) {
+                    val sample = when {
+                        encoding == AudioFormat.ENCODING_PCM_FLOAT &&
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.N -> buffer.float
+                        encoding == AudioFormat.ENCODING_PCM_8BIT ->
+                            ((buffer.get().toInt() and 0xff) - 128) / 128f
+                        else -> buffer.short.toFloat() / 32768f
+                    }
+                    mono += sample
+                }
+                resampler.accept(mono / channels)
+            }
+            extractor.advance()
+            check(resampler.outputCount <= MAX_AUDIO_SECONDS * TARGET_SAMPLE_RATE) {
+                "The audio file is longer than the 15-minute offline transcription limit."
+            }
+        }
+        return resampler.toArray()
     }
 
     private class StreamingResampler(
