@@ -3,6 +3,7 @@ package com.personal.aivideostudio
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.provider.MediaStore
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.content.pm.PackageManager
@@ -67,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private var chooser: ValueCallback<Array<Uri>>? = null
     private var stream: OutputStream? = null
     private var pendingNativeExportFile: File? = null
+    @Volatile private var lastExportMediaUri: Uri? = null
     private val nativeExportBusy = AtomicBoolean(false)
     private val whisperExecutor = Executors.newSingleThreadExecutor()
     @Volatile private var whisperTranscriptionTask: Future<*>? = null
@@ -458,6 +460,18 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
+        fun shareLastExport(): Boolean {
+            val uri = lastExportMediaUri ?: return false
+            return try {
+                ExportShareHelper.shareVideo(this@MainActivity, uri)
+                true
+            } catch (error: Exception) {
+                mainHandler.post { Toast.makeText(this@MainActivity, "Could not share video: ${error.message}", Toast.LENGTH_LONG).show() }
+                false
+            }
+        }
+
+        @JavascriptInterface
         fun cancelNativeExport() {
             runOnUiThread {
                 cancelNativeExportService()
@@ -619,19 +633,26 @@ class MainActivity : ComponentActivity() {
     private fun promptSaveNativeExport(file: File) {
         runOnUiThread {
             try {
-                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "video/mp4"
-                    putExtra(Intent.EXTRA_TITLE, "vision-craft-studio-export.mp4")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val savedUri = ExportMediaStore.saveVideo(this, file, "vision-craft-studio-export.mp4")
+                    lastExportMediaUri = savedUri
+                    file.delete()
+                    web.evaluateJavascript("window.__nativeExportSaved && window.__nativeExportSaved(true);", null)
+                    Toast.makeText(this, "Video saved to Movies/VisionCraftStudio.", Toast.LENGTH_LONG).show()
+                } else {
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "video/mp4"
+                        putExtra(Intent.EXTRA_TITLE, "vision-craft-studio-export.mp4")
+                    }
+                    pendingNativeExportFile = file
+                    startActivityForResult(intent, saveReq)
                 }
-                pendingNativeExportFile = file
-                startActivityForResult(intent, saveReq)
             } catch (error: Exception) {
-                pendingNativeExportFile = null
                 if (file.exists()) file.delete()
                 nativeExportBusy.set(false)
                 web.evaluateJavascript("window.__nativeExportSaveFailed && window.__nativeExportSaveFailed();", null)
-                Toast.makeText(this, "Could not open Save As: ${error.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Could not save export: ${error.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
