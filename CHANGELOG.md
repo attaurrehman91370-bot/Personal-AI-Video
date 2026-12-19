@@ -68,3 +68,7 @@
 - Preserved every Android picker URI registration instead of collapsing entries that share the same display name and size.
 - Native media resolution now accepts a unique URI match only. If multiple distinct picker URIs are indistinguishable by the available File metadata, native export stops with the existing missing-media guidance rather than exporting the wrong asset.
 - Verified the updated WebView and Kotlin source files through GitHub fetch after their commits. Android compilation and device export testing remain pending.
+
+## Phase 3 - Recovery load sequencing
+- Removed the fixed 700 ms autosave-recovery delay. Project recovery now waits for the asynchronous project JSON loader to finish and reports a failed load instead of scheduling an autosave against partially restored state.
+- Verified the updated WebView source through GitHub fetch. IndexedDB behavior and recovery on Android still require runtime testing.
