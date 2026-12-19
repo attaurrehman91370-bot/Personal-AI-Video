@@ -56,7 +56,8 @@ object ExportMediaStore {
                 source.inputStream().use { input -> input.copyTo(output) }
             } ?: throw IllegalStateException("Android could not open the new video entry.")
             val ready = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
-            resolver.update(uri, ready, null, null)
+            val publishedRows = resolver.update(uri, ready, null, null)
+            check(publishedRows > 0) { "Android could not publish the completed video to Movies/VisionCraftStudio." }
             return uri
         } catch (error: Exception) {
             resolver.delete(uri, null, null)
