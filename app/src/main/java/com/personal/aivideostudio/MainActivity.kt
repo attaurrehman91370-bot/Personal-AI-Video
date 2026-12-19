@@ -692,6 +692,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun promptSaveNativeExport(file: File) {
+        lastExportMediaUri = null
         runOnUiThread {
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -898,11 +899,12 @@ class MainActivity : ComponentActivity() {
                 pendingNativeExportFile = null
                 if (res == Activity.RESULT_OK && data?.data != null) {
                     try {
-                        lastExportMediaUri = data.data
                         contentResolver.openOutputStream(data.data!!)?.use { output -> nativeFile.inputStream().use { input -> input.copyTo(output) } }
                             ?: throw IllegalStateException("Android could not open the selected file")
+                        lastExportMediaUri = data.data
                         web.evaluateJavascript("window.__nativeExportSaved && window.__nativeExportSaved(true);", null)
                     } catch (error: Exception) {
+                        lastExportMediaUri = null
                         web.evaluateJavascript("window.__nativeExportSaved && window.__nativeExportSaved(false);", null)
                         Toast.makeText(this, "Could not save export: ${error.message}", Toast.LENGTH_LONG).show()
                     }
