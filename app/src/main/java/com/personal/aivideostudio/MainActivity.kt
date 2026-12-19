@@ -516,7 +516,8 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun hapticFeedback(kind: String) {
             val feedback = when (kind.take(24)) {
-                "boundary" -> android.view.HapticFeedbackConstants.CLOCK_TICK
+                "tick" -> android.view.HapticFeedbackConstants.CLOCK_TICK
+                "boundary" -> android.view.HapticFeedbackConstants.LONG_PRESS
                 "split" -> android.view.HapticFeedbackConstants.CONTEXT_CLICK
                 "delete" -> android.view.HapticFeedbackConstants.LONG_PRESS
                 else -> android.view.HapticFeedbackConstants.VIRTUAL_KEY
