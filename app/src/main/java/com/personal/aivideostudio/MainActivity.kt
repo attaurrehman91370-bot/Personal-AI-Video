@@ -331,8 +331,15 @@ class MainActivity : ComponentActivity() {
             val editedItems = ArrayList<EditedMediaItem>(clips.length())
             val timelineDurationMs = (0 until clips.length()).sumOf { i ->
                 val clip = clips.getJSONObject(i)
-                val sourceDurationMs = clip.optLong("durationMs", 5000L).coerceAtLeast(200L)
+                val fallbackDurationMs = clip.optLong("durationMs", 5000L).coerceAtLeast(200L)
                 val isImage = clip.optString("type", "video") == "image"
+                val trimStartMs = clip.optLong("trimStartMs", 0L).coerceAtLeast(0L)
+                val trimEndMs = clip.optLong("trimEndMs", 0L)
+                val sourceDurationMs = if (!isImage && trimEndMs > trimStartMs) {
+                    (trimEndMs - trimStartMs).coerceAtLeast(1L)
+                } else {
+                    fallbackDurationMs
+                }
                 val requestedSpeed = clip.optDouble("speed", 1.0)
                 val speed = if (requestedSpeed.isFinite()) requestedSpeed.coerceIn(0.25, 4.0) else 1.0
                 if (isImage) sourceDurationMs else (sourceDurationMs / speed).toLong().coerceAtLeast(1L)
