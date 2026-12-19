@@ -1206,7 +1206,7 @@ try{
  function activate(id,shouldAnnounce,navId){const changed=activeEditorPage!==id;activeEditorPage=id;home.hidden=true;sectionGroups.forEach(g=>{pages[g.id].hidden=g.id!==id});selectNav(navId||id);setStage(id==='media'?'import':'editing');if(changed&&pages[id])pages[id].scrollTop=0;if(shouldAnnounce)status.textContent=(sectionGroups.find(g=>g.id===(navId||id))?.label||sectionGroups.find(g=>g.id===id).label)+' tools opened.';}
  function showHome(shouldAnnounce){activeEditorPage='home';activeEditTool='edit';sectionGroups.forEach(g=>{pages[g.id].hidden=true});home.hidden=false;selectNav('home');setStage('dashboard');Promise.resolve().then(renderRecentProjects);if(shouldAnnounce)status.textContent='Dashboard. New Project available.';}
  
- home.querySelectorAll('[data-home-action="new"]').forEach(button=>button.addEventListener('click',()=>{activeSavedProjectId=null;const picker=document.getElementById('images');if(picker){activate('media',false);picker.value='';status.textContent='Choose one or more photos from your gallery.';picker.click();}}));
+ home.querySelectorAll('[data-home-action="new"]').forEach(button=>button.addEventListener('click',()=>{activeSavedProjectId=null;appendMediaMode=false;const picker=document.getElementById('images');if(picker){activate('media',false);picker.value='';status.textContent='Choose one or more photos from your gallery.';picker.click();}}));
  home.querySelector('[data-home-action="settings"]')?.addEventListener('click',()=>{activate('more',true);refreshNativeCacheUsage();});
  home.querySelectorAll('[data-home-tool]').forEach(button=>button.addEventListener('click',()=>{
   const tool=button.dataset.homeTool;
