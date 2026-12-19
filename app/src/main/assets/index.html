@@ -1118,8 +1118,41 @@ try{
  const settingsPanel=document.createElement('section');
  settingsPanel.className='panel wide';
  settingsPanel.setAttribute('aria-labelledby','storage-settings-heading');
- settingsPanel.innerHTML='<h2 id="storage-settings-heading">Storage and cache</h2><p class="help">View temporary app cache usage. Clearing cache does not delete saved videos or project files.</p><p id="cacheUsageStatus" class="status" role="status" aria-live="polite">Checking temporary cache size…</p><div class="row"><button type="button" id="refreshCacheUsage">Refresh cache size</button><button type="button" id="clearTemporaryCache" class="primary">Clear temporary cache</button></div>';
+ settingsPanel.innerHTML=`
+ <h2 id="storage-settings-heading">App Settings</h2>
+ <div class="kf" aria-labelledby="default-export-settings-heading">
+  <h3 id="default-export-settings-heading">Default export preset</h3>
+  <label for="settingsDefaultRatio">Default project ratio</label><select id="settingsDefaultRatio"><option value="9:16">9:16 Portrait</option><option value="16:9">16:9 Landscape</option><option value="1:1">1:1 Square</option><option value="4:5">4:5 Portrait</option><option value="4:3">4:3 Classic</option><option value="21:9">21:9 Cinematic</option></select>
+  <label for="settingsDefaultResolution">Default resolution</label><select id="settingsDefaultResolution"><option value="1280x720">720p HD</option><option value="1920x1080">1080p Full HD</option></select>
+  <label for="settingsDefaultFps">Default frame rate</label><select id="settingsDefaultFps"><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select>
+  <p id="defaultExportSettingsStatus" class="status" role="status" aria-live="polite">Default export preset is ready.</p>
+ </div>
+ <div class="kf" aria-labelledby="accessibility-settings-heading">
+  <h3 id="accessibility-settings-heading">Accessibility</h3>
+  <label><input type="checkbox" id="settingsLargeControls"> Use larger controls</label>
+  <label><input type="checkbox" id="settingsHighContrastFocus"> Strong focus outline</label>
+  <label><input type="checkbox" id="settingsReduceMotion"> Reduce interface motion</label>
+  <p id="accessibilitySettingsStatus" class="status" role="status" aria-live="polite">Accessibility preferences apply across the editor.</p>
+ </div>
+ <div class="kf" aria-labelledby="storage-settings-heading">
+  <h3>Storage and cache</h3><p class="help">View temporary app cache usage. Clearing cache does not delete saved videos or project files.</p>
+  <p id="cacheUsageStatus" class="status" role="status" aria-live="polite">Checking temporary cache size…</p>
+  <div class="row"><button type="button" id="refreshCacheUsage">Refresh cache size</button><button type="button" id="clearTemporaryCache" class="primary">Clear temporary cache</button></div>
+ </div>`;
  pages.more.appendChild(settingsPanel);
+ const preferenceDefaults={ratio:'9:16',resolution:'1920x1080',fps:'30',large:false,focus:false,reduce:false};
+ function readPreference(key,fallback){try{const value=localStorage.getItem('vision-craft-'+key);return value===null?fallback:value}catch(error){return fallback}}
+ function savePreference(key,value){try{localStorage.setItem('vision-craft-'+key,String(value))}catch(error){}}
+ const ratioSetting=settingsPanel.querySelector('#settingsDefaultRatio'),resolutionSetting=settingsPanel.querySelector('#settingsDefaultResolution'),fpsSetting=settingsPanel.querySelector('#settingsDefaultFps');
+ const largeSetting=settingsPanel.querySelector('#settingsLargeControls'),focusSetting=settingsPanel.querySelector('#settingsHighContrastFocus'),reduceSetting=settingsPanel.querySelector('#settingsReduceMotion');
+ ratioSetting.value=readPreference('ratio',preferenceDefaults.ratio);resolutionSetting.value=readPreference('resolution',preferenceDefaults.resolution);fpsSetting.value=readPreference('fps',preferenceDefaults.fps);
+ largeSetting.checked=readPreference('large',String(preferenceDefaults.large))==='true';focusSetting.checked=readPreference('focus',String(preferenceDefaults.focus))==='true';reduceSetting.checked=readPreference('reduce',String(preferenceDefaults.reduce))==='true';
+ function applyAccessibilityPreferences(){document.body.classList.toggle('large-accessible-controls',largeSetting.checked);document.body.classList.toggle('high-contrast-focus',focusSetting.checked);document.body.classList.toggle('reduce-interface-motion',reduceSetting.checked);savePreference('large',largeSetting.checked);savePreference('focus',focusSetting.checked);savePreference('reduce',reduceSetting.checked);settingsPanel.querySelector('#accessibilitySettingsStatus').textContent='Accessibility preferences updated.';}
+ applyAccessibilityPreferences();
+ function applyDefaultExportPreferences(){if(document.getElementById('topAspectRatio'))document.getElementById('topAspectRatio').value=ratioSetting.value;if(document.getElementById('topExportSize'))document.getElementById('topExportSize').value=resolutionSetting.value;if(document.getElementById('topExportFps'))document.getElementById('topExportFps').value=fpsSetting.value;if(typeof syncTopExportSettings==='function')syncTopExportSettings();savePreference('ratio',ratioSetting.value);savePreference('resolution',resolutionSetting.value);savePreference('fps',fpsSetting.value);settingsPanel.querySelector('#defaultExportSettingsStatus').textContent='Default preset saved: '+ratioSetting.value+', '+(resolutionSetting.value==='1920x1080'?'1080p':'720p')+', '+fpsSetting.value+' fps.';}
+ [ratioSetting,resolutionSetting,fpsSetting].forEach(control=>control.addEventListener('change',applyDefaultExportPreferences));
+ [largeSetting,focusSetting,reduceSetting].forEach(control=>control.addEventListener('change',applyAccessibilityPreferences));
+ applyDefaultExportPreferences();
  function refreshNativeCacheUsage(){const status=document.getElementById('cacheUsageStatus');if(!status)return;if(!window.AndroidMedia?.cacheUsageBytes){status.textContent='Native cache details are unavailable in browser preview.';return;}const bytes=Math.max(0,Number(window.AndroidMedia.cacheUsageBytes())||0);status.textContent='Temporary app cache: '+(bytes/1048576).toFixed(2)+' MB.';}
  settingsPanel.querySelector('#refreshCacheUsage').addEventListener('click',refreshNativeCacheUsage);
  settingsPanel.querySelector('#clearTemporaryCache').addEventListener('click',()=>{const status=document.getElementById('cacheUsageStatus');if(!window.AndroidMedia?.clearTemporaryCache){status.textContent='Cache clearing is only available in the Android app.';return;}if(!window.AndroidMedia.clearTemporaryCache()){status.textContent='Cache cannot be cleared while an export is running or waiting to be saved.';return;}refreshNativeCacheUsage();status.textContent+=' Temporary cache cleared.';});
@@ -3090,6 +3123,13 @@ body.preview-fullscreen-open .master-playback-controls #togglePreviewFullscreen{
 .numeric-stepper-field>input[inputmode=decimal]{width:100%!important;min-width:0!important;text-align:center!important;font-variant-numeric:tabular-nums!important}
 .universal-numeric-step{min-width:52px!important;min-height:48px!important;width:52px!important;padding:5px!important;background:#1a1a1f!important;color:#fff!important;border:0!important;font-size:1.1rem!important}
 .universal-numeric-status{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important}
+</style>
+<style id="settings-accessibility-preferences-style">
+body.large-accessible-controls button{min-height:56px!important;font-size:1rem!important}
+body.large-accessible-controls .editor-tools button{min-height:84px!important;height:84px!important}
+body.high-contrast-focus button:focus-visible,body.high-contrast-focus input:focus-visible,body.high-contrast-focus select:focus-visible,body.high-contrast-focus textarea:focus-visible{outline:4px solid #fff!important;outline-offset:3px!important;box-shadow:0 0 0 2px #000!important}
+body.reduce-interface-motion *,body.reduce-interface-motion *:before,body.reduce-interface-motion *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+#settingsLargeControls,#settingsHighContrastFocus,#settingsReduceMotion{width:22px!important;height:22px!important;min-height:22px!important;accent-color:#fff}
 </style>
 </body></html>
 
