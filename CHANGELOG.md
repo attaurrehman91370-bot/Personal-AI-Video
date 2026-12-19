@@ -109,3 +109,8 @@
 - Removed the unreachable Transformers.js Whisper initialization and its stale model-download progress handling. The runtime guard had already made that path unavailable, so retaining it added dead code and misleading prompts.
 - Automatic transcription now fails immediately with an accurate message that the Whisper runtime and model are not bundled. Manual transcript entry and SRT import remain available.
 - The updated WebView source was fetched back and verified. No Android build or device test was performed.
+
+### Phase 4 - Remove inactive Whisper and MODNet inference code
+- Removed the unused browser-side Whisper model loader, audio resampling path, and inactive transcription controls. The subtitles workspace now states the actual model limitation and points users to manual transcript entry or SRT import.
+- Removed the unreachable MODNet browser inference implementation and its obsolete stop/progress state. AI background removal now reports that the runtime and model are not bundled; color removal and manual replacement backgrounds remain available.
+- Preserved the timestamp-cue helper used by Auto Edit's narration segmentation. Updated WebView source was fetched back and verified; Android compilation and device testing remain pending.
