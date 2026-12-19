@@ -39,7 +39,7 @@ object WhisperTranscriber {
                 decoder = File(directory, "tiny-decoder.int8.onnx").absolutePath,
                 language = normalizeLanguage(language),
                 task = "transcribe",
-                tailPaddings = 1000
+                tailPaddings = 300
             ),
             tokens = File(directory, "tiny-tokens.txt").absolutePath,
             numThreads = 2,
