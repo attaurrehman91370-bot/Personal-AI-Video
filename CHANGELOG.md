@@ -126,3 +126,8 @@
 ### Phase 5 - Compile Kotlin in push validation
 - Added a CI step that runs `:app:compileDebugKotlin` on pushes and manual workflow runs. This checks the Android Kotlin source and resolves the new ML Kit / Media3 compile-time APIs without packaging an APK.
 - Release/debug APK assembly and artifact upload remain restricted to manual `workflow_dispatch` runs. The workflow update was fetched back and verified; the new Kotlin compile result is pending.
+
+### Phase 4 - Correct remaining AI availability copy
+- Updated the app information and privacy note to describe the bundled on-device image-labeling model accurately. Removed the old claim that AI models download and run in the browser.
+- Clarified that Whisper and MODNet are not available, that browser microphone recognition may depend on the device speech service/network, and that no AI cutouts exist in this build.
+- Updated the visible app version to match the Android Gradle versionName (1.1.3). The HTML source was fetched back and verified.
