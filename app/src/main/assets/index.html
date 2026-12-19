@@ -710,22 +710,22 @@ body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{cont
 <label for="musicFile">Background music file</label><input id="musicFile" type="file" accept="audio/*">
 <audio id="musicPlayer" controls preload="metadata" hidden aria-label="Background music preview"></audio>
 <div class="controls">
-<div><label for="voiceVolume">Voiceover export volume (%)</label><input id="voiceVolume" type="number" min="0" max="200" value="100" step="5"></div>
-<div><label for="musicVolume">Music export volume (%)</label><input id="musicVolume" type="number" min="0" max="200" value="25" step="5"></div>
-<div><label for="voiceStartTime">Voiceover start time (seconds)</label><input id="voiceStartTime" type="number" min="0" max="3600" value="0" step="0.1"></div>
-<div><label for="musicStartTime">Music start time (seconds)</label><input id="musicStartTime" type="number" min="0" max="3600" value="0" step="0.1"></div>
-<div><label for="voiceDuration">Voiceover duration (seconds, 0 = full file)</label><input id="voiceDuration" type="number" min="0" max="3600" value="0" step="0.1"></div><div><label for="voiceTrimIn">Voiceover source trim-in (seconds)</label><input id="voiceTrimIn" type="number" min="0" max="3600" value="0" step="0.1"></div>
-<div><label for="voiceFadeIn">Voiceover fade-in (seconds)</label><input id="voiceFadeIn" type="number" min="0" max="30" value="0" step="0.5"></div>
-<div><label for="voiceFadeOut">Voiceover fade-out (seconds)</label><input id="voiceFadeOut" type="number" min="0" max="30" value="0" step="0.5"></div>
-<div><label for="musicDuration">Music duration (seconds, 0 = full export)</label><input id="musicDuration" type="number" min="0" max="3600" value="0" step="0.1"></div><div><label for="musicTrimIn">Music source trim-in (seconds)</label><input id="musicTrimIn" type="number" min="0" max="3600" value="0" step="0.1"></div>
-<div><label for="musicFadeIn">Music fade-in (seconds)</label><input id="musicFadeIn" type="number" min="0" max="30" value="2" step="0.5"></div>
-<div><label for="musicFadeOut">Music fade-out (seconds)</label><input id="musicFadeOut" type="number" min="0" max="30" value="3" step="0.5"></div>
-<div><label for="videoClipVolume">Original video audio volume (%)</label><input id="videoClipVolume" type="number" min="0" max="200" value="100" step="5"></div>
+<div><label for="voiceVolume">Voiceover export volume (%)</label><input id="voiceVolume" type="text" inputmode="decimal" min="0" max="200" value="100" step="5"></div>
+<div><label for="musicVolume">Music export volume (%)</label><input id="musicVolume" type="text" inputmode="decimal" min="0" max="200" value="25" step="5"></div>
+<div><label for="voiceStartTime">Voiceover start time (seconds)</label><input id="voiceStartTime" type="text" inputmode="decimal" min="0" max="3600" value="0" step="0.1"></div>
+<div><label for="musicStartTime">Music start time (seconds)</label><input id="musicStartTime" type="text" inputmode="decimal" min="0" max="3600" value="0" step="0.1"></div>
+<div><label for="voiceDuration">Voiceover duration (seconds, 0 = full file)</label><input id="voiceDuration" type="text" inputmode="decimal" min="0" max="3600" value="0" step="0.1"></div><div><label for="voiceTrimIn">Voiceover source trim-in (seconds)</label><input id="voiceTrimIn" type="text" inputmode="decimal" min="0" max="3600" value="0" step="0.1"></div>
+<div><label for="voiceFadeIn">Voiceover fade-in (seconds)</label><input id="voiceFadeIn" type="text" inputmode="decimal" min="0" max="30" value="0" step="0.5"></div>
+<div><label for="voiceFadeOut">Voiceover fade-out (seconds)</label><input id="voiceFadeOut" type="text" inputmode="decimal" min="0" max="30" value="0" step="0.5"></div>
+<div><label for="musicDuration">Music duration (seconds, 0 = full export)</label><input id="musicDuration" type="text" inputmode="decimal" min="0" max="3600" value="0" step="0.1"></div><div><label for="musicTrimIn">Music source trim-in (seconds)</label><input id="musicTrimIn" type="text" inputmode="decimal" min="0" max="3600" value="0" step="0.1"></div>
+<div><label for="musicFadeIn">Music fade-in (seconds)</label><input id="musicFadeIn" type="text" inputmode="decimal" min="0" max="30" value="2" step="0.5"></div>
+<div><label for="musicFadeOut">Music fade-out (seconds)</label><input id="musicFadeOut" type="text" inputmode="decimal" min="0" max="30" value="3" step="0.5"></div>
+<div><label for="videoClipVolume">Original video audio volume (%)</label><input id="videoClipVolume" type="text" inputmode="decimal" min="0" max="200" value="100" step="5"></div>
 <div><label for="duckingEnabled">Automatic music ducking</label><input id="duckingEnabled" type="checkbox" checked></div>
-<div><label for="duckingAmount">Music reduction while voiceover speaks (%)</label><input id="duckingAmount" type="number" min="0" max="100" value="75" step="5"></div>
-<div><label for="duckingThreshold">Voice detection threshold (%)</label><input id="duckingThreshold" type="number" min="1" max="100" value="4" step="1"></div>
-<div><label for="duckingAttack">Ducking attack (seconds)</label><input id="duckingAttack" type="number" min="0.02" max="2" value="0.08" step="0.02"></div>
-<div><label for="duckingRelease">Ducking release (seconds)</label><input id="duckingRelease" type="number" min="0.05" max="3" value="0.45" step="0.05"></div>
+<div><label for="duckingAmount">Music reduction while voiceover speaks (%)</label><input id="duckingAmount" type="text" inputmode="decimal" min="0" max="100" value="75" step="5"></div>
+<div><label for="duckingThreshold">Voice detection threshold (%)</label><input id="duckingThreshold" type="text" inputmode="decimal" min="1" max="100" value="4" step="1"></div>
+<div><label for="duckingAttack">Ducking attack (seconds)</label><input id="duckingAttack" type="text" inputmode="decimal" min="0.02" max="2" value="0.08" step="0.02"></div>
+<div><label for="duckingRelease">Ducking release (seconds)</label><input id="duckingRelease" type="text" inputmode="decimal" min="0.05" max="3" value="0.45" step="0.05"></div>
 </div>
 <p class="help">Automatic ducking analyzes voiceover loudness and smoothly lowers music while speech is present. Attack and release control how quickly music dips and returns. All settings apply during export.</p>
 <label for="sfxFiles">Add extra audio tracks (voiceover, music or sound effects)</label><input id="sfxFiles" type="file" accept="audio/*" multiple><p class="help">Each file becomes an independently timed audio lane. Choose its type and adjust start, source trim, duration, volume and fades.</p>
@@ -773,12 +773,12 @@ body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{cont
 <div class="keyframe-sheet-header"><button type="button" id="resetAccessibleKeyframes" aria-label="Reset current keyframe values to defaults">Reset</button><h2 id="keyframe-heading">Keyframe</h2><button type="button" id="doneAccessibleKeyframes" aria-label="Done. Return focus to Edit tools">Done</button></div>
 <p class="help">Use labeled numeric controls. You do not need to drag a visual timeline.</p>
 <div class="controls">
-<div><label for="zoom">Zoom (%)</label><input id="zoom" type="number" min="10" max="500" value="100" step="1"></div>
-<div><label for="rotation">Rotation (degrees)</label><input id="rotation" type="number" min="-180" max="180" value="0" step="1"></div>
-<div><label for="posX">Horizontal position (%)</label><input id="posX" type="number" min="-100" max="100" value="0"></div>
-<div><label for="posY">Vertical position (%)</label><input id="posY" type="number" min="-100" max="100" value="0"></div>
-<div><label for="opacity">Opacity (%)</label><input id="opacity" type="number" min="0" max="100" value="100"></div>
-<div><label for="duration">Motion duration (seconds)</label><input id="duration" type="number" min="0.2" max="60" value="5" step="0.1"></div>
+<div><label for="zoom">Zoom (%)</label><input id="zoom" type="text" inputmode="decimal" min="10" max="500" value="100" step="1"></div>
+<div><label for="rotation">Rotation (degrees)</label><input id="rotation" type="text" inputmode="decimal" min="-180" max="180" value="0" step="1"></div>
+<div><label for="posX">Horizontal position (%)</label><input id="posX" type="text" inputmode="decimal" min="-100" max="100" value="0"></div>
+<div><label for="posY">Vertical position (%)</label><input id="posY" type="text" inputmode="decimal" min="-100" max="100" value="0"></div>
+<div><label for="opacity">Opacity (%)</label><input id="opacity" type="text" inputmode="decimal" min="0" max="100" value="100"></div>
+<div><label for="duration">Motion duration (seconds)</label><input id="duration" type="text" inputmode="decimal" min="0.2" max="60" value="5" step="0.1"></div>
 <div><label for="keyframeEasing">Keyframe easing</label><select id="keyframeEasing"><option value="ease">Smooth ease</option><option value="linear">Linear</option><option value="ease-in">Ease in</option><option value="ease-out">Ease out</option></select></div>
 </div>
 <div class="row">
@@ -802,7 +802,7 @@ body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{cont
 <label for="transition">Transition</label>
 <select id="transition"><option value="fade">Fade</option><option value="dissolve">Cross dissolve</option><option value="wipe">Wipe left to right</option><option value="cut">Clean cut</option></select>
 <label for="sceneSeconds">Default scene duration (seconds)</label>
-<input id="sceneSeconds" type="number" min="3" max="60" value="5">
+<input id="sceneSeconds" type="text" inputmode="decimal" min="3" max="60" value="5">
 <p class="help">The selected motion and transition are saved with the project. Advanced object separation and true AI object animation are not included yet.</p>
 <div class="row"><button id="applyMotion" class="primary" type="button">Apply motion to current preview</button><button id="resetMotion" type="button">Reset preview motion</button></div>
 </section>
@@ -813,28 +813,28 @@ body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{cont
 <div class="kf" aria-label="Filter presets"><h3>Filter</h3><label for="filterPreset">Select filter</label><select id="filterPreset"><option value="none">Original</option><option value="vivid">Vivid</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="vintage">Vintage</option><option value="mono">Black and white</option><option value="fade">Soft fade</option></select><p id="filterStatus" class="status" role="status" aria-live="polite">Original filter selected.</p></div>
 <p class="help">These settings are applied to exported video frames. Use numeric controls for precise adjustments. Preview updates on the selected image.</p>
 <div class="controls">
-<div><label for="effectBrightness">Brightness (%)</label><input id="effectBrightness" type="number" min="0" max="200" value="100" step="5"></div>
-<div><label for="effectContrast">Contrast (%)</label><input id="effectContrast" type="number" min="0" max="200" value="100" step="5"></div>
-<div><label for="effectSaturation">Saturation (%)</label><input id="effectSaturation" type="number" min="0" max="200" value="100" step="5"></div>
-<div><label for="effectWarmth">Warmth (0 to 100)</label><input id="effectWarmth" type="number" min="0" max="100" value="0" step="5"></div>
-<div><label for="effectBlur">Soft blur (0 to 12 px)</label><input id="effectBlur" type="number" min="0" max="12" value="0" step="1"></div>
-<div><label for="effectVignette">Vignette (%)</label><input id="effectVignette" type="number" min="0" max="100" value="0" step="5"></div>
+<div><label for="effectBrightness">Brightness (%)</label><input id="effectBrightness" type="text" inputmode="decimal" min="0" max="200" value="100" step="5"></div>
+<div><label for="effectContrast">Contrast (%)</label><input id="effectContrast" type="text" inputmode="decimal" min="0" max="200" value="100" step="5"></div>
+<div><label for="effectSaturation">Saturation (%)</label><input id="effectSaturation" type="text" inputmode="decimal" min="0" max="200" value="100" step="5"></div>
+<div><label for="effectWarmth">Warmth (0 to 100)</label><input id="effectWarmth" type="text" inputmode="decimal" min="0" max="100" value="0" step="5"></div>
+<div><label for="effectBlur">Soft blur (0 to 12 px)</label><input id="effectBlur" type="text" inputmode="decimal" min="0" max="12" value="0" step="1"></div>
+<div><label for="effectVignette">Vignette (%)</label><input id="effectVignette" type="text" inputmode="decimal" min="0" max="100" value="0" step="5"></div>
 </div>
 <div class="kf" style="margin-top:12px">
 <h3 style="margin:0 0 6px">Title and lower-third overlay</h3>
 <label for="titleText">Title text</label><input id="titleText" type="text" maxlength="140" placeholder="Enter a title or lower-third text">
 <div class="controls">
-<div><label for="titleStart">Show from (seconds)</label><input id="titleStart" type="number" min="0" value="0" step="0.1"></div>
-<div><label for="titleEnd">Hide after (seconds)</label><input id="titleEnd" type="number" min="0" value="8" step="0.1"></div>
-<div><label for="titleSize">Text size (%)</label><input id="titleSize" type="number" min="2" max="12" value="5" step="0.5"></div>
-<div><label for="titlePosition">Vertical position (%)</label><input id="titlePosition" type="number" min="10" max="90" value="78" step="1"></div>
+<div><label for="titleStart">Show from (seconds)</label><input id="titleStart" type="text" inputmode="decimal" min="0" value="0" step="0.1"></div>
+<div><label for="titleEnd">Hide after (seconds)</label><input id="titleEnd" type="text" inputmode="decimal" min="0" value="8" step="0.1"></div>
+<div><label for="titleSize">Text size (%)</label><input id="titleSize" type="text" inputmode="decimal" min="2" max="12" value="5" step="0.5"></div>
+<div><label for="titlePosition">Vertical position (%)</label><input id="titlePosition" type="text" inputmode="decimal" min="10" max="90" value="78" step="1"></div>
 </div>
 <label for="titleStyle">Title appearance</label><select id="titleStyle"><option value="lower">Lower third with dark panel</option><option value="center">Centered title</option><option value="plain">Plain text with shadow</option></select>
 </div>
 <div class="row"><button id="resetEffects" type="button">Reset visual effects</button><button id="clearTitle" type="button">Clear title text</button></div>
 <div class="workflow-card" id="backgroundInfo"><h3>Background Remove / Replace</h3><p class="help">Chroma key removes a selected solid background color. It does not provide AI subject segmentation. An optional replacement image appears behind the foreground during export.</p>
 <label for="chromaEnabled"><input id="chromaEnabled" type="checkbox" style="width:auto;min-height:0"> Enable color background removal</label>
-<div class="controls"><div><label for="chromaColor">Background color to remove</label><input id="chromaColor" type="color" value="#00ff00"></div><div><label for="chromaTolerance">Color tolerance (0–180)</label><input id="chromaTolerance" type="number" min="0" max="180" value="65"></div></div>
+<div class="controls"><div><label for="chromaColor">Background color to remove</label><input id="chromaColor" type="color" value="#00ff00"></div><div><label for="chromaTolerance">Color tolerance (0–180)</label><input id="chromaTolerance" type="text" inputmode="decimal" min="0" max="180" value="65"></div></div>
 <label for="replacementBackground">Replacement background image (optional)</label><input id="replacementBackground" type="file" accept="image/*">
 <div class="row"><button type="button" id="backgroundRemoveInfo">Apply color removal</button><button type="button" id="backgroundChangeInfo">Use replacement background</button><button type="button" id="clearBackground">Clear background settings</button></div>
 <div class="workflow-card" style="margin-top:12px"><h4 style="margin:0 0 6px">AI portrait background removal</h4><p class="help">The offline MODNet model is not included in this build, so AI portrait background removal is unavailable. Color removal and manual replacement-background controls remain separate tools.</p><div class="row"><button type="button" id="aiRemoveCurrent" class="primary">AI remove current image background</button><button type="button" id="aiRemoveAll">AI remove all image backgrounds</button><button type="button" id="clearAiCutouts">Clear AI cutouts</button></div><p id="aiBackgroundStatus" class="status" role="status" aria-live="polite">AI background removal is unavailable in this build. No AI cutouts have been generated; use color removal or a manual replacement background.</p></div>
@@ -843,7 +843,7 @@ body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{cont
 <p class="help">Run AI background removal first, then choose a replacement background. The transparent subject can move independently over that background during export. This is a lightweight 2D effect, not full 3D animation.</p>
 <label for="aiObjectMotion"><input id="aiObjectMotion" type="checkbox" style="width:auto;min-height:0"> Enable AI subject motion in export</label>
 <label for="aiObjectMotionAmount">Motion strength (%)</label>
-<input id="aiObjectMotionAmount" type="number" min="0" max="100" step="5" value="35">
+<input id="aiObjectMotionAmount" type="text" inputmode="decimal" min="0" max="100" step="5" value="35">
 <p id="aiObjectMotionStatus" class="status" role="status" aria-live="polite">AI subject motion is off. It requires an AI cutout and replacement background.</p>
 </div>
 <p id="backgroundStatus" class="status" role="status" aria-live="polite">Color removal is off. Select a color and optionally a replacement image.</p></div>
@@ -1716,6 +1716,7 @@ function renderAudioTrackOverview(){
  const tracks=[{name:'Voiceover',start:Number($('voiceStartTime')?.value)||0,duration:Number($('voiceDuration')?.value)||0,trim:Number($('voiceTrimIn')?.value)||0,exists:!!audioFile||!!pendingAudioName},{name:'Background music',start:Number($('musicStartTime')?.value)||0,duration:Number($('musicDuration')?.value)||0,trim:Number($('musicTrimIn')?.value)||0,exists:!!musicFile||!!pendingMusicName},...sfxTracks.map((t,i)=>({name:(t.kind==='voice'?'Extra voiceover':t.kind==='music'?'Extra music':'Sound effect')+' '+(i+1)+': '+t.file.name,start:t.start,duration:t.duration,trim:t.trimIn||0,exists:true}))];
  tracks.forEach(t=>{if(!t.exists)return;const row=document.createElement('div');row.className='kf';row.setAttribute('role','img');row.setAttribute('aria-label',t.name+', starts at '+t.start+' seconds, duration '+(t.duration||'until end')+' seconds, source trim-in '+t.trim+' seconds');const name=document.createElement('strong');name.textContent=t.name;const lane=document.createElement('div');lane.style.cssText='height:16px;background:#333;border-radius:8px;overflow:hidden;margin-top:7px';const bar=document.createElement('div');const left=Math.min(100,Math.max(0,t.start/total*100)),width=Math.max(1,Math.min(100-left,(t.duration>0?t.duration:Math.max(0,total-t.start))/total*100));bar.style.cssText='height:100%;margin-left:'+left+'%;width:'+width+'%;background:#16a34a;border-radius:8px';lane.append(bar);row.append(name,lane);host.append(row)});
  if(!host.children.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Add voiceover, music or sound effects to see track placement.';host.append(empty)}
+ const timelineHost=$('sceneTimeline');if(timelineHost&&typeof renderMasterSixTrackTimeline==='function')renderMasterSixTrackTimeline(timelineHost);
 }
 async function drawExtraTrackWaveform(track,canvas,index){
  try{
@@ -2890,6 +2891,12 @@ window.addEventListener('DOMContentLoaded',()=>{
  const panel=document.getElementById('keyframe-heading')?.closest('section');
  if(!panel||panel.dataset.sheetHeaderReady==='true')return;
  panel.dataset.sheetHeaderReady='true';
+ const actionSource=panel.querySelector('.row:has(#addKeyframe)')||panel.querySelector('#addKeyframe')?.parentElement;
+ if(actionSource&&!panel.querySelector('.keyframe-action-row')){
+  const actionRow=document.createElement('div');actionRow.className='keyframe-action-row';actionRow.setAttribute('role','group');actionRow.setAttribute('aria-label','Keyframe navigation and add controls');
+  const prev=panel.querySelector('#prevKeyframe'),add=panel.querySelector('#addKeyframe'),next=panel.querySelector('#nextKeyframe');
+  if(prev&&add&&next){prev.textContent='Prev ◇';add.textContent='Add Keyframe ◇';next.textContent='Next ◇';actionRow.append(prev,add,next);actionSource.before(actionRow);}
+ }
  const defaults={zoom:'100',rotation:'0',posX:'0',posY:'0',opacity:'100'};
  panel.querySelector('#resetAccessibleKeyframes')?.addEventListener('click',()=>{
   Object.entries(defaults).forEach(([id,value])=>{const input=document.getElementById(id);if(input){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}});
@@ -2955,6 +2962,12 @@ body.editing-stage .bottom-nav{display:none!important}
 .master-track-empty{position:absolute;left:8px;top:7px;color:#777;font-size:.66rem;pointer-events:none}
 .master-track-playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;z-index:5;pointer-events:none}
 @media(max-width:390px){.master-track-row{grid-template-columns:68px minmax(480px,1fr)}}
+</style>
+<style id="master-keyframe-action-style">
+.keyframe-action-row{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px;margin:12px 0}
+.keyframe-action-row button{min-height:52px!important;padding:8px 5px!important;background:#1a1a1f!important;color:#fff!important;border:0!important}
+.keyframe-action-row #addKeyframe{background:#fff!important;color:#000!important}
+input[inputmode=decimal]{font-variant-numeric:tabular-nums}
 </style>
 </body></html>
 
