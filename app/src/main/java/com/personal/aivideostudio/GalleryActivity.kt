@@ -46,6 +46,7 @@ class GalleryActivity : Activity() {
     private lateinit var videosTab: Button
     private lateinit var allTab: Button
     private lateinit var albumButton: Button
+    private lateinit var selectAllButton: Button
     private var activeAlbum = "All Albums"
     private val albumNames = mutableListOf("All Albums", "Camera", "Downloads", "WhatsApp", "Images", "Videos")
     private var activeFilter = FILTER_ALL
@@ -156,7 +157,18 @@ class GalleryActivity : Activity() {
                     .show()
             }
         }
-        albumRow.addView(albumButton, LinearLayout.LayoutParams(0, 52, 1f))
+        albumRow.addView(albumButton, LinearLayout.LayoutParams(0, 52, 1f).apply { marginEnd = 8 })
+        selectAllButton = Button(this).apply {
+            text = "Select All"
+            contentDescription = "Select all photos and videos in the current album"
+            textSize = 15f
+            isAllCaps = false
+            minHeight = 52
+            setTextColor(Color.BLACK)
+            setBackgroundColor(Color.WHITE)
+            setOnClickListener { toggleSelectAllVisibleItems() }
+        }
+        albumRow.addView(selectAllButton, LinearLayout.LayoutParams(0, 52, 1f))
         root.addView(albumRow, LinearLayout.LayoutParams(-1, -2))
 
         photosTab.setOnClickListener { setFilter(FILTER_PHOTOS) }
@@ -194,9 +206,9 @@ class GalleryActivity : Activity() {
             text = "Import 0 items"
             textSize = 16f
             isAllCaps = false
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.rgb(22, 163, 74))
-            contentDescription = "Add 0 selected photos and 0 selected videos"
+            setTextColor(Color.BLACK)
+            setBackgroundColor(Color.WHITE)
+            contentDescription = "Import 0 selected photos and 0 selected videos"
             minHeight = 56
             setOnClickListener { returnSelection() }
         }
@@ -252,7 +264,7 @@ class GalleryActivity : Activity() {
             "Camera" -> byType.filter { it.relativePath.contains("DCIM/Camera", true) || it.folderName.equals("Camera", true) }
             "Downloads" -> byType.filter { it.relativePath.contains("Download", true) || it.folderName.equals("Downloads", true) }
             "WhatsApp" -> byType.filter { it.relativePath.contains("WhatsApp", true) || it.folderName.contains("WhatsApp", true) }
-            "Images" -> byType.filter { !it.isVideo && (it.relativePath.contains("Images", true) || it.folderName.contains("Image", true) || it.relativePath.contains("Pictures", true)) }
+            "Images" -> byType.filter { !it.isVideo }
             "Videos" -> byType.filter { it.isVideo }
             else -> byType.filter { it.folderName.equals(album, true) }
         }
@@ -260,6 +272,7 @@ class GalleryActivity : Activity() {
         items.addAll(byAlbum)
         adapter.notifyDataSetChanged()
         grid.setSelection(0)
+        updateSelectionControls()
     }
 
     private fun updateAlbumOptions() {
@@ -272,6 +285,7 @@ class GalleryActivity : Activity() {
         activeAlbum = albumNames.firstOrNull { it.equals(previous, true) } ?: "All Albums"
         albumButton.text = if (activeAlbum == "All Albums") "Albums" else "Albums: " + activeAlbum
         albumButton.contentDescription = "Open Albums. Current album: " + activeAlbum
+        updateSelectionControls()
     }
 
     private fun updateFilterButtons() {
@@ -337,7 +351,42 @@ class GalleryActivity : Activity() {
             selected.add(item.uri)
         }
         updateCount()
+        updateSelectionControls()
         adapter.notifyDataSetChanged()
+    }
+
+    private fun toggleSelectAllVisibleItems() {
+        if (items.isEmpty()) {
+            announceForAccessibility("No media items in this album")
+            return
+        }
+        val allVisibleSelected = items.all { selected.contains(it.uri) }
+        if (allVisibleSelected) {
+            items.forEach { selected.remove(it.uri) }
+            announceForAccessibility("All media in this album unselected")
+        } else {
+            // Add from the bottom of the visible grid to the top. Individual items
+            // can still be toggled without changing the selection of other items.
+            items.asReversed().forEach { selected.add(it.uri) }
+            announceForAccessibility(items.size.toString() + " media items selected in this album")
+        }
+        updateCount()
+        updateSelectionControls()
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun updateSelectionControls() {
+        if (!::selectAllButton.isInitialized) return
+        val allVisibleSelected = items.isNotEmpty() && items.all { selected.contains(it.uri) }
+        selectAllButton.text = if (allVisibleSelected) "Unselect All" else "Select All"
+        selectAllButton.contentDescription = if (allVisibleSelected) {
+            "Unselect all " + items.size + " photos and videos in the current album"
+        } else {
+            "Select all " + items.size + " photos and videos in the current album. " +
+                items.count { selected.contains(it.uri) } + " currently selected"
+        }
+        selectAllButton.isEnabled = items.isNotEmpty()
+        selectAllButton.alpha = if (items.isEmpty()) 0.55f else 1f
     }
 
     private fun updateCount() {
@@ -356,7 +405,7 @@ class GalleryActivity : Activity() {
             android.widget.Toast.makeText(this, "Select at least one photo or video first.", android.widget.Toast.LENGTH_SHORT).show()
             return
         }
-        val uris = selected.toList()
+        // Import order is bottom-to-top in the displayed gallery: oldest/bottom item first, newest/top item last.\n        val selectedUris = selected.toSet()\n        val uris = allItems.asReversed().map { it.uri }.filter { selectedUris.contains(it) }
         val result = Intent().apply {
             data = uris.first()
             clipData = android.content.ClipData.newUri(contentResolver, "Selected media", uris.first()).also { clip ->
