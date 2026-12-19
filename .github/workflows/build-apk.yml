@@ -129,7 +129,6 @@ jobs:
           fi
       - name: Prepare stable signing key
         if: github.event_name == 'workflow_dispatch' && steps.signing.outputs.stable == 'true'
-        if: steps.signing.outputs.stable == 'true'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
