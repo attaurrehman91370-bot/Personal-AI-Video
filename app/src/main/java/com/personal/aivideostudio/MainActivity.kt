@@ -504,8 +504,6 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun cancelWhisperModelDownload() {
             WhisperModelManager.cancel()
-        whisperTranscriptionTask?.cancel(true)
-        whisperExecutor.shutdownNow()
         }
 
         @JavascriptInterface
