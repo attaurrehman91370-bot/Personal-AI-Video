@@ -157,3 +157,8 @@
 - Corrected the startup status from 1.1.1 to the current Android app version 1.1.3.
 - Removed the stale claim that AI models require first-use internet downloads. Startup guidance now distinguishes bundled offline image labels from Whisper transcription and AI background-removal models, which are not bundled.
 - Updated HTML and changelog files were fetched back and verified. Runtime display and TalkBack announcement still require device testing.
+
+### Documentation audit - Android build instructions
+- Corrected `README-ANDROID.md`: normal pushes run validation and Kotlin compilation only; APK assembly and artifact upload require a manual workflow run.
+- Clarified signed-release versus temporary-debug APK behavior and removed the outdated claim that Whisper/AI models download on first use. Documented the actual bundled image-labeling and pending device-test status.
+- The README and changelog were fetched back and verified.
