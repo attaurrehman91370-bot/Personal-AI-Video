@@ -309,6 +309,39 @@ jobs:
               raise SystemExit("Theme styling must remain outside the locked Editor stage.")
           print("Settings audit passed: built-in themes, five replaceable custom image slots, language, accessibility, project defaults, storage, privacy and about.")
           PY
+      - name: Validate GitHub app update and installer integration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          kotlin = Path("app/src/main/java/com/personal/aivideostudio/MainActivity.kt").read_text(encoding="utf-8")
+          manifest = Path("app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+          workflow = Path(".github/workflows/publish-release.yml").read_text(encoding="utf-8")
+          required_html = [
+              "app-update-heading", "checkAppUpdates", "releases/latest",
+              "version.json", "Vision-Craft-Studio.apk", "Download and Install Update",
+              "window.__appUpdateStatus", "getAppVersionCode"
+          ]
+          required_kotlin = [
+              "fun getAppVersionCode()", "fun getAppVersionName()",
+              "fun startUpdateDownload(downloadUrl: String)",
+              "DownloadManager.ACTION_DOWNLOAD_COMPLETE",
+              "ACTION_MANAGE_UNKNOWN_APP_SOURCES",
+              "application/vnd.android.package-archive",
+              "Personal-AI-Video/releases/download/"
+          ]
+          missing = [x for x in required_html if x not in html]
+          missing += [x for x in required_kotlin if x not in kotlin]
+          if "android.permission.REQUEST_INSTALL_PACKAGES" not in manifest:
+              missing.append("REQUEST_INSTALL_PACKAGES manifest permission")
+          if "workflow_run:" not in workflow or "workflow_run.conclusion == 'success'" not in workflow:
+              missing.append("release must wait for successful main CI")
+          if "Vision-Craft-Studio.apk" not in workflow or "version.json" not in workflow:
+              missing.append("release APK and version metadata assets")
+          if missing:
+              raise SystemExit("App update integration is incomplete: " + ", ".join(missing))
+          print("App update integration passed: GitHub release check, version comparison, trusted APK download, Android installer handoff and CI-gated release publishing.")
+          PY
       - name: Check stable update signing secrets
         id: signing
         env:
