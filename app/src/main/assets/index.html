@@ -640,6 +640,49 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 
 
 
+
+<style id="locked-reference-ui-overrides">
+:root{color-scheme:dark;--bg:#000!important;--panel:#0c0c0f!important;--panel2:#141417!important;--text:#fff!important;--muted:#8e8e93!important;--accent:#fff!important;--line:transparent!important}
+html,body{background:#000!important;color:#fff!important}
+body.editing-stage{height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))!important}
+body.editing-stage>main{height:calc(100dvh - env(safe-area-inset-top) - 72px - env(safe-area-inset-bottom))!important;max-height:calc(100dvh - env(safe-area-inset-top) - 72px - env(safe-area-inset-bottom))!important;overflow:hidden!important;padding:0 10px 4px!important;margin:0!important;max-width:none!important}
+body.editing-stage .tab-page{height:100%!important;max-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;display:flex!important;flex-direction:column!important;gap:8px!important;scrollbar-width:none!important}
+body.editing-stage .tab-page::-webkit-scrollbar{display:none}
+body.editing-stage #page-edit{overflow:hidden!important;display:flex!important;flex-direction:column!important}
+body.editing-stage #page-edit>section[aria-labelledby="preview-heading"]{order:0;flex:0 0 auto!important;background:#000!important;border:0!important;padding:0!important;margin:0!important}
+body.editing-stage #preview{aspect-ratio:9/16!important;width:auto!important;height:min(39dvh,390px)!important;max-height:39dvh!important;min-height:0!important;max-width:min(100%,220px)!important;margin:0 auto!important;border:0!important;border-radius:0!important;background:#000!important}
+body.editing-stage #preview img,body.editing-stage #preview video{max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+body.editing-stage #page-edit>section[aria-label="Editing tool categories"]{order:1;flex:0 0 auto!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important}
+body.editing-stage .editor-tools{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;overscroll-behavior-x:contain!important;gap:9px!important;padding:7px 4px 10px!important;margin:0!important;scrollbar-width:none!important}
+body.editing-stage .editor-tools::-webkit-scrollbar{display:none}
+body.editing-stage .editor-tools button{flex:0 0 78px!important;width:78px!important;min-width:78px!important;max-width:78px!important;height:72px!important;min-height:72px!important;padding:7px 4px!important;gap:5px!important;scroll-snap-align:start!important;border:0!important;border-radius:11px!important;background:#1a1a1f!important;color:#fff!important}
+body.editing-stage .editor-tools button .tool-icon{font-size:1.55rem!important;line-height:1.15!important;color:#fff!important}
+body.editing-stage .editor-tools button .tool-label{font-size:.72rem!important;font-weight:650!important;line-height:1.1!important;color:#fff!important;white-space:nowrap!important}
+body.editing-stage .editor-tools button[aria-pressed=true]{background:#303036!important;box-shadow:inset 0 -3px #fff!important}
+body.editing-stage .keyframe-dock{display:none!important}
+body.editing-stage #editorToolStatus,body.editing-stage .nav-hint,body.editing-stage footer{display:none!important}
+body.editing-stage .bottom-nav{height:0!important;min-height:0!important;overflow:visible!important;padding:0!important;border:0!important;background:transparent!important}
+body.editing-stage .bottom-nav button{display:none!important}
+body.dashboard-stage{height:100dvh!important;overflow:hidden!important;padding:env(safe-area-inset-top) 0 calc(62px + env(safe-area-inset-bottom))!important}
+body.dashboard-stage>main{height:calc(100dvh - env(safe-area-inset-top) - 62px - env(safe-area-inset-bottom))!important;overflow-y:auto!important;padding:28px 22px 16px!important;max-width:none!important}
+.home-screen{display:flex!important;flex-direction:column!important;gap:28px!important;max-width:620px!important;margin:0 auto!important;padding:7vh 0 12px!important}
+.home-top-space{height:5vh;min-height:22px}
+.home-hero{display:flex!important;align-items:center!important;gap:8px!important;background:transparent!important;border:0!important;padding:0!important;width:100%!important;text-align:center!important}
+.home-new-project{width:100%!important;min-height:70px!important;background:#151518!important;border:0!important;border-radius:16px!important;color:#fff!important;font-size:1.15rem!important;font-weight:750!important}
+.home-hero>p{margin:0!important;color:#8e8e93!important;font-size:.9rem!important}
+.home-projects{margin-top:22px!important}
+.home-section-head{display:flex!important;align-items:center!important;justify-content:space-between!important}
+.home-section-head h3{font-size:1.15rem!important;color:#fff!important}
+.home-see-all{background:transparent!important;border:0!important;color:#8e8e93!important;min-height:44px!important}
+.home-empty-projects{border:0!important;background:transparent!important;color:#8e8e93!important}
+.bottom-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1200!important;display:flex!important;justify-content:space-around!important;align-items:center!important;gap:4px!important;height:auto!important;min-height:60px!important;overflow:hidden!important;padding:5px 8px calc(5px + env(safe-area-inset-bottom))!important;background:#0a0a0c!important;border:0!important}
+.bottom-nav .home-bottom-nav{display:none!important;flex:1 1 0!important;min-width:0!important;min-height:52px!important;background:transparent!important;border:0!important;color:#8e8e93!important;font-size:.82rem!important}
+body.dashboard-stage .bottom-nav .home-bottom-nav{display:block!important}
+body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]{color:#fff!important;font-weight:750!important}
+body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:#fff;margin:3px auto 0}
+.keyframe-panel-bottom{background:#0c0c0f!important;border:0!important;border-radius:16px!important}
+@media(max-width:390px){body.editing-stage .editor-tools button{flex-basis:76px!important;width:76px!important;min-width:76px!important}}
+</style>
 </head>
 <body>
 <header class="app-header"><div class="brand-title"><h1>Vision Craft Studio</h1><p>Private mobile editing workspace</p></div><div class="editor-top-actions" id="editorTopActions" hidden><button type="button" id="editorAddMedia" aria-label="Add more photos or videos to the current project">＋ Add media</button><button type="button" id="topExportButton" class="top-export" aria-label="Export current video">Export</button><button type="button" id="openExportSettings" aria-label="Open export settings">Settings</button><label class="ratio-top-label" for="topAspectRatio">Ratio</label><select id="topAspectRatio" aria-label="Video aspect ratio"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="3:2">3:2</option><option value="2:3">2:3</option><option value="21:9">21:9</option></select></div></header>
@@ -985,16 +1028,18 @@ try{
   textPanel.append(textTitle,textHelp,titleBlock);pages['text-story'].appendChild(textPanel);
  }
  const editToolbar=document.createElement('section');editToolbar.className='panel wide';editToolbar.setAttribute('aria-label','Editing tool categories');
- editToolbar.innerHTML=`<h2>Editor Tools</h2><p class="help">Choose a tool category. Each category opens its own workspace.</p><div class="editor-tools" role="toolbar" aria-label="Editor tool categories">
-  <button type="button" data-tool="audio" aria-pressed="false"><span class="tool-icon" aria-hidden="true">♫</span><span class="tool-label">Audio Studio</span></button>
-  <button type="button" data-tool="text" aria-pressed="false"><span class="tool-icon" aria-hidden="true">T</span><span class="tool-label">Text Library</span></button>
-  <button type="button" data-tool="background" aria-pressed="false"><span class="tool-icon" aria-hidden="true">▧</span><span class="tool-label">Background</span></button>
-  <button type="button" data-tool="effects" aria-pressed="false"><span class="tool-icon" aria-hidden="true">✧</span><span class="tool-label">Effects</span></button>
-  <button type="button" data-tool="adjust" aria-pressed="false"><span class="tool-icon" aria-hidden="true">◒</span><span class="tool-label">Adjust</span></button>
+ editToolbar.innerHTML=`<div class="editor-tools" role="toolbar" aria-label="Editor tools. Swipe horizontally to explore all tools.">
+  <button type="button" data-tool="edit" aria-pressed="true" aria-label="Edit tools"><span class="tool-icon" aria-hidden="true">✂</span><span class="tool-label">Edit</span></button>
+  <button type="button" data-tool="split" aria-pressed="false" aria-label="Split clip at playhead"><span class="tool-icon" aria-hidden="true">⌁</span><span class="tool-label">Split</span></button>
+  <button type="button" data-tool="keyframe" aria-pressed="false" aria-label="Open keyframe controls"><span class="tool-icon" aria-hidden="true">◇</span><span class="tool-label">Keyframe</span></button>
+  <button type="button" data-tool="audio" aria-pressed="false"><span class="tool-icon" aria-hidden="true">♫</span><span class="tool-label">Audio</span></button>
+  <button type="button" data-tool="text" aria-pressed="false"><span class="tool-icon" aria-hidden="true">T</span><span class="tool-label">Text</span></button>
+  <button type="button" data-tool="overlay" aria-pressed="false"><span class="tool-icon" aria-hidden="true">▣</span><span class="tool-label">Overlay</span></button>
+  <button type="button" data-tool="effects" aria-pressed="false"><span class="tool-icon" aria-hidden="true">✧</span><span class="tool-label">FX</span></button>
   <button type="button" data-tool="filter" aria-pressed="false"><span class="tool-icon" aria-hidden="true">◐</span><span class="tool-label">Filter</span></button>
-  <button type="button" data-tool="captions" aria-pressed="false"><span class="tool-icon" aria-hidden="true">CC</span><span class="tool-label">Captions</span></button>
-  <button type="button" data-tool="transition" aria-pressed="false"><span class="tool-icon" aria-hidden="true">⇄</span><span class="tool-label">Transition</span></button>
-  <button type="button" data-tool="edit" aria-pressed="true"><span class="tool-icon" aria-hidden="true">✂</span><span class="tool-label">Edit</span></button>
+  <button type="button" data-tool="adjust" aria-pressed="false"><span class="tool-icon" aria-hidden="true">◒</span><span class="tool-label">Adjust</span></button>
+  <button type="button" data-tool="ratio" aria-pressed="false"><span class="tool-icon" aria-hidden="true">▤</span><span class="tool-label">Ratio</span></button>
+  <button type="button" data-tool="speed" aria-pressed="false"><span class="tool-icon" aria-hidden="true">◷</span><span class="tool-label">Speed</span></button>
  </div><p id="editorToolStatus" class="status editor-tool-status" role="status" aria-live="polite">Edit workspace selected.</p><div class="keyframe-dock"><button type="button" id="openKeyframing" aria-label="Open accessible keyframing controls">◇ Keyframing</button><span>Motion keyframes</span></div></section>`;
  main.insertBefore(editToolbar,pages.edit);
  const keyframeDock=editToolbar.querySelector('.keyframe-dock');
@@ -1011,9 +1056,14 @@ try{
  editToolbar.hidden=false;
  showEditToolPanel('edit');
  editToolbar.querySelector('#openKeyframing')?.addEventListener('click',()=>{showEditToolPanel('keyframes');document.getElementById('addKeyframe')?.focus({preventScroll:true});});
- const toolTargets={edit:'selectAnimationButton',adjust:'effectBrightness',effects:'effectBlur',filter:'filterPreset',text:'text-story-heading',audio:'audio-page-heading',background:'backgroundInfo',transition:'transition',captions:'subtitle-heading'};
+ const toolTargets={edit:'selectAnimationButton',adjust:'effectBrightness',effects:'effectBlur',filter:'filterPreset',text:'text-story-heading',audio:'audio-page-heading',overlay:'backgroundInfo',ratio:'topAspectRatio',speed:'speed',transition:'transition',captions:'subtitle-heading'};
  editToolbar.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{
   const tool=btn.dataset.tool;editToolbar.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',x===btn?'true':'false'));
+  if(tool==='keyframe'){showEditToolPanel('keyframes');document.getElementById('keyframe-heading')?.scrollIntoView({behavior:'auto',block:'start'});document.getElementById('addKeyframe')?.focus({preventScroll:true});announce('editorToolStatus','Accessible keyframe controls opened.');return;}
+  if(tool==='split'){document.getElementById('splitScene')?.click();announce('editorToolStatus','Split command sent to the current timeline scene.');return;}
+  if(tool==='ratio'){activate('edit',true);document.getElementById('topAspectRatio')?.focus({preventScroll:true});announce('editorToolStatus','Aspect ratio controls opened.');return;}
+  if(tool==='speed'){activate('edit',true);document.getElementById('motion')?.focus({preventScroll:true});announce('editorToolStatus','Speed and motion controls opened.');return;}
+  if(tool==='overlay'){activate('background',true);document.getElementById('backgroundInfo')?.scrollIntoView({behavior:'auto',block:'start'});announce('editorToolStatus','Overlay and background controls opened.');return;}
   if(tool==='audio'){activate('audio',true);document.getElementById('audio-page-heading')?.scrollIntoView({behavior:'auto',block:'start'});announce('editorToolStatus','Audio Studio opened.');return}
   if(tool==='text'){activate('text-story',true);document.getElementById('text-story-heading')?.scrollIntoView({behavior:'auto',block:'start'});document.getElementById('titleText')?.focus({preventScroll:true});announce('editorToolStatus','Text Library opened.');return}
   if(tool==='captions'){activate('subtitles',true);document.getElementById('subtitle-heading')?.scrollIntoView({behavior:'auto',block:'start'});announce('editorToolStatus','Captions workspace opened. Urdu captions and subtitle timing controls are available.');return}
@@ -1068,28 +1118,15 @@ try{
  const footer=document.querySelector('footer');if(footer)pages.more.appendChild(footer);
  const home=document.createElement('section');home.id='homeScreen';home.className='home-screen';home.setAttribute('aria-labelledby','home-title');
  home.innerHTML=`
-  <div class="home-dashboard-head">
-   <div class="home-brand"><span class="home-brand-mark" aria-hidden="true">VC</span><div><h2 id="home-title">Vision Craft Studio</h2><p>Professional video editing</p></div></div>
-   <button type="button" class="home-settings" data-home-action="settings" aria-label="Settings and app options">Settings</button>
-  </div>
+  <div class="home-top-space" aria-hidden="true"></div>
   <section class="home-hero" aria-label="Create a project">
-   <div><span class="home-eyebrow">YOUR CREATIVE WORKSPACE</span><h3>Turn your moments into stories.</h3><p>Start with photos or videos. Edit, add sound and export in one place.</p></div>
-   <button type="button" class="home-new-project" data-home-action="new" aria-label="New Project. Start a fresh video editing project"><span aria-hidden="true">＋</span> New Project</button>
-  </section>
-  <section class="home-quick-tools" aria-labelledby="quick-tools-title">
-   <div class="home-section-head"><h3 id="quick-tools-title">Quick Tools</h3><span>SHORTCUTS</span></div>
-   <div class="home-quick-grid">
-    <button type="button" class="quick-tool" data-home-tool="subtitles"><span class="quick-tool-icon" aria-hidden="true">CC</span><span>Auto Captions</span></button>
-    <button type="button" class="quick-tool" data-home-tool="background"><span class="quick-tool-icon" aria-hidden="true">BG</span><span>Remove BG</span></button>
-    <button type="button" class="quick-tool" data-home-tool="ratio"><span class="quick-tool-icon" aria-hidden="true">▣</span><span>Aspect Ratio</span></button>
-    <button type="button" class="quick-tool" data-home-tool="audio"><span class="quick-tool-icon" aria-hidden="true">♫</span><span>Audio Studio</span></button>
-   </div>
+   <button type="button" class="home-new-project" data-home-action="new" aria-label="New project. Create a video or photo project."><span aria-hidden="true">＋</span> New Project</button>
+   <p>Import video or photos</p>
   </section>
   <section class="home-projects" aria-labelledby="home-projects-title">
-   <div class="home-section-head"><h3 id="home-projects-title">Your Projects</h3><span>RECENT</span></div>
-   <div class="home-empty-projects" id="homeEmptyProjects"><span class="empty-project-icon" aria-hidden="true">▧</span><strong>No projects yet</strong><p>Your saved editing projects will appear here.</p><button type="button" data-home-action="new">Create your first project</button></div>
+   <div class="home-section-head"><h3 id="home-projects-title">Recent Projects</h3><button type="button" class="home-see-all" data-home-nav="recent">See All</button></div>
+   <div class="home-empty-projects" id="homeEmptyProjects"><span class="empty-project-icon" aria-hidden="true">▧</span><strong>No recent projects</strong><p>Your saved projects and drafts will appear here.</p></div>
   </section>
-  <p class="home-footnote">Your media stays on this device. No uploads to an external server.</p>
  `;
  const resumeBanner=document.createElement('section');
  resumeBanner.id='resumeDraftBanner';resumeBanner.className='home-hero';resumeBanner.hidden=true;resumeBanner.setAttribute('aria-labelledby','resumeDraftHeading');
@@ -1098,19 +1135,22 @@ try{
  resumeBanner.querySelector('#resumeDraftButton').addEventListener('click',restoreAutosave);
  resumeBanner.querySelector('#discardDraftButton').addEventListener('click',async()=>{try{const db=await openAutosaveDB();await new Promise((resolve,reject)=>{const tx=db.transaction('recovery','readwrite');tx.objectStore('recovery').delete('latest');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});resumeBanner.hidden=true;const status=document.getElementById('autosaveStatus');if(status)status.textContent='Recovery draft discarded.';announce('pageStatus','Autosaved draft discarded. Current project and saved files were not changed.');}catch(error){announce('pageStatus','Could not discard recovery draft: '+(error.message||'storage error'));}});
  main.insertBefore(home,main.firstChild);
- const nav=document.createElement('nav');nav.className='bottom-nav';nav.setAttribute('aria-label','Editing tools navigation');nav.setAttribute('role','navigation');
+ const nav=document.createElement('nav');nav.className='bottom-nav';nav.setAttribute('aria-label','App navigation');nav.setAttribute('role','navigation');
  const buttons=[];
  const homeButton=document.createElement('button');homeButton.type='button';homeButton.id='tab-home';homeButton.className='home-nav';homeButton.setAttribute('aria-controls','homeScreen');homeButton.setAttribute('aria-current','page');homeButton.tabIndex=0;homeButton.textContent='Dashboard';homeButton.hidden=true;homeButton.setAttribute('aria-hidden','true');homeButton.tabIndex=-1;nav.appendChild(homeButton);
- const editorGroups=sectionGroups.filter(g=>g.id!=='media');
+ const editorGroups=sectionGroups.filter(g=>!['media','export','more'].includes(g.id));
  editorGroups.forEach((g)=>{const b=document.createElement('button');b.type='button';b.id='tab-'+g.id;b.setAttribute('aria-controls',g.id==='timeline'?'page-edit':'page-'+g.id);b.tabIndex=0;b.textContent=g.label;b.addEventListener('click',()=>{if(g.id==='timeline'){activate('edit',true,'timeline');document.getElementById('timeline-heading')?.scrollIntoView({behavior:'auto',block:'start'});return;}activate(g.id,true);});b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const step=e.key==='ArrowRight'?1:-1;const next=(editorGroups.indexOf(g)+step+editorGroups.length)%editorGroups.length;buttons[next].focus({preventScroll:true});if(editorGroups[next].id==='timeline'){activate('edit',false,'timeline');document.getElementById('timeline-heading')?.scrollIntoView({behavior:'auto',block:'start'});}else activate(editorGroups[next].id,false)}});nav.appendChild(b);buttons.push(b)});
+ const homeNavButtons=[];
+ [['projects','Projects'],['recent','Recent'],['settings','Settings']].forEach(([key,label])=>{const b=document.createElement('button');b.type='button';b.className='home-bottom-nav';b.dataset.homeNav=key;b.textContent=label;b.setAttribute('aria-label',label+' tab');b.setAttribute('aria-current',key==='projects'?'page':'false');b.addEventListener('click',()=>{if(key==='settings'){activate('more',true);refreshNativeCacheUsage();return;}showHome(true);if(key==='recent'){document.getElementById('home-projects-title')?.scrollIntoView({behavior:'auto',block:'start'});announce('pageStatus','Recent projects and drafts.');}});nav.appendChild(b);homeNavButtons.push(b)});
+ home.querySelectorAll('[data-home-nav="recent"]').forEach(b=>b.addEventListener('click',()=>{showHome(true);announce('pageStatus','Recent projects and drafts.');}));
  const hint=document.createElement('p');hint.className='nav-hint';hint.textContent='Editing tools. Choose a workspace from the navigation.';
  document.body.appendChild(hint);document.body.appendChild(nav);
  const status=document.createElement('p');status.id='pageStatus';status.className='status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent='Dashboard. Start a new project.';main.insertBefore(status,home.nextSibling);
  const topExport=document.getElementById('topExportButton');
  const addMediaButton=document.getElementById('editorAddMedia');
  addMediaButton?.addEventListener('click',()=>{const picker=document.getElementById('images');if(!picker)return;appendMediaMode=true;picker.value='';announce('pageStatus','Choose additional photos or videos. Existing media and timeline clips will be kept.');picker.click();});
- function setStage(stage){const editing=stage==='editing',dashboard=stage==='dashboard';nav.hidden=!editing;hint.hidden=!editing;const actions=document.getElementById('editorTopActions');if(actions)actions.hidden=!editing;if(topExport)topExport.hidden=!editing;document.body.classList.toggle('editing-stage',editing);document.body.classList.toggle('setup-stage',!editing);document.body.classList.toggle('dashboard-stage',dashboard);}
- function selectNav(id){buttons.forEach(b=>{const selected=b.id==='tab-'+id;if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');b.tabIndex=0})}
+ function setStage(stage){const editing=stage==='editing',dashboard=stage==='dashboard';nav.hidden=!(editing||dashboard);buttons.forEach(b=>b.hidden=!editing);homeNavButtons.forEach(b=>b.hidden=!dashboard);hint.hidden=!editing;const actions=document.getElementById('editorTopActions');if(actions)actions.hidden=!editing;if(topExport)topExport.hidden=!editing;document.body.classList.toggle('editing-stage',editing);document.body.classList.toggle('setup-stage',!editing);document.body.classList.toggle('dashboard-stage',dashboard);}
+ function selectNav(id){buttons.forEach(b=>{const selected=b.id==='tab-'+id;if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');b.tabIndex=0});homeNavButtons.forEach(b=>{const selected=b.dataset.homeNav===(id==='home'?'projects':id);if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');})}
  function activate(id,shouldAnnounce,navId){const changed=activeEditorPage!==id;activeEditorPage=id;home.hidden=true;sectionGroups.forEach(g=>{pages[g.id].hidden=g.id!==id});selectNav(navId||id);setStage(id==='media'?'import':'editing');if(changed&&pages[id])pages[id].scrollTop=0;if(shouldAnnounce)status.textContent=(sectionGroups.find(g=>g.id===(navId||id))?.label||sectionGroups.find(g=>g.id===id).label)+' tools opened.';}
  function showHome(shouldAnnounce){activeEditorPage='home';activeEditTool='edit';sectionGroups.forEach(g=>{pages[g.id].hidden=true});home.hidden=false;selectNav('home');setStage('dashboard');if(shouldAnnounce)status.textContent='Dashboard. New Project available.';}
  
