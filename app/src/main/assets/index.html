@@ -770,7 +770,7 @@ body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{cont
 </section>
 
 <section class="panel" aria-labelledby="keyframe-heading">
-<h2 id="keyframe-heading">3. Accessible keyframe controls</h2>
+<div class="keyframe-sheet-header"><button type="button" id="resetAccessibleKeyframes" aria-label="Reset current keyframe values to defaults">Reset</button><h2 id="keyframe-heading">Keyframe</h2><button type="button" id="doneAccessibleKeyframes" aria-label="Done. Close keyframe controls and return to editor tools">Done</button></div>
 <p class="help">Use labeled numeric controls. You do not need to drag a visual timeline.</p>
 <div class="controls">
 <div><label for="zoom">Zoom (%)</label><input id="zoom" type="number" min="10" max="500" value="100" step="1"></div>
@@ -2802,6 +2802,31 @@ window.addEventListener('DOMContentLoaded',()=>{
   plus.addEventListener('click',()=>change(1));minus.addEventListener('click',()=>change(-1));
   value.addEventListener('change',()=>{const n=Number(value.value);if(!Number.isFinite(n)){render();status.textContent='Enter a valid number for '+cfg.name+'.';return;}const next=Math.max(cfg.min,Math.min(cfg.max,n));input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));render();status.textContent=cfg.name+' '+next+cfg.unit+'.';});
   input.addEventListener('input',render);row.append(plus,value,minus);controls.before(row);render();
+ });
+})();
+</script>
+
+<style id="keyframe-sheet-header-style">
+.keyframe-sheet-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:12px}
+.keyframe-sheet-header h2{margin:0;text-align:center;font-size:1.05rem;color:#fff}
+.keyframe-sheet-header button{min-width:64px;min-height:48px;padding:8px 12px;border:0;border-radius:10px;background:#1a1a1f;color:#fff;font-weight:650}
+.keyframe-sheet-header button:last-child{justify-self:end;background:#fff;color:#000}
+</style>
+<script id="keyframe-sheet-header-logic">
+(function(){
+ const panel=document.getElementById('keyframe-heading')?.closest('section');
+ if(!panel||panel.dataset.sheetHeaderReady==='true')return;
+ panel.dataset.sheetHeaderReady='true';
+ const defaults={zoom:'100',rotation:'0',posX:'0',posY:'0',opacity:'100'};
+ panel.querySelector('#resetAccessibleKeyframes')?.addEventListener('click',()=>{
+  Object.entries(defaults).forEach(([id,value])=>{const input=document.getElementById(id);if(input){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}});
+  panel.querySelectorAll('.keyframe-stepper-value').forEach(input=>input.dispatchEvent(new Event('change',{bubbles:true})));
+  const status=document.getElementById('keyframeStatus');if(status)status.textContent='Current keyframe values reset to defaults.';
+  window.AndroidMedia?.hapticFeedback?.('tick');
+ });
+ panel.querySelector('#doneAccessibleKeyframes')?.addEventListener('click',()=>{
+  document.querySelector('#page-edit .editor-tools [data-tool="edit"]')?.focus({preventScroll:true});
+  const status=document.getElementById('editorToolStatus');if(status)status.textContent='Keyframe controls closed. Back to Edit tools.';
  });
 })();
 </script>
