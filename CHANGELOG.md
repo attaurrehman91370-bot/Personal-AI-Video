@@ -114,3 +114,7 @@
 - Removed the unused browser-side Whisper model loader, audio resampling path, and inactive transcription controls. The subtitles workspace now states the actual model limitation and points users to manual transcript entry or SRT import.
 - Removed the unreachable MODNet browser inference implementation and its obsolete stop/progress state. AI background removal now reports that the runtime and model are not bundled; color removal and manual replacement backgrounds remain available.
 - Preserved the timestamp-cue helper used by Auto Edit's narration segmentation. Updated WebView source was fetched back and verified; Android compilation and device testing remain pending.
+
+### Phase 5 - Keep CI checks aligned with AI control cleanup
+- Updated the workflow's HTML-control and Android Back-navigation assertions after removing the inactive Whisper and MODNet stop controls. This prevents CI from requiring controls and state that no longer exist.
+- The workflow still runs validation on pushes. APK build and artifact upload steps remain restricted to manual `workflow_dispatch` runs; no APK was requested or built as part of this cleanup.
