@@ -424,7 +424,7 @@ class NativeExportService : Service() {
         stopSelf(currentStartId)
     }
 
-    private fun cancelCurrentExport(message: String, state: String) {
+    private fun cancelCurrentExport(message: String, state: String, notify: Boolean = true) {
         exportGeneration++
         progressTask?.let { handler.removeCallbacks(it) }
         progressTask = null
@@ -433,7 +433,7 @@ class NativeExportService : Service() {
         outputFile?.let { if (it.exists()) it.delete() }
         outputFile = null
         persistState(state, "", message)
-        sendEvent(ACTION_FAILED, 0, message)
+        if (notify) sendEvent(ACTION_FAILED, 0, message)
     }
 
     private fun persistState(state: String, output: String, message: String) {
@@ -471,7 +471,8 @@ class NativeExportService : Service() {
     override fun onTimeout(startId: Int, fgsType: Int) {
         cancelCurrentExport(
             "Android stopped the export because its background processing time limit was reached.",
-            "timeout"
+            "timeout",
+            notify = false
         )
         sendEvent(ACTION_TIMEOUT, 0, "Android stopped the export because its background processing time limit was reached.")
         stopForegroundCompat()
