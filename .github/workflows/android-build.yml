@@ -130,7 +130,7 @@ jobs:
           from pathlib import Path
           html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
           expected = ["edit", "split", "keyframe", "audio", "text", "overlay", "effects", "filter", "adjust", "ratio", "speed"]
-          match = re.search(r'<div class="editor-tools"[^>]*>([\\s\\S]*?)</div>', html)
+          match = re.search(r'<div class="editor-tools"[^>]*>(.*?)</div>', html, re.S)
           if not match:
               raise SystemExit("Editor toolbar is missing.")
           actual = re.findall(r'data-tool="([^"]+)"', match.group(1))
@@ -145,7 +145,7 @@ jobs:
           missing = [item for item in required if item not in html]
           if missing:
               raise SystemExit("Missing locked UI requirements: " + ", ".join(missing))
-          if re.search(r'type=["\\']number["\\']|\\.type=["\\']number["\\']', html):
+          if 'type="number"' in html or "type='number'" in html or ".type='number'" in html or '.type="number"' in html:
               raise SystemExit("Raw numeric input widgets are not allowed; use accessible text/stepper controls.")
           print("Locked UI audit passed: 11 tools in exact order, Recent Projects, six-track timeline, keyframe sheet, accessible playhead and no raw number inputs.")
           PY
