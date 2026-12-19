@@ -34,8 +34,8 @@ jobs:
               print(f"Checking inline JavaScript {index + 1}/{len(scripts)}")
               subprocess.run(["node", "--check", str(path)], check=True)
           PY
-      - name: Compile Android Kotlin sources
-        run: gradle --no-daemon :app:compileDebugKotlin
+      - name: Compile Android Kotlin sources and validate Android packaging metadata
+        run: gradle --no-daemon :app:compileDebugKotlin :app:checkDebugAarMetadata :app:processDebugManifest
       - name: Validate editor controls and accessibility basics
         run: |
           python3 - <<'PY'
@@ -112,6 +112,66 @@ jobs:
               if token not in kotlin:
                   raise SystemExit("Missing Android Back bridge behavior: " + token)
           print("Back navigation audit passed: nested editor tools return to Edit; app exits only when Back is unhandled at the editor root.")
+          PY
+      - name: Validate offline AI and native export integration
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          manifest = ET.parse("app/src/main/AndroidManifest.xml").getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          permissions = {node.attrib.get(android + "name") for node in manifest.findall("uses-permission")}
+          required = {
+              "android.permission.INTERNET",
+              "android.permission.FOREGROUND_SERVICE",
+              "android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING",
+              "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+          }
+          missing = sorted(required - permissions)
+          if missing:
+              raise SystemExit("Missing Android permissions: " + ", ".join(missing))
+          services = manifest.find("application").findall("service")
+          service_node = next((node for node in services if node.attrib.get(android + "name") == ".NativeExportService"), None)
+          if service_node is None or service_node.attrib.get(android + "exported") != "false":
+              raise SystemExit("NativeExportService must exist and remain non-exported")
+          service_types = set(service_node.attrib.get(android + "foregroundServiceType", "").split("|"))
+          if not {"mediaProcessing", "dataSync"}.issubset(service_types):
+              raise SystemExit("NativeExportService foreground-service types are incomplete")
+
+          root = Path("app/src/main/java/com/personal/aivideostudio")
+          manager = (root / "WhisperModelManager.kt").read_text(encoding="utf-8")
+          transcriber = (root / "WhisperTranscriber.kt").read_text(encoding="utf-8")
+          activity = (root / "MainActivity.kt").read_text(encoding="utf-8")
+          service = (root / "NativeExportService.kt").read_text(encoding="utf-8")
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
+
+          for filename in ("tiny-encoder.int8.onnx", "tiny-decoder.int8.onnx", "tiny-tokens.txt"):
+              if filename not in manager or filename not in transcriber:
+                  raise SystemExit("Whisper model file is not consistently wired: " + filename)
+          if "tailPaddings = 300" not in transcriber:
+              raise SystemExit("Whisper multilingual tail padding is incorrect")
+          if "sherpa-onnx" not in gradle or "commons-compress" not in gradle:
+              raise SystemExit("Offline Whisper runtime/archive dependencies are missing")
+          start = activity.find("fun cancelWhisperModelDownload()")
+          end = activity.find("@JavascriptInterface", start)
+          block = activity[start:end]
+          if start < 0 or "WhisperModelManager.cancel()" not in block:
+              raise SystemExit("Whisper download cancellation bridge is missing")
+          if "shutdownNow" in block or "whisperTranscriptionTask" in block:
+              raise SystemExit("Download cancellation must not shut down transcription")
+          if "fun cancelWhisperTranscription()" not in activity or "fun transcribeUploadedAudio(" not in activity:
+              raise SystemExit("Whisper transcription bridge is incomplete")
+          if "EXTRA_PROJECT_PATH" not in activity or "project_path" not in service or "canonicalFile" not in service:
+              raise SystemExit("Native export must use a validated private cache project file")
+          if "FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING" not in service or "FOREGROUND_SERVICE_TYPE_DATA_SYNC" not in service:
+              raise SystemExit("Native export foreground-service compatibility is incomplete")
+          if not all(token in html for token in ("__onWhisperTranscription", "cancelWhisperDownload", "cancelWhisperTranscription")):
+              raise SystemExit("Whisper UI callbacks/cancel controls are incomplete")
+          if not all(token in html for token in ("__nativeExportFinished", "cancelExport")):
+              raise SystemExit("Native export UI completion/cancel controls are incomplete")
+          print("Offline Whisper, cancellation, private export handoff, foreground-service and UI integration checks passed.")
           PY
       - name: Check whether stable signing is configured
         if: github.event_name == 'workflow_dispatch'
