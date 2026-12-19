@@ -135,12 +135,6 @@ class GalleryActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(12, 2, 12, 8)
         }
-        albumRow.addView(TextView(this).apply {
-            text = "Albums"
-            textSize = 15f
-            setTextColor(Color.WHITE)
-            contentDescription = "Filter media by album or device folder"
-        }, LinearLayout.LayoutParams(86, -2))
         albumButton = Button(this).apply {
             text = "Albums"
             contentDescription = "Open Albums. Filter photos and videos by device folder."
