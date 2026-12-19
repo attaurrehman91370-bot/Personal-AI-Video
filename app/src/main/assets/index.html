@@ -799,6 +799,65 @@ body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{cont
  body.editing-stage #page-edit #preview{height:min(40dvh,420px)!important}
 }
 </style>
+
+<style id="editor-reference-image-match-v2">
+/* Main Editor: layout follows 02_Main_Editor_Screen_9x16.webp. */
+body.editing-stage{background:#000!important;color:#fff!important;padding:0!important;overflow:hidden!important}
+body.editing-stage .app-header{position:relative!important;top:auto!important;z-index:1400!important;height:64px!important;min-height:64px!important;padding:7px 20px!important;background:#000!important;border:0!important;display:flex!important;align-items:center!important}
+body.editing-stage .editor-top-actions{display:grid!important;grid-template-columns:52px minmax(0,1fr) 44px!important;align-items:center!important;justify-content:stretch!important;gap:0!important;width:100%!important}
+body.editing-stage #topExportButton{grid-column:1!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;border-radius:50%!important;background:#fff!important;color:#111!important;font-size:25px!important}
+body.editing-stage #openExportSettings{grid-column:2!important;justify-self:center!important;min-width:0!important;width:auto!important;min-height:42px!important;padding:7px 18px!important;border-radius:24px!important;background:#171719!important;color:#fff!important;font-size:15px!important}
+body.editing-stage #closeEditorButton{grid-column:3!important;justify-self:end!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;font-size:27px!important;background:transparent!important;color:#fff!important}
+body.editing-stage main{height:calc(100dvh - 64px)!important;max-width:none!important;padding:0 0 calc(84px + env(safe-area-inset-bottom))!important;overflow:hidden!important;display:block!important}
+body.editing-stage #page-edit{height:100%!important;max-height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;gap:0!important;overflow:hidden!important;padding:0 0 2px!important;margin:0!important}
+body.editing-stage #page-edit>.editor-workspace-head{display:none!important}
+body.editing-stage #page-edit>.editor-preview-panel{order:1!important;flex:0 0 auto!important;width:100%!important;margin:0!important;padding:0!important;background:#000!important;border:0!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important}
+body.editing-stage #page-edit>.editor-preview-panel>#preview-heading{display:none!important}
+body.editing-stage #page-edit #preview{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;width:auto!important;height:min(39dvh,620px)!important;max-height:39dvh!important;min-height:220px!important;aspect-ratio:9/16!important;margin:0 auto!important;border:0!important;border-radius:0!important;background:#05070a!important;overflow:hidden!important}
+body.editing-stage #page-edit #preview img,body.editing-stage #page-edit #preview video{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important}
+body.editing-stage #page-edit #preview .empty{font-size:.82rem!important;color:#aaa!important}
+body.editing-stage #page-edit .preview-play-row{order:2!important;display:flex!important;align-items:center!important;justify-content:stretch!important;width:100%!important;height:48px!important;min-height:48px!important;padding:2px 24px!important;margin:0!important;background:#101012!important;border-top:1px solid #1b1b1e!important;border-bottom:1px solid #242428!important}
+body.editing-stage #page-edit .master-playback-controls{display:grid!important;grid-template-columns:minmax(90px,1fr) 48px 48px 48px 48px!important;align-items:center!important;justify-content:stretch!important;gap:8px!important;width:100%!important}
+body.editing-stage #page-edit .master-playback-time{justify-self:start!important;color:#fff!important;font-size:14px!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important}
+body.editing-stage #page-edit .master-playback-controls button{width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#f5f5f5!important;font-size:22px!important}
+body.editing-stage #page-edit #videoPlayToggle{background:transparent!important;color:#fff!important;font-size:25px!important}
+body.editing-stage #page-edit #previewTimeline{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+body.editing-stage #page-edit>.editor-timeline-panel{order:2!important;flex:1 1 auto!important;min-height:170px!important;max-height:none!important;width:100%!important;margin:0!important;padding:6px 0 8px!important;overflow-y:auto!important;overflow-x:hidden!important;background:#000!important;border:0!important;border-radius:0!important;overscroll-behavior:contain!important}
+body.editing-stage #page-edit>.editor-timeline-panel>#timeline-heading{display:none!important}
+body.editing-stage #page-edit #masterSixTrackTimeline{display:block!important;margin:0!important;padding:0 0 5px!important;background:#000!important}
+body.editing-stage #page-edit #masterSixTrackTimeline h3{display:none!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-scroll{max-height:100%!important;overflow:auto!important;overscroll-behavior:contain!important;scrollbar-width:thin!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-content{padding:0 0 4px!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-ruler{display:grid!important;grid-template-columns:76px minmax(520px,1fr)!important;align-items:center!important;height:24px!important;min-height:24px!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-ruler-lane{height:24px!important;position:relative!important;border-bottom:1px solid #252529!important;background:repeating-linear-gradient(to right,transparent 0,transparent calc(25% - 1px),#242428 calc(25% - 1px),#242428 25%)!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-ruler-lane span{position:absolute!important;top:2px!important;transform:translateX(-50%)!important;color:#a8a8ad!important;font-size:10px!important;white-space:nowrap!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-row{grid-template-columns:76px minmax(520px,1fr)!important;min-height:48px!important;border-bottom:1px solid #19191d!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-name{font-size:12px!important;color:#d7d7dc!important;padding:0 6px 0 12px!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-lane{height:42px!important;min-width:520px!important;border-radius:0!important;background:#09090b!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-clip{top:3px!important;height:36px!important;min-height:36px!important;padding:4px 8px!important;border-radius:6px!important;font-size:11px!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-clip.video{background:linear-gradient(90deg,#30343a,#555a62 25%,#30343a 50%,#555a62 75%,#30343a)!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-clip.overlay{background:#25282e!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-clip.text{background:#343052!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-clip.fx{background:#39265a!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-clip.audio{background:#145c59!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-playhead{background:#fff!important;box-shadow:0 0 1px #fff!important}
+body.editing-stage #page-edit>.editor-timeline-panel>.help,body.editing-stage #page-edit>.editor-timeline-panel>.row,body.editing-stage #page-edit>.editor-timeline-panel>#timelineSummary{margin:6px 10px!important}
+body.editing-stage #page-edit>.editor-timeline-panel>.row button{min-height:42px!important}
+body.editing-stage #page-edit>.editor-timeline-panel #sceneTimeline{margin:0 8px!important}
+body.editing-stage #page-edit>.editor-timeline-panel #sceneTimeline>.row{display:flex!important}
+body.editing-stage #page-edit>.editor-timeline-panel #sceneTimeline>.kf{margin:5px 0!important}
+body.editing-stage main>section[aria-label="Editing tool categories"]{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1300!important;height:84px!important;min-height:84px!important;margin:0!important;padding:4px 8px calc(5px + env(safe-area-inset-bottom))!important;background:#0b0b0d!important;border:0!important;border-top:1px solid #1f1f22!important;border-radius:0!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools{display:flex!important;flex-wrap:nowrap!important;gap:4px!important;width:100%!important;height:72px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:2px 0 4px!important;margin:0!important;scrollbar-width:none!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button{display:flex!important;flex:1 0 70px!important;min-width:70px!important;max-width:78px!important;height:66px!important;min-height:66px!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:4px 2px!important;border:0!important;border-radius:5px!important;background:transparent!important;color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button .tool-icon{font-size:22px!important;color:#f2f2f2!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button .tool-label{font-size:11px!important;color:#d5d5d8!important;white-space:nowrap!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true]{background:#202024!important;color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-icon,body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-label{color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .keyframe-dock,body.editing-stage main>section[aria-label="Editing tool categories"] #editorToolStatus{display:none!important}
+body.editing-stage .bottom-nav{display:none!important}
+@media(max-width:390px){body.editing-stage #page-edit #preview{height:min(36dvh,420px)!important;max-height:36dvh!important;min-height:190px!important}body.editing-stage #page-edit>.editor-timeline-panel{min-height:150px!important}body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button{flex-basis:68px!important;min-width:68px!important}}
+@media(max-height:700px){body.editing-stage #page-edit #preview{height:34dvh!important;max-height:34dvh!important;min-height:170px!important}body.editing-stage #page-edit>.editor-timeline-panel{min-height:145px!important}}
+</style>
 </head>
 <body>
 
@@ -2483,7 +2542,7 @@ function selectTimelineScene(i,preview=true){
 }
 function renderMasterSixTrackTimeline(host){
  let root=host.parentElement?.querySelector('#masterSixTrackTimeline');
- if(!root){root=document.createElement('section');root.id='masterSixTrackTimeline';root.setAttribute('aria-label','Six track video timeline');host.parentElement?.insertBefore(root,host);}
+ if(!root){root=document.createElement('section');root.id='masterSixTrackTimeline';root.setAttribute('aria-label','Six track video timeline');const panel=host.closest('section[aria-labelledby="timeline-heading"]');const heading=panel?.querySelector('#timeline-heading');if(panel&&heading)panel.insertBefore(root,heading.nextSibling);else host.parentElement?.insertBefore(root,host);}
  root.replaceChildren();
  const heading=document.createElement('h3');heading.textContent='Multi-track timeline';root.append(heading);
  const scroll=document.createElement('div');scroll.className='master-track-scroll';scroll.setAttribute('role','group');scroll.setAttribute('aria-label','Six timeline tracks. Swipe horizontally to explore the timeline.');root.append(scroll);
@@ -2498,9 +2557,13 @@ function renderMasterSixTrackTimeline(host){
   {name:'Music',kind:'audio',items:[...(musicFile||pendingMusicName?[{start:Number($('musicStartTime')?.value)||0,duration:Number($('musicDuration')?.value)||total,label:musicFile?.name||pendingMusicName||'Background music'}]:[]),...sfxTracks.filter(t=>t.kind==='music').map(t=>({start:Number(t.start)||0,duration:Number(t.duration)||total,label:t.file?.name||'Music'}))]},
   {name:'SFX / VO',kind:'audio',items:[...(audioFile||pendingAudioName?[{start:Number($('voiceStartTime')?.value)||0,duration:Number($('voiceDuration')?.value)||total,label:audioFile?.name||pendingAudioName||'Voiceover'}]:[]),...sfxTracks.filter(t=>t.kind!=='music').map(t=>({start:Number(t.start)||0,duration:Number(t.duration)||total,label:(t.kind==='voice'?'Voiceover: ':'SFX: ')+(t.file?.name||'Audio')}))]}
  ];
- const visibleTracks=tracks.filter(track=>track.items.length>0);
- if(!visibleTracks.length){root.hidden=true;return;}
+ const visibleTracks=tracks;
  root.hidden=false;
+ const ruler=document.createElement('div');ruler.className='master-track-ruler';
+ const rulerSpacer=document.createElement('span');rulerSpacer.setAttribute('aria-hidden','true');ruler.append(rulerSpacer);
+ const rulerLane=document.createElement('div');rulerLane.className='master-track-ruler-lane';rulerLane.style.width=width+'px';
+ for(let tick=0;tick<=4;tick++){const mark=document.createElement('span');mark.textContent=formatPreviewClock(total*tick/4);mark.style.left=(tick*25)+'%';rulerLane.append(mark);}
+ ruler.append(rulerLane);content.append(ruler);
  visibleTracks.forEach(track=>{
   const row=document.createElement('div');row.className='master-track-row';
   const label=document.createElement('div');label.className='master-track-name';label.textContent=track.name;label.setAttribute('aria-label',track.name+' track');
@@ -2512,6 +2575,7 @@ function renderMasterSixTrackTimeline(host){
    else button.addEventListener('click',()=>{const target=track.name==='Text'?'subtitle-heading':track.name==='Music'||track.name==='SFX / VO'?'audio-page-heading':'effects-heading';document.getElementById(target)?.scrollIntoView({behavior:'auto',block:'start'});announce('timelineSummary',track.name+' track selected.');});
    lane.append(button);
   });
+  if(!track.items.length){const empty=document.createElement('span');empty.className='master-track-empty';empty.textContent='';empty.setAttribute('aria-hidden','true');lane.append(empty);}
   row.append(label,lane);content.append(row);
  });
  const seek=$('previewTimelineSeek');
