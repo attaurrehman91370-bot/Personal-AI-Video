@@ -49,6 +49,7 @@ import android.os.Looper
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.AspectRatioFrameLayout
 import org.json.JSONArray
@@ -66,6 +67,7 @@ class MainActivity : ComponentActivity() {
     private var pendingNativeExportFile: File? = null
     private val nativeExportBusy = AtomicBoolean(false)
     private val whisperExecutor = Executors.newSingleThreadExecutor()
+    @Volatile private var whisperTranscriptionTask: Future<*>? = null
     private val nativeMediaUriByName = HashMap<String, String>()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var nativeExportTimeoutReceiverRegistered = false
@@ -465,6 +467,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun cancelWhisperModelDownload() {
             WhisperModelManager.cancel()
+        whisperTranscriptionTask?.cancel(true)
         whisperExecutor.shutdownNow()
         }
 
@@ -495,7 +498,7 @@ class MainActivity : ComponentActivity() {
                 deliver(JSONObject().put("error", "The selected audio URI is invalid."))
                 return false
             }
-            whisperExecutor.execute {
+            whisperTranscriptionTask = whisperExecutor.submit {
                 try {
                     val transcript = WhisperTranscriber.transcribe(
                         this@MainActivity.applicationContext,
@@ -509,9 +512,16 @@ class MainActivity : ComponentActivity() {
                     }
                 } catch (error: Exception) {
                     deliver(JSONObject().put("error", error.message ?: "Offline Whisper transcription failed."))
+                } finally {
+                    whisperTranscriptionTask = null
                 }
             }
             return true
+        }
+
+        @JavascriptInterface
+        fun cancelWhisperTranscription() {
+            whisperTranscriptionTask?.cancel(true)
         }
 
         @JavascriptInterface
