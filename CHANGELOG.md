@@ -189,3 +189,11 @@
 - Set Sherpa-ONNX multilingual Whisper tail padding to the documented recommended value of 300 frames.
 - Declared both `mediaProcessing` and `dataSync` foreground-service types and their permissions. API 35 uses `mediaProcessing`; API 29-34 uses the typed `dataSync` fallback; API 23-28 uses the legacy foreground-service overload.
 - Updated Android build documentation to record the foreground-service compatibility behavior. These changes are source-level fixes; automated CI and target-device verification are tracked separately.
+
+
+### Local unit tests and release signing verification
+- Added JUnit 4 local JVM tests for Whisper language normalization (Urdu, Hindi, Arabic, English, locale variants and fallback behavior).
+- Extracted the native export project-file policy and added tests for valid private-cache files, files outside the cache, empty files, oversized files and symlinks that resolve outside the cache.
+- NativeExportService now uses the same tested policy before reading the project JSON.
+- Added JUnit to the app's test configuration and made Android CI run `:app:testDebugUnitTest` as part of the normal source-validation workflow.
+- Added a separate manual GitHub Actions workflow to verify the release keystore, alias, keystore password and private-key password without creating an APK. The actual GitHub secret values are not readable from source-code CI; the verification workflow must be manually run to confirm the configured secrets.
