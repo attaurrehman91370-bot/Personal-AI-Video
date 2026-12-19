@@ -29,8 +29,6 @@ import android.widget.GridView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Spinner
-import android.widget.ArrayAdapter
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
@@ -47,7 +45,7 @@ class GalleryActivity : Activity() {
     private lateinit var photosTab: Button
     private lateinit var videosTab: Button
     private lateinit var allTab: Button
-    private lateinit var albumSpinner: Spinner
+    private lateinit var albumButton: Button
     private var activeAlbum = "All Albums"
     private val albumNames = mutableListOf("All Albums", "Camera", "Downloads", "WhatsApp", "Images", "Videos")
     private var activeFilter = FILTER_ALL
@@ -143,22 +141,29 @@ class GalleryActivity : Activity() {
             setTextColor(Color.WHITE)
             contentDescription = "Filter media by album or device folder"
         }, LinearLayout.LayoutParams(86, -2))
-        albumSpinner = Spinner(this).apply {
-            contentDescription = "Albums. Choose Camera, Downloads, WhatsApp, Images, Videos, or another device folder"
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-        }
-        albumRow.addView(albumSpinner, LinearLayout.LayoutParams(0, 52, 1f))
-        root.addView(albumRow, LinearLayout.LayoutParams(-1, -2))
-        albumSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val chosen = albumNames.getOrNull(position) ?: "All Albums"
-                if (activeAlbum != chosen) {
-                    activeAlbum = chosen
-                    applyCurrentFilters()
-                }
+        albumButton = Button(this).apply {
+            text = "Albums"
+            contentDescription = "Open Albums. Filter photos and videos by device folder."
+            textSize = 15f
+            isAllCaps = false
+            minHeight = 52
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(45, 45, 45))
+            setOnClickListener {
+                android.app.AlertDialog.Builder(this@GalleryActivity)
+                    .setTitle("Albums")
+                    .setItems(albumNames.toTypedArray()) { _, which ->
+                        activeAlbum = albumNames.getOrNull(which) ?: "All Albums"
+                        text = if (activeAlbum == "All Albums") "Albums" else "Albums: " + activeAlbum
+                        contentDescription = "Albums filter. Current album: " + activeAlbum
+                        applyCurrentFilters()
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
             }
         }
+        albumRow.addView(albumButton, LinearLayout.LayoutParams(0, 52, 1f))
+        root.addView(albumRow, LinearLayout.LayoutParams(-1, -2))
 
         photosTab.setOnClickListener { setFilter(FILTER_PHOTOS) }
         videosTab.setOnClickListener { setFilter(FILTER_VIDEOS) }
@@ -270,12 +275,9 @@ class GalleryActivity : Activity() {
         val previous = activeAlbum
         albumNames.clear()
         albumNames.addAll(options)
-        albumSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, albumNames).also {
-            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        val index = albumNames.indexOfFirst { it.equals(previous, true) }.coerceAtLeast(0)
-        albumSpinner.setSelection(index, false)
-        activeAlbum = albumNames[index]
+        activeAlbum = albumNames.firstOrNull { it.equals(previous, true) } ?: "All Albums"
+        albumButton.text = if (activeAlbum == "All Albums") "Albums" else "Albums: " + activeAlbum
+        albumButton.contentDescription = "Open Albums. Current album: " + activeAlbum
     }
 
     private fun updateFilterButtons() {
