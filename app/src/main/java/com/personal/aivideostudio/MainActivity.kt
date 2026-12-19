@@ -526,8 +526,9 @@ class MainActivity : ComponentActivity() {
             val sequences = arrayListOf(EditedMediaItemSequence.withAudioAndVideoFrom(editedItems))
             sequences.addAll(audioSequences)
             val composition = Composition.Builder(sequences).build()
-            val output = File(cacheDir, "vision-craft-native-export.mp4")
-            if (output.exists()) output.delete()
+            // Keep each completed export isolated while Android's Save As dialog is open.
+            // A fixed cache filename lets a second export overwrite the first pending save.
+            val output = File.createTempFile("vision-craft-export-", ".mp4", cacheDir)
             nativeExportFile = output
 
             val transformer = Transformer.Builder(this)
@@ -546,7 +547,7 @@ class MainActivity : ComponentActivity() {
                         nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
                         nativeProgressTask = null
                         nativeTransformer = null
-                        nativeExportBusy.set(false)
+                        // Keep the export lock until Save As completes or is cancelled.
                         stopNativeExportService()
                         web.post {
                             web.evaluateJavascript(
@@ -725,6 +726,9 @@ class MainActivity : ComponentActivity() {
                 startActivityForResult(intent, saveReq)
             } catch (error: Exception) {
                 pendingNativeExportFile = null
+                if (file.exists()) file.delete()
+                if (nativeExportFile == file) nativeExportFile = null
+                nativeExportBusy.set(false)
                 web.evaluateJavascript("window.__nativeExportSaveFailed && window.__nativeExportSaveFailed();", null)
                 Toast.makeText(this, "Could not open Save As: ${error.message}", Toast.LENGTH_LONG).show()
             }
@@ -846,6 +850,7 @@ class MainActivity : ComponentActivity() {
                 } else web.evaluateJavascript("window.__nativeExportSaved && window.__nativeExportSaved(false);", null)
                 nativeFile.let { if (it.exists()) it.delete() }
                 if (nativeExportFile == nativeFile) nativeExportFile = null
+                nativeExportBusy.set(false)
                 return
             }
             if (res == Activity.RESULT_OK && data?.data != null) {
