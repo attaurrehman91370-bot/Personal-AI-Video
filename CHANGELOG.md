@@ -176,3 +176,9 @@
 ### Export lifecycle limitation documented
 - Documented that the current foreground service supplies the notification while `MainActivity` owns the Media3 Transformer. Activity/process destruction cancels an active export; guaranteed background continuation requires moving export ownership into the service and remains unfinished.
 - Updated Android README and fetched it back to verify the wording.
+
+### Phase 2 - Cancel export on Android 15 processing timeout
+- Added a package-scoped, non-exported Activity receiver for the native export service timeout signal.
+- When Android invokes the media-processing foreground-service timeout, the service signals the Activity; the Activity cancels the active Media3 Transformer, invalidates the export session, removes progress callbacks, deletes the incomplete temporary MP4, releases the export lock, and reports the interruption to the WebView and user.
+- This prevents the Activity-owned Transformer from being left running after the foreground service reaches its system time limit. The Transformer is still owned by MainActivity, so Activity destruction can still cancel export; moving full export ownership into the service remains unfinished.
+- Source changes were fetched back and verified. GitHub Actions runs #270 and #271 are pending; device timeout testing remains required.
