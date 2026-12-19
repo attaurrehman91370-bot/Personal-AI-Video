@@ -16,7 +16,7 @@ class BridgeInputPolicyTest {
     }
 
     @Test fun rejectsOversizedProjectPayload() {
-        val payload = """{"text":"""" + "x".repeat(20 * 1024 * 1024) + """"}"""
+        val payload = "{\"text\":\"" + "x".repeat(20 * 1024 * 1024) + "\"}"
         assertFalse(runCatching { BridgeInputPolicy.validateProjectJson(payload) }.isSuccess)
     }
 
