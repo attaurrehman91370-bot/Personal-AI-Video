@@ -2264,7 +2264,8 @@ window.__onWhisperTranscription=function(requestId,payload){
  transcript.focus();
 };
 $('transcribeUploadedAudio')?.addEventListener('click',()=>{
- if(!audioFile){announce('autoSubtitleStatus','Import the voiceover audio first using the Audio tab.');return}
+ const audioName=audioFile?.name||pendingAudioName;
+ if(!audioName){announce('autoSubtitleStatus','Import the voiceover audio first using the Audio tab.');return}
  const bridge=window.AndroidMedia;
  if(!bridge?.transcribeUploadedAudio){announce('autoSubtitleStatus','Offline audio transcription is available in the Android app only.');return}
  if(!bridge.isWhisperModelReady?.()){announce('autoSubtitleStatus','Download the Whisper model before transcribing.');return}
@@ -2275,7 +2276,7 @@ $('transcribeUploadedAudio')?.addEventListener('click',()=>{
  $('cancelWhisperTranscription').hidden=false;
  $('cancelWhisperTranscription').disabled=false;
  announce('autoSubtitleStatus','Preparing audio and running Whisper on this phone. Long audio may take several minutes. No audio is uploaded.');
- const started=bridge.transcribeUploadedAudio(audioFile.name,language,requestId);
+ const started=bridge.transcribeUploadedAudio(audioName,language,requestId);
  if(!started)$('transcribeUploadedAudio').disabled=false;
 });
 // Download and install the official multilingual Whisper model for private, on-device transcription.
