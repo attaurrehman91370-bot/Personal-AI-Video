@@ -623,6 +623,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @OptIn(UnstableApi::class)
     private fun createNativeGainProcessor(
         baseGain: Float,
         fadeInSeconds: Float,
