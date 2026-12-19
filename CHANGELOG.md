@@ -162,3 +162,9 @@
 - Corrected `README-ANDROID.md`: normal pushes run validation and Kotlin compilation only; APK assembly and artifact upload require a manual workflow run.
 - Clarified signed-release versus temporary-debug APK behavior and removed the outdated claim that Whisper/AI models download on first use. Documented the actual bundled image-labeling and pending device-test status.
 - The README and changelog were fetched back and verified.
+
+### Native export save-flow correction
+- Replaced the fixed native-export cache filename with a unique temporary MP4 for each export, preventing a subsequent export from overwriting a file while Android Save As is still open.
+- Kept the native export lock and UI disabled until Save As succeeds, is cancelled, or fails. The temporary file is deleted after the save attempt, and the lock is released on every handled completion path.
+- Updated native export status announcements so they no longer claim a cancelled temporary file is retained.
+- Source and UI changes were fetched back and verified. Android device testing is still required for repeated exports, Save As cancellation, and storage-provider failures.
