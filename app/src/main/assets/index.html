@@ -1432,7 +1432,7 @@ $('previewTimelineSeek')?.addEventListener('input',e=>{
   else if(nativePreviewActive&&window.AndroidMedia){const duration=Number(window.AndroidMedia.duration?.()||0);window.AndroidMedia.seekTo(Math.round(duration*seek))}
  }else if(scenePlan.length){
   const total=scenePlan.reduce((sum,sc)=>sum+Math.max(.1,Number(sc.duration)||5)/(sc.type==='video'?Math.max(.25,Math.min(4,Number(sc.speed)||1)):1),0);let target=total*seek,idx=0;
-  while(idx<scenePlan.length-1&&target>Number(scenePlan[idx].duration||5)){target-=Number(scenePlan[idx].duration||5);idx++}
+  while(idx<scenePlan.length-1&&target>Number(scenePlan[idx].duration||5)/(scenePlan[idx].type==='video'?Math.max(.25,Math.min(4,Number(scenePlan[idx].speed)||1)):1)){target-=Number(scenePlan[idx].duration||5)/(scenePlan[idx].type==='video'?Math.max(.25,Math.min(4,Number(scenePlan[idx].speed)||1)):1);idx++}
   selectTimelineScene(idx,true);
  }
 });
