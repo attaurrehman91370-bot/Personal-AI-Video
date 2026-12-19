@@ -1,6 +1,6 @@
 # Personal AI Video Studio: Engineering Roadmap
 
-## Current app-shell rebuild (active scope: Phase 1 and Phase 2)
+## Current app-shell rebuild (Phase Two implementation and CI build validation complete)
 This is the active delivery sequence for the current rebuild. Keep the existing Editor implementation and editing tools unchanged until the user explicitly starts a later editor phase.
 
 ### App opening and home
@@ -19,7 +19,7 @@ This is the active delivery sequence for the current rebuild. Keep the existing 
 - [x] Open a selected project directly in the existing Editor.
 - [x] Keep Recent Projects as a Home section; no separate Back button is required.
 
-### Settings (implementation committed; consolidated Android build validation in progress)
+### Settings (implementation and consolidated Android build validation complete)
 - [x] Settings entry and Settings screen sections.
 - [x] Appearance: Dark default, Black, and Light built-in themes.
 - [x] Five custom image-theme slots; each slot can be added to or replaced using Change Theme.
@@ -31,6 +31,13 @@ This is the active delivery sequence for the current rebuild. Keep the existing 
 - [x] Privacy information, preference reset that preserves saved projects, and About/Developer Information.
 - [ ] Verify Settings behavior and theme persistence on Android device with TalkBack.
 - [ ] Confirm all selected preferences are actually applied consistently across the app; language selector currently saves preference but full-screen localization is deferred.
+
+### Build validation
+- [x] Embedded JavaScript, UI, TalkBack basics, launch, Recent Projects, Settings, and Media Import automated checks.
+- [x] Android lint, unit tests, and debug APK build.
+- [x] Signed update APK and release bundle build.
+- [x] CI build artifacts and lint report uploaded successfully.
+- [ ] Manual Android device verification remains pending.
 
 ### Media Import
 - [x] Dark media import interface and media type filters.
