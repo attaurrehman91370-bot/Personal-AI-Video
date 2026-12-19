@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
  namespace="com.personal.aivideostudio"
  compileSdk=35
- defaultConfig { applicationId="com.personal.aivideostudio"; minSdk=23; targetSdk=35; versionCode=8; versionName="1.1.3" }
+ defaultConfig { applicationId="com.personal.aivideostudio"; minSdk=23; targetSdk=35; versionCode=providers.gradleProperty("APP_VERSION_CODE").get().toInt(); versionName=providers.gradleProperty("APP_VERSION_NAME").get() }
  signingConfigs {
   create("stableRelease") {
    val storePath = System.getenv("ANDROID_KEYSTORE_PATH")
@@ -19,7 +19,9 @@ android {
    signingConfig = signingConfigs.getByName("debug")
   }
   release {
-   isMinifyEnabled=false
+   isMinifyEnabled=true
+   isShrinkResources=true
+   proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
    isDebuggable=false
    signingConfig=signingConfigs.getByName("stableRelease")
   }
