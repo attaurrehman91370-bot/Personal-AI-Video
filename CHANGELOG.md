@@ -118,3 +118,7 @@
 ### Phase 5 - Keep CI checks aligned with AI control cleanup
 - Updated the workflow's HTML-control and Android Back-navigation assertions after removing the inactive Whisper and MODNet stop controls. This prevents CI from requiring controls and state that no longer exist.
 - The workflow still runs validation on pushes. APK build and artifact upload steps remain restricted to manual `workflow_dispatch` runs; no APK was requested or built as part of this cleanup.
+
+### Phase 2 / Phase 5 - Restore JavaScript export function scope
+- GitHub Actions exposed an existing extra closing brace in the native-export branch. It ended the asynchronous browser-export function before its audio setup, causing the JavaScript syntax check to reject `await` expressions.
+- Removed the extra brace so the browser renderer remains inside its async function. The corrected HTML was fetched back and verified. The earlier CI run failed before this correction; a successful post-fix validation run has not yet been confirmed.
