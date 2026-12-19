@@ -363,6 +363,43 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
+        fun isWhisperModelReady(): Boolean = WhisperModelManager.isReady(this@MainActivity)
+
+        @JavascriptInterface
+        fun downloadWhisperModel(): Boolean {
+            return WhisperModelManager.download(this@MainActivity, object : WhisperModelManager.Listener {
+                override fun onProgress(percent: Int, message: String) {
+                    mainHandler.post {
+                        if (!isFinishing && !isDestroyed && ::web.isInitialized) {
+                            val safeMessage = JSONObject.quote(message)
+                            web.evaluateJavascript(
+                                "window.__onWhisperModelProgress && window.__onWhisperModelProgress($percent, $safeMessage);",
+                                null
+                            )
+                        }
+                    }
+                }
+
+                override fun onComplete(success: Boolean, message: String) {
+                    mainHandler.post {
+                        if (!isFinishing && !isDestroyed && ::web.isInitialized) {
+                            val safeMessage = JSONObject.quote(message)
+                            web.evaluateJavascript(
+                                "window.__onWhisperModelComplete && window.__onWhisperModelComplete($success, $safeMessage);",
+                                null
+                            )
+                        }
+                    }
+                }
+            })
+        }
+
+        @JavascriptInterface
+        fun cancelWhisperModelDownload() {
+            WhisperModelManager.cancel()
+        }
+
+        @JavascriptInterface
         fun showPlayer(uri: String, x: Double, y: Double, width: Double, height: Double) {
             showNativePreview(uri, x, y, width, height)
         }
@@ -931,6 +968,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        WhisperModelManager.cancel()
         if (nativeExportTimeoutReceiverRegistered) {
             unregisterReceiver(nativeExportTimeoutReceiver)
             nativeExportTimeoutReceiverRegistered = false
