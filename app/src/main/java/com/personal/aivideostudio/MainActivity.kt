@@ -411,6 +411,7 @@ class MainActivity : ComponentActivity() {
     inner class NativeMediaBridge {
         @JavascriptInterface
         fun analyzeImage(uriText: String, requestId: String) {
+            if (!BridgeInputPolicy.isSafeRequestId(requestId) || uriText.length > 4096) return
             fun deliver(payload: String) {
                 val id = JSONObject.quote(requestId)
                 val data = JSONObject.quote(payload)
@@ -463,6 +464,11 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun startNativeExport(projectJson: String): Boolean {
+            try { BridgeInputPolicy.validateProjectJson(projectJson) } catch (error: Exception) {
+                val message = JSONObject.quote(error.message ?: "Invalid export project data.")
+                runOnUiThread { web.evaluateJavascript("window.__nativeExportFinished && window.__nativeExportFinished(false, $message);", null) }
+                return false
+            }
             if (NativeExportService.isActive()) return false
             if (!nativeExportBusy.compareAndSet(false, true)) return false
             runOnUiThread {
@@ -576,6 +582,7 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun transcribeUploadedAudio(fileName: String, language: String, requestId: String): Boolean {
+            if (fileName.length > 256 || !BridgeInputPolicy.isSafeRequestId(requestId)) return false
             val uriText = synchronized(nativeMediaUriByName) { nativeMediaUriByName[fileName] }
             fun deliver(payload: JSONObject) {
                 val id = JSONObject.quote(requestId)
@@ -607,7 +614,7 @@ class MainActivity : ComponentActivity() {
                     val transcript = WhisperTranscriber.transcribe(
                         this@MainActivity.applicationContext,
                         uri,
-                        language
+                        WhisperLanguage.normalize(language)
                     )
                     if (transcript.isBlank()) {
                         deliver(JSONObject().put("error", "Whisper did not detect speech in this audio."))
@@ -798,7 +805,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun saveBlobStart(name: String, mime: String) {
             runOnUiThread {
-                val safe = name.filter { it.isLetterOrDigit() || it in "._- " }.take(120).ifBlank { "export.bin" }
+                val safe = BridgeInputPolicy.safeFileName(name)
                 try {
                     synchronized(this@MainActivity) {
                         try { stream?.close() } catch (_: Exception) {}
@@ -806,7 +813,7 @@ class MainActivity : ComponentActivity() {
                     }
                     val i = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
-                        type = mime.ifBlank { "application/octet-stream" }
+                        type = BridgeInputPolicy.safeMimeType(mime)
                         putExtra(Intent.EXTRA_TITLE, safe)
                     }
                     startActivityForResult(i, saveReq)
@@ -820,6 +827,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun saveChunk(data: String) {
             try {
+                require(data.length <= 131072) { "Save chunk is too large." }
                 val bytes = Base64.decode(data, Base64.DEFAULT)
                 synchronized(this@MainActivity) {
                     val output = stream ?: throw IllegalStateException("Save destination is not ready")
