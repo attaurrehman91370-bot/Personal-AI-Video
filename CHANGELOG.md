@@ -104,3 +104,8 @@
 - The workflow still gates signing preparation, APK-producing Gradle tasks, and artifact upload on `workflow_dispatch`; ordinary pushes run validation only.
 - The corrected workflow file was fetched back and verified. A new Actions run has not yet been observed.
 - Updated the remaining disabled Transformers runtime guard to report the actual missing local-model condition, removing the obsolete claim that all native offline AI work is still scheduled for a future phase.
+
+### Phase 4 - Remove obsolete Whisper download path
+- Removed the unreachable Transformers.js Whisper initialization and its stale model-download progress handling. The runtime guard had already made that path unavailable, so retaining it added dead code and misleading prompts.
+- Automatic transcription now fails immediately with an accurate message that the Whisper runtime and model are not bundled. Manual transcript entry and SRT import remain available.
+- The updated WebView source was fetched back and verified. No Android build or device test was performed.
