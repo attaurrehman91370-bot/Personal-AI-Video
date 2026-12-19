@@ -3,6 +3,8 @@ package com.personal.aivideostudio
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.ContentValues
+import android.provider.MediaStore
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.content.pm.PackageManager
@@ -71,6 +73,7 @@ class MainActivity : ComponentActivity() {
     private var nativePreviewUri: String? = null
     private var chooser: ValueCallback<Array<Uri>>? = null
     private var stream: OutputStream? = null
+    private var pendingStreamMediaUri: Uri? = null
     private var pendingNativeExportFile: File? = null
     @Volatile private var lastExportMediaUri: Uri? = null
     private val nativeExportBusy = AtomicBoolean(false)
@@ -807,24 +810,50 @@ class MainActivity : ComponentActivity() {
         fun saveBlobStart(name: String, mime: String) {
             runOnUiThread {
                 val safe = BridgeInputPolicy.safeFileName(name)
+                val safeMime = BridgeInputPolicy.safeMimeType(mime)
                 try {
                     synchronized(this@MainActivity) {
                         try { stream?.close() } catch (_: Exception) {}
                         stream = null
+                        pendingStreamMediaUri?.let { contentResolver.delete(it, null, null) }
+                        pendingStreamMediaUri = null
                     }
-                    val i = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && safeMime.startsWith("video/")) {
+                        val values = ContentValues().apply {
+                            put(MediaStore.Video.Media.DISPLAY_NAME, safe)
+                            put(MediaStore.Video.Media.MIME_TYPE, safeMime)
+                            put(MediaStore.Video.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_MOVIES + "/VisionCraftStudio")
+                            put(MediaStore.Video.Media.IS_PENDING, 1)
+                        }
+                        val uri = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+                            ?: throw IllegalStateException("Android could not create the exported video entry.")
+                        try {
+                            val output = contentResolver.openOutputStream(uri, "w")
+                                ?: throw IllegalStateException("Android could not open the exported video entry.")
+                            synchronized(this@MainActivity) {
+                                stream = output
+                                pendingStreamMediaUri = uri
+                            }
+                            lastExportMediaUri = null
+                            web.evaluateJavascript("window.__nativeSaveReady&&window.__nativeSaveReady(true)", null)
+                            return@runOnUiThread
+                        } catch (error: Exception) {
+                            contentResolver.delete(uri, null, null)
+                            throw error
+                        }
+                    }
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
-                        type = BridgeInputPolicy.safeMimeType(mime)
+                        type = safeMime
                         putExtra(Intent.EXTRA_TITLE, safe)
                     }
-                    startActivityForResult(i, saveReq)
-                } catch (e: Exception) {
+                    startActivityForResult(intent, saveReq)
+                } catch (error: Exception) {
                     web.evaluateJavascript("window.__nativeSaveReady&&window.__nativeSaveReady(false)", null)
-                    Toast.makeText(this@MainActivity, "Could not open Save As: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Could not open Save As: ${error.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }
-
         @JavascriptInterface
         fun saveChunk(data: String) {
             try {
@@ -841,9 +870,22 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun saveFinish() {
+            val mediaUri: Uri?
             synchronized(this@MainActivity) {
                 try { stream?.flush(); stream?.close() } catch (_: Exception) {}
                 stream = null
+                mediaUri = pendingStreamMediaUri
+                pendingStreamMediaUri = null
+            }
+            if (mediaUri != null) {
+                try {
+                    val ready = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
+                    contentResolver.update(mediaUri, ready, null, null)
+                    lastExportMediaUri = mediaUri
+                } catch (error: Exception) {
+                    contentResolver.delete(mediaUri, null, null)
+                    lastExportMediaUri = null
+                }
             }
         }
     }
