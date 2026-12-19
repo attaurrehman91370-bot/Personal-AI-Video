@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
     private var chooser: ValueCallback<Array<Uri>>? = null
     private var stream: OutputStream? = null
     private var pendingStreamMediaUri: Uri? = null
+    private var streamWriteFailed = false
     private var pendingNativeExportFile: File? = null
     @Volatile private var lastExportMediaUri: Uri? = null
     private val nativeExportBusy = AtomicBoolean(false)
@@ -828,6 +829,7 @@ class MainActivity : ComponentActivity() {
                         stream = null
                         pendingStreamMediaUri?.let { contentResolver.delete(it, null, null) }
                         pendingStreamMediaUri = null
+                        streamWriteFailed = false
                     }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && safeMime.startsWith("video/")) {
                         val values = ContentValues().apply {
@@ -875,6 +877,7 @@ class MainActivity : ComponentActivity() {
                     output.write(bytes)
                 }
             } catch (e: Exception) {
+                synchronized(this@MainActivity) { streamWriteFailed = true }
                 runOnUiThread { Toast.makeText(this@MainActivity, "Save failed: ${e.message}", Toast.LENGTH_LONG).show() }
             }
         }
@@ -882,22 +885,46 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun saveFinish() {
             val mediaUri: Uri?
+            val writeFailed: Boolean
             synchronized(this@MainActivity) {
-                try { stream?.flush(); stream?.close() } catch (_: Exception) {}
+                try { stream?.flush(); stream?.close() } catch (_: Exception) { streamWriteFailed = true }
                 stream = null
                 mediaUri = pendingStreamMediaUri
                 pendingStreamMediaUri = null
+                writeFailed = streamWriteFailed
+                streamWriteFailed = false
+            }
+            if (writeFailed) {
+                mediaUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) {} }
+                lastExportMediaUri = null
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) {
+                        web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete(false);", null)
+                        Toast.makeText(this@MainActivity, "Save failed. The incomplete video was discarded.", Toast.LENGTH_LONG).show()
+                    }
+                }
+                return
             }
             if (mediaUri != null) {
                 try {
                     val ready = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
-                    contentResolver.update(mediaUri, ready, null, null)
+                    val publishedRows = contentResolver.update(mediaUri, ready, null, null)
+                    check(publishedRows > 0) { "Android could not publish the completed video." }
                     lastExportMediaUri = mediaUri
-                    mainHandler.post { if (!isFinishing && !isDestroyed) web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete();", null) }
                 } catch (error: Exception) {
-                    contentResolver.delete(mediaUri, null, null)
+                    try { contentResolver.delete(mediaUri, null, null) } catch (_: Exception) {}
                     lastExportMediaUri = null
+                    mainHandler.post {
+                        if (!isFinishing && !isDestroyed) {
+                            web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete(false);", null)
+                            Toast.makeText(this@MainActivity, "Could not publish exported video: ${error.message}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    return
                 }
+            }
+            mainHandler.post {
+                if (!isFinishing && !isDestroyed) web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete(true);", null)
             }
         }
     }
