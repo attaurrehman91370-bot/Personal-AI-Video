@@ -1991,7 +1991,7 @@ async function restoreAutosave(){
 $('restoreAutosave')?.addEventListener('click',restoreAutosave);
 document.addEventListener('input',e=>{if(e.target?.matches('input,select,textarea'))scheduleAutosave()},true);
 document.addEventListener('change',e=>{if(e.target?.matches('input,select,textarea'))scheduleAutosave()},true);
-document.addEventListener('click',e=>{if(e.target?.closest('button'))scheduleAutosave()},true);
+document.addEventListener('click',e=>{if(e.target?.closest('#discardDraftButton'))return;if(e.target?.closest('button'))scheduleAutosave()},true);
 window.addEventListener('pagehide',()=>{if(!autosaveRestoring)writeAutosave()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&!autosaveRestoring){clearTimeout(autosaveTimer);writeAutosave();}});
 window.addEventListener('DOMContentLoaded',checkAutosave);
