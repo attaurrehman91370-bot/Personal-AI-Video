@@ -39,6 +39,9 @@ class GalleryActivity : Activity() {
     private val allItems = mutableListOf<MediaItem>()
     private val items = mutableListOf<MediaItem>()
     private val selected = linkedSetOf<Uri>()
+    // Manual-only imports follow the user's tap order. Once Select All is used,
+    // imports follow the dedicated bottom-to-top bulk-selection order.
+    private var selectAllOrderingActive = false
     private lateinit var grid: GridView
     private lateinit var countButton: Button
     private lateinit var adapter: MediaAdapter
@@ -350,6 +353,7 @@ class GalleryActivity : Activity() {
             // available device memory, storage, MediaStore access and WebView processing capacity.
             selected.add(item.uri)
         }
+        if (selected.isEmpty()) selectAllOrderingActive = false
         updateCount()
         updateSelectionControls()
         adapter.notifyDataSetChanged()
@@ -367,7 +371,11 @@ class GalleryActivity : Activity() {
         } else {
             // Add from the bottom of the visible grid to the top. Individual items
             // can still be toggled without changing the selection of other items.
+            // Select All always establishes the gallery's bottom-to-top import order.
+            // Reinsert visible items in that order while preserving selections in other albums.
+            items.forEach { selected.remove(it.uri) }
             items.asReversed().forEach { selected.add(it.uri) }
+            selectAllOrderingActive = true
             announceForAccessibility(items.size.toString() + " media items selected in this album")
         }
         updateCount()
@@ -405,7 +413,14 @@ class GalleryActivity : Activity() {
             android.widget.Toast.makeText(this, "Select at least one photo or video first.", android.widget.Toast.LENGTH_SHORT).show()
             return
         }
-        // Import order is bottom-to-top in the displayed gallery: oldest/bottom item first, newest/top item last.\n        val selectedUris = selected.toSet()\n        val uris = allItems.asReversed().map { it.uri }.filter { selectedUris.contains(it) }
+        // Manual-only selection preserves tap order. Select All uses the fixed
+        // bottom-to-top gallery order, regardless of individual deselections.
+        val uris = if (selectAllOrderingActive) {
+            val selectedUris = selected.toSet()
+            allItems.asReversed().map { it.uri }.filter { selectedUris.contains(it) }
+        } else {
+            selected.toList().filter { uri -> allItems.any { it.uri == uri } }
+        }
         val result = Intent().apply {
             data = uris.first()
             clipData = android.content.ClipData.newUri(contentResolver, "Selected media", uris.first()).also { clip ->
