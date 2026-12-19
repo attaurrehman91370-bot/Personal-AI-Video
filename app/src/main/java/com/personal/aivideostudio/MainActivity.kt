@@ -501,6 +501,7 @@ class MainActivity : ComponentActivity() {
                 return false
             }
             return try {
+                getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.resolve("Vision-Craft-Studio-update.apk")?.delete()
                 val request = DownloadManager.Request(parsed).apply {
                     setTitle("Vision Craft Studio update")
                     setDescription("Downloading the latest app version")
