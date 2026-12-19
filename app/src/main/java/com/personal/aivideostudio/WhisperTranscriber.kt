@@ -57,6 +57,7 @@ object WhisperTranscriber {
             val output = StringBuilder()
             var offset = 0
             while (offset < samples.size) {
+                check(!Thread.currentThread().isInterrupted) { "Offline transcription was cancelled." }
                 val end = minOf(offset + WHISPER_WINDOW_SAMPLES, samples.size)
                 val window = samples.copyOfRange(offset, end)
                 val stream = recognizer.createStream()
@@ -131,6 +132,7 @@ object WhisperTranscriber {
             var pcmEncoding = AudioFormat.ENCODING_PCM_16BIT
 
             while (!outputDone) {
+                check(!Thread.currentThread().isInterrupted) { "Offline transcription was cancelled." }
                 if (!inputDone) {
                     val inputIndex = decoder.dequeueInputBuffer(10000)
                     if (inputIndex >= 0) {
