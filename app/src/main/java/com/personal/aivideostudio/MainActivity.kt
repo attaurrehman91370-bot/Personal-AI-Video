@@ -128,7 +128,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        NativeExportService.markInterruptedIfNeeded(this)
+        if (NativeExportService.markInterruptedIfNeeded(this)) {
+            cacheDir.listFiles()?.filter { it.name.startsWith("vision-craft-export-") }?.forEach {
+                if (it.isFile) it.delete()
+            }
+        }
         val exportEvents = IntentFilter().apply {
             addAction(NativeExportService.ACTION_PROGRESS)
             addAction(NativeExportService.ACTION_COMPLETED)
