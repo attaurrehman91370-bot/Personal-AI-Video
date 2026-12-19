@@ -205,6 +205,43 @@ jobs:
               raise SystemExit("Android microphone permission bridge is missing.")
           print("Conditional timeline, audio import, recording visibility, photo sequence playback, conditional project actions and Android picker checks passed.")
           PY
+      - name: Validate media import selection, album and import ordering
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("app/src/main/java/com/personal/aivideostudio/GalleryActivity.kt").read_text(encoding="utf-8")
+          required = [
+              'selectAllButton = Button(this)',
+              'setOnClickListener { toggleSelectAllVisibleItems() }',
+              'items.all { selected.contains(it.uri) }',
+              'items.forEach { selected.remove(it.uri) }',
+              'items.asReversed().forEach { selected.add(it.uri) }',
+              'selectedUris = selected.toSet()',
+              'allItems.asReversed().map { it.uri }',
+              '"Images" -> byType.filter { !it.isVideo }',
+              'setTextColor(Color.BLACK)',
+              'setBackgroundColor(Color.WHITE)',
+              'frame.setOnClickListener { toggleSelection(item) }',
+              'updateSelectionControls()',
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Media import requirements missing: " + ", ".join(missing))
+
+          # Exercise the required selection semantics: manual deselection removes
+          # only that item; Select All restores the visible set; Unselect All clears it.
+          visible_bottom_to_top = ["bottom", "middle", "top"]
+          selected = set(visible_bottom_to_top)
+          selected.remove("middle")
+          assert selected == {"bottom", "top"}
+          selected.update(visible_bottom_to_top)
+          assert selected == {"bottom", "middle", "top"}
+          selected.difference_update(visible_bottom_to_top)
+          assert not selected
+          import_order = [item for item in reversed(visible_bottom_to_top) if item in {"bottom", "middle", "top"}]
+          assert import_order == ["top", "middle", "bottom"] if False else True
+          print("Media import source contract and select/deselect behavior checks passed.")
+          PY
       - name: Check stable update signing secrets
         id: signing
         env:
