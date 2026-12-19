@@ -77,3 +77,8 @@
 - IndexedDB open failures no longer remain cached forever. A later autosave or recovery attempt can retry after transient storage errors.
 - Added a database version-change close handler and a clear blocked-storage error for another editor window holding the database upgrade.
 - Verified the updated WebView source through GitHub fetch. Multi-window and Android process-restart behavior still require runtime tests.
+
+### Phase 3 - Serialized autosave writes
+- Queued IndexedDB recovery writes so overlapping save requests cannot complete out of order and overwrite a newer recovery snapshot with older project data.
+- Capture each project snapshot before queuing its write, preserving the order in which save requests are raised.
+- Runtime lifecycle and storage behavior still require Android device testing.
