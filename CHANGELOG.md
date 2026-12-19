@@ -147,3 +147,8 @@
 ### Phase 2 - Use supported Media3 mixed-sequence factory
 - The Media3 1.9.4 compile check reduced the native-export errors to one remaining private-constructor call for the main mixed audio/video sequence.
 - Replaced the direct constructor with `EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)`, preserving both audio and video tracks in the primary sequence. The Kotlin source was fetched back and verified; the next compile result is pending.
+
+### Verification update - Post-network recovery audit
+- Rechecked the 11 commits after the last known pre-interruption checkpoint. The Media3 compile failures were resolved by aligning all Media3 modules at 1.9.4, opting in to the unstable gain API, and using `EditedMediaItemSequence.withAudioAndVideoFrom(...)` instead of the inaccessible constructor.
+- GitHub Actions run #254 on commit `7dba6104` completed successfully. Embedded JavaScript validation passed, `:app:compileDebugKotlin` completed with `BUILD SUCCESSFUL`, the HTML audit passed with 214 IDs and 68 accessible buttons, and the Android Back-navigation hierarchy audit passed.
+- APK build and artifact upload were skipped by the workflow's manual-dispatch gate. No APK was produced. Physical-device export, offline ML Kit behavior, and TalkBack interaction still need device testing.
