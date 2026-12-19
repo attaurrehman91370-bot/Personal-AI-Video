@@ -1,8 +1,8 @@
 # Vision Craft Studio - Android APK
 
-The GitHub Actions workflow runs source validation and Kotlin compilation on pushes to `main`. It does not build or publish an APK on ordinary pushes.
+The GitHub Actions workflow runs source validation, Kotlin compilation, Android manifest/AAR checks and local JVM unit tests on pushes to `main`. It does not build or publish an APK on ordinary pushes. The local unit tests cover Whisper language-code normalization and native export project-file cache-boundary, symlink and size validation.
 
-To request an APK build:
+To verify release signing secrets and the keystore without building an APK, open the [Verify Android Release Signing workflow](https://github.com/attaurrehman91370-bot/Personal-AI-Video/actions/workflows/verify-signing.yml), select **Run workflow**, and start it on `main`. This manual check validates the keystore, alias, store password and private-key password. GitHub Actions secrets cannot be inspected from source-code CI runs.
 1. Open the [GitHub Actions build](https://github.com/attaurrehman91370-bot/Personal-AI-Video/actions/workflows/build-apk.yml).
 2. Select **Run workflow** and start a manual run on `main`.
 3. Open the completed run.
