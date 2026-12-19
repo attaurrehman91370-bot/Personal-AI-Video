@@ -62,6 +62,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.OutputStream
 
+@UnstableApi
 class MainActivity : ComponentActivity() {
     private fun File.lengthRecursivelySafe(): Long = if (isFile) length() else listFiles()?.sumOf { it.lengthRecursivelySafe() } ?: 0L
     private lateinit var web: WebView
