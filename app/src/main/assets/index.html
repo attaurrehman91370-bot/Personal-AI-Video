@@ -2996,6 +2996,17 @@ body.editing-stage #topExportButton{order:0!important;display:grid!important;pla
 body.editing-stage #openExportSettings{order:1!important;flex:0 0 auto!important;min-width:150px!important;min-height:42px!important;padding:7px 13px!important;border:0!important;border-radius:24px!important;background:#141417!important;color:#fff!important;font-size:.86rem!important}
 body.editing-stage #closeEditorButton{order:2!important;flex:0 0 44px!important;min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#fff!important;font-size:1.6rem!important}
 </style>
+<style id="master-fixed-editor-toolbar-style">
+body.editing-stage main>section[aria-label="Editing tool categories"]{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1300!important;width:100%!important;box-sizing:border-box!important;margin:0!important;padding:5px 8px calc(5px + env(safe-area-inset-bottom))!important;background:#0a0a0c!important;border:0!important;border-radius:0!important}
+body.editing-stage #page-edit{padding-bottom:102px!important}
+body.editing-stage #page-edit>section[aria-labelledby="preview-heading"]{order:1!important}
+body.editing-stage #page-edit>section[aria-labelledby="timeline-heading"]{order:2!important}
+body.editing-stage #page-edit>section[aria-labelledby="motion-heading"],body.editing-stage #page-edit>section[aria-labelledby="keyframe-heading"]{order:3!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;width:100%!important;padding:4px 2px 7px!important;margin:0!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button{flex:0 0 78px!important;min-width:78px!important;max-width:78px!important;min-height:70px!important;height:70px!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .keyframe-dock{display:none!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] #editorToolStatus{display:none!important}
+</style>
 </body></html>
 
 
