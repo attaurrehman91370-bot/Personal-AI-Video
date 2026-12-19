@@ -168,3 +168,7 @@
 - Kept the native export lock and UI disabled until Save As succeeds, is cancelled, or fails. The temporary file is deleted after the save attempt, and the lock is released on every handled completion path.
 - Updated native export status announcements so they no longer claim a cancelled temporary file is retained.
 - Source and UI changes were fetched back and verified. Android device testing is still required for repeated exports, Save As cancellation, and storage-provider failures.
+
+### Android 15 foreground export timeout
+- Added `NativeExportService.onTimeout(startId, fgsType)` so Android 15 media-processing foreground service stops itself when the system's six-hour allowance expires, rather than risking a foreground-service timeout crash.
+- The service timeout handler was fetched back and verified. Long-export cancellation and process-death recovery still require Android device testing.
