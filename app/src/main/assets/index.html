@@ -1148,7 +1148,7 @@ let subtitleCues = [];
 let selectedSubtitleCue = 0;
 let waveformPeaks = [];
 let waveformDuration = 0;
-let asrPipelinePromise = null, asrBusy = false, cancelAutoTranscribe = false;
+let asrBusy = false, cancelAutoTranscribe = false;
 let pendingImageNames = [], pendingAudioName = null, pendingMusicName = null, pendingSfxNames = [], pendingAiCutoutNames=[], pendingReplacementBackgroundName=null, projectLoaded = false, loadedImageManifest=[];
 const fields=['zoom','rotation','posX','posY','opacity','duration'];
 function announce(id,msg){$(id).textContent=msg}
@@ -1410,22 +1410,7 @@ function splitCaptionText(text,maxChars=72){
 }
 async function loadTransformersRuntime(){throw new Error('The required offline AI model is not bundled in this build.');}
 async function loadWhisperPipeline(){
- if(asrPipelinePromise)return asrPipelinePromise;
- asrPipelinePromise=(async()=>{
-  announce('autoSubtitleStatus','Checking for the offline Whisper model.');
-  const lib=await loadTransformersRuntime();
-  if(lib.env){lib.env.allowLocalModels=false;lib.env.useBrowserCache=true;if(lib.env.backends?.onnx?.wasm)lib.env.backends.onnx.wasm.numThreads=1;}
-  if(!window.confirm('Speech recognition downloads a large AI model and can use substantial RAM. On a low-memory phone, the app may slow down or close. Continue?'))throw new Error('Speech model loading cancelled.');
-  const pipe=await lib.pipeline('automatic-speech-recognition','onnx-community/whisper-tiny',{device:'wasm',dtype:'q8',progress_callback:(v)=>{
-   if(v&&typeof v==='object'){
-    const name=v.file||v.name||'speech model';
-    if(Number.isFinite(v.progress))announce('autoSubtitleStatus',`Downloading ${name}: ${Math.round(v.progress)}%. Keep this page open.`);
-    else if(v.status)announce('autoSubtitleStatus',`Preparing speech model: ${v.status}.`);
-   }
-  }});
-  return pipe;
- })().catch(err=>{asrPipelinePromise=null;throw err});
- return asrPipelinePromise;
+ throw new Error('Offline Whisper transcription is unavailable because its model and runtime are not bundled in this build.');
 }
 async function decodeVoiceover16k(file){
  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error('This browser does not support audio decoding.');
@@ -1481,7 +1466,7 @@ $('autoTranscribe')?.addEventListener('click',async()=>{
   announce('autoSubtitleStatus',`Transcription complete. ${cues.length} subtitle cues generated from ${Math.round(decoded.duration)} seconds of audio. Review the transcript and timings. If Urdu recognition is inaccurate, select Urdu and try again.`);
   announce('subtitleStatus',`${cues.length} automatic subtitle cues ready. Segment timings are approximate; correct them before export.`);
  }catch(err){
-  announce('autoSubtitleStatus',`Automatic transcription failed: ${err?.message||'Unknown error'}. Check the internet connection, browser memory and model download. You can also paste a transcript manually.`);
+  announce('autoSubtitleStatus',`Automatic transcription is unavailable: ${err?.message||'The offline Whisper model is not installed.'} You can paste a transcript manually or import an SRT file.`);
  }finally{asrBusy=false;$('autoTranscribe').disabled=false;$('stopAutoTranscribe').disabled=true;$('stopAutoTranscribe').hidden=true;}
 });
 function subtitleTotalDuration(){return scenePlan.reduce((sum,sc)=>sum+Math.max(.1,Number(sc.duration)||5),0)}
