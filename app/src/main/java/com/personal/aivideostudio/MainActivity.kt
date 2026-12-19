@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.graphics.Color
+import android.media.MediaMetadataRetriever
 import android.provider.OpenableColumns
 import android.os.Bundle
 import android.os.Build
@@ -431,8 +432,21 @@ class MainActivity : ComponentActivity() {
                 val startMs = (track.optDouble("startSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
                 val trimInMs = (track.optDouble("trimInSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
                 val requestedDurationMs = (track.optDouble("durationSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
-                val durationMs = if (requestedDurationMs > 0L) requestedDurationMs
-                    else (timelineDurationMs - startMs).coerceAtLeast(200L)
+                val sourceDurationMs = readMediaDurationMs(uri)
+                require(sourceDurationMs > trimInMs) {
+                    "Audio track ${trackIndex + 1} source trim-in is at or beyond the end of the file."
+                }
+                val availableSourceMs = sourceDurationMs - trimInMs
+                val timelineRemainingMs = (timelineDurationMs - startMs).coerceAtLeast(0L)
+                val requestedOrSourceMs = if (requestedDurationMs > 0L) {
+                    minOf(requestedDurationMs, availableSourceMs)
+                } else {
+                    availableSourceMs
+                }
+                val durationMs = minOf(requestedOrSourceMs, timelineRemainingMs)
+                require(durationMs >= 200L) {
+                    "Audio track ${trackIndex + 1} has no usable duration inside the video timeline."
+                }
                 val volume = (track.optDouble("volume", 100.0) / 100.0).toFloat().coerceIn(0f, 1f)
                 val fadeInMs = (track.optDouble("fadeInSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
                 val fadeOutMs = (track.optDouble("fadeOutSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
@@ -578,6 +592,23 @@ class MainActivity : ComponentActivity() {
                 if (safeGain >= 0.999f && fadeIn <= 0f && fadeOut <= 0f) C.TIME_END_OF_SOURCE
                 else C.TIME_UNSET
         })
+    }
+
+    private fun readMediaDurationMs(uri: Uri): Long {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            if (uri.scheme == "http" || uri.scheme == "https") {
+                retriever.setDataSource(uri.toString(), emptyMap())
+            } else {
+                retriever.setDataSource(this, uri)
+            }
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull()
+                ?.coerceAtLeast(0L)
+                ?: 0L
+        } finally {
+            retriever.release()
+        }
     }
 
     private fun evenDimension(value: Int): Int =
