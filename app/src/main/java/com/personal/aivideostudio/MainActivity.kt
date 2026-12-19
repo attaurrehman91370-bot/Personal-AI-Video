@@ -588,9 +588,16 @@ class MainActivity : ComponentActivity() {
                 return safeGain * minOf(inGain, outGain)
             }
 
-            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long =
-                if (safeGain >= 0.999f && fadeIn <= 0f && fadeOut <= 0f) C.TIME_END_OF_SOURCE
-                else C.TIME_UNSET
+            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long {
+                if (sampleRate <= 0 || safeGain < 1f) return C.TIME_UNSET
+                val seconds = samplePosition.toDouble() / sampleRate.toDouble()
+                val unityStart = fadeIn.toDouble()
+                val unityEnd = if (fadeOut > 0f) totalDuration.toDouble() - fadeOut.toDouble() else Double.POSITIVE_INFINITY
+                if (seconds < unityStart || seconds > unityEnd) return C.TIME_UNSET
+                if (fadeOut <= 0f) return C.TIME_END_OF_SOURCE
+                return (kotlin.math.floor(unityEnd * sampleRate).toLong() + 1L)
+                    .coerceAtLeast(samplePosition + 1L)
+            }
         })
     }
 
