@@ -1934,6 +1934,8 @@ function writeAutosave(){
    });
    const status=$('autosaveStatus');if(status)status.textContent='Autosaved at '+new Date().toLocaleTimeString()+'. Media files are not included; keep the originals.';
    const recover=$('restoreAutosave');if(recover)recover.hidden=false;
+   const banner=$('resumeDraftBanner');if(banner)banner.hidden=false;
+   const bannerMessage=$('resumeDraftMessage');if(bannerMessage)bannerMessage.textContent='Draft autosaved at '+new Date().toLocaleTimeString()+'. Resume it or discard the recovery copy.';
   }catch(err){const status=$('autosaveStatus');if(status)status.textContent='Autosave unavailable: '+(err.message||'storage error')+'. Use Save project file.';}
  };
  autosaveWriteQueue=autosaveWriteQueue.catch(()=>{}).then(write);
@@ -2633,6 +2635,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   }
  });
  observer.observe(download,{attributes:true,childList:true,characterData:true,subtree:true});
+ byId('shareExportVideo')?.addEventListener('click',()=>{if(window.AndroidMedia?.shareLastExport?.()){announce('exportProgress','Opening Android share options.');}else{announce('exportProgress','No saved video is available to share yet.');}});
+ byId('retryExport720p')?.addEventListener('click',()=>{if(byId('exportSize'))byId('exportSize').value='1280x720';if(byId('topExportSize'))byId('topExportSize').value='1280x720';if(byId('exportQuality'))byId('exportQuality').value='standard';byId('retryExport720p').hidden=true;complete.hidden=true;byId('exportVideo')?.click();});
  again?.addEventListener('click',()=>{
   complete.hidden=true;download.hidden=true;
   if(progress)progress.textContent='Ready for another export.';
