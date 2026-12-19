@@ -524,13 +524,14 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun shareLastExport(): Boolean {
             val uri = lastExportMediaUri ?: return false
-            return try {
-                ExportShareHelper.shareVideo(this@MainActivity, uri)
-                true
-            } catch (error: Exception) {
-                mainHandler.post { Toast.makeText(this@MainActivity, "Could not share video: ${error.message}", Toast.LENGTH_LONG).show() }
-                false
+            mainHandler.post {
+                try {
+                    ExportShareHelper.shareVideo(this@MainActivity, uri)
+                } catch (error: Exception) {
+                    Toast.makeText(this@MainActivity, "Could not share video: ${error.message}", Toast.LENGTH_LONG).show()
+                }
             }
+            return true
         }
 
         @JavascriptInterface
@@ -883,7 +884,7 @@ class MainActivity : ComponentActivity() {
                     val ready = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
                     contentResolver.update(mediaUri, ready, null, null)
                     lastExportMediaUri = mediaUri
-                    web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete();", null)
+                    mainHandler.post { if (!isFinishing && !isDestroyed) web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete();", null) }
                 } catch (error: Exception) {
                     contentResolver.delete(mediaUri, null, null)
                     lastExportMediaUri = null
