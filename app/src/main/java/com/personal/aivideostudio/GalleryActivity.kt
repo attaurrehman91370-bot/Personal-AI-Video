@@ -361,13 +361,13 @@ class GalleryActivity : Activity() {
 
     private fun toggleSelectAllVisibleItems() {
         if (items.isEmpty()) {
-            announceForAccessibility("No media items in this album")
+            grid.announceForAccessibility("No media items in this album")
             return
         }
         val allVisibleSelected = items.all { selected.contains(it.uri) }
         if (allVisibleSelected) {
             items.forEach { selected.remove(it.uri) }
-            announceForAccessibility("All media in this album unselected")
+            grid.announceForAccessibility("All media in this album unselected")
         } else {
             // Add from the bottom of the visible grid to the top. Individual items
             // can still be toggled without changing the selection of other items.
@@ -376,7 +376,7 @@ class GalleryActivity : Activity() {
             items.forEach { selected.remove(it.uri) }
             items.asReversed().forEach { selected.add(it.uri) }
             selectAllOrderingActive = true
-            announceForAccessibility(items.size.toString() + " media items selected in this album")
+            grid.announceForAccessibility(items.size.toString() + " media items selected in this album")
         }
         updateCount()
         updateSelectionControls()
