@@ -60,6 +60,20 @@ class NativeExportService : Service() {
         fun persistedState(context: android.content.Context): String =
             context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString(KEY_STATE, "idle") ?: "idle"
 
+        fun takeCompletedOutput(context: android.content.Context): File? {
+            val prefs = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            val state = prefs.getString(KEY_STATE, "idle")
+            if (state != "completed" && state != "saving") return null
+            val path = prefs.getString(KEY_OUTPUT, "").orEmpty()
+            val file = File(path)
+            if (!file.isFile || file.length() <= 0L) {
+                prefs.edit().putString(KEY_STATE, "missing").putString(KEY_OUTPUT, "").apply()
+                return null
+            }
+            prefs.edit().putString(KEY_STATE, "saving").apply()
+            return file
+        }
+
         fun markInterruptedIfNeeded(context: android.content.Context): Boolean {
             val prefs = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
             if (prefs.getString(KEY_STATE, "idle") != "running" || serviceActive) return false
