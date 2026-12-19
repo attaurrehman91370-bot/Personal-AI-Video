@@ -91,6 +91,7 @@ class NativeExportService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var progressTask: Runnable? = null
     private var currentStartId = 0
+    private var exportGeneration = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -283,8 +284,8 @@ class NativeExportService : Service() {
             val output = File.createTempFile("vision-craft-export-", ".mp4", cacheDir)
             outputFile = output
 
-            lateinit var activeTransformer: Transformer
-            activeTransformer = Transformer.Builder(this)
+            val exportId = ++exportGeneration
+            val activeTransformer = Transformer.Builder(this)
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .setEncoderFactory(
@@ -296,7 +297,7 @@ class NativeExportService : Service() {
                 )
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                        if (transformer !== activeTransformer) return
+                        if (exportId != exportGeneration) return
                         progressTask?.let { handler.removeCallbacks(it) }
                         progressTask = null
                         transformer = null
@@ -312,7 +313,7 @@ class NativeExportService : Service() {
                         exportResult: ExportResult,
                         exportException: ExportException
                     ) {
-                        if (transformer !== activeTransformer) return
+                        if (exportId != exportGeneration) return
                         failExport(exportException.message ?: "Native export failed.")
                     }
                 })
@@ -321,9 +322,10 @@ class NativeExportService : Service() {
             transformer = activeTransformer
             val progress = object : Runnable {
                 override fun run() {
-                    if (transformer !== activeTransformer) return
+                    if (exportId != exportGeneration) return
+                    val runningTransformer = transformer ?: return
                     val holder = androidx.media3.transformer.ProgressHolder()
-                    if (activeTransformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
+                    if (runningTransformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
                         val value = holder.progress.coerceIn(0, 99)
                         updateNotification(value)
                         sendEvent(ACTION_PROGRESS, value, "Native hardware-accelerated export")
@@ -409,6 +411,7 @@ class NativeExportService : Service() {
     }
 
     private fun failExport(message: String) {
+        exportGeneration++
         progressTask?.let { handler.removeCallbacks(it) }
         progressTask = null
         try { transformer?.cancel() } catch (_: Exception) { }
@@ -422,6 +425,7 @@ class NativeExportService : Service() {
     }
 
     private fun cancelCurrentExport(message: String, state: String) {
+        exportGeneration++
         progressTask?.let { handler.removeCallbacks(it) }
         progressTask = null
         try { transformer?.cancel() } catch (_: Exception) { }
@@ -507,6 +511,7 @@ class NativeExportService : Service() {
         progressTask?.let { handler.removeCallbacks(it) }
         progressTask = null
         if (transformer != null) {
+            exportGeneration++
             try { transformer?.cancel() } catch (_: Exception) { }
             transformer = null
             outputFile?.let { if (it.exists()) it.delete() }
