@@ -123,12 +123,7 @@ class NativeExportService : Service() {
                 persistState("running", "", "")
                 try {
                     val projectFile = File(intent.getStringExtra(EXTRA_PROJECT_PATH).orEmpty())
-                    require(projectFile.parentFile?.canonicalFile == cacheDir.canonicalFile) {
-                        "The native export project file is outside app cache storage."
-                    }
-                    require(projectFile.isFile && projectFile.length() in 1L..(20L * 1024L * 1024L)) {
-                        "The native export project data is missing or too large."
-                    }
+                    ExportProjectFilePolicy.validate(projectFile, cacheDir)
                     val projectJson = projectFile.readText(Charsets.UTF_8)
                     projectFile.delete()
                     startExport(projectJson)
