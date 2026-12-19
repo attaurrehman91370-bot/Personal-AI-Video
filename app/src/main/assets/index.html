@@ -818,17 +818,8 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 <p class="help">Automatic Whisper transcription is currently unavailable because the offline speech model is not included in this build. You can paste a transcript manually or use microphone recognition where the browser supports it.</p>
 <div class="kf" aria-labelledby="auto-subtitle-heading">
   <h3 id="auto-subtitle-heading" style="margin:0 0 6px">Automatic subtitles from uploaded audio</h3>
-  <label for="autoSubtitleLanguage">Voiceover language</label>
-  <select id="autoSubtitleLanguage">
-    <option value="auto">Auto detect language</option>
-    <option value="urdu">Urdu</option>
-    <option value="english">English</option>
-    <option value="hindi">Hindi</option>
-    <option value="arabic">Arabic</option>
-  </select>
-  <div class="row"><button id="autoTranscribe" class="primary" type="button">Listen to audio and generate subtitles</button><button id="stopAutoTranscribe" type="button" disabled hidden>Cancel transcription</button></div>
-  <div id="autoSubtitleStatus" class="status" role="status" aria-live="polite">Upload a voiceover file to prepare for transcription. The offline Whisper model is not bundled in this build.</div>
-  <small id="autoSubtitleHelp">Automatic transcription requires the offline Whisper model, which is not yet installed in this build. Uploaded audio remains available for editing and export.</small>
+  <p id="autoSubtitleStatus" class="status" role="status" aria-live="polite">Automatic Whisper transcription is unavailable because its runtime and model are not bundled in this build. Paste a transcript manually or import an SRT file.</p>
+<small id="autoSubtitleHelp">Uploaded audio remains available for editing and export. Manual transcript entry and SRT subtitle import are supported.</small>
 </div>
 <div class="row"><button id="generateSubtitles" class="primary" type="button">Generate subtitles from transcript</button><button id="addSubtitle" type="button">Add subtitle cue</button><button id="clearSubtitles" type="button">Clear subtitles</button></div>
 <div class="kf" aria-labelledby="srt-heading">
@@ -1148,7 +1139,7 @@ let subtitleCues = [];
 let selectedSubtitleCue = 0;
 let waveformPeaks = [];
 let waveformDuration = 0;
-let asrBusy = false, cancelAutoTranscribe = false;
+
 let pendingImageNames = [], pendingAudioName = null, pendingMusicName = null, pendingSfxNames = [], pendingAiCutoutNames=[], pendingReplacementBackgroundName=null, projectLoaded = false, loadedImageManifest=[];
 const fields=['zoom','rotation','posX','posY','opacity','duration'];
 function announce(id,msg){$(id).textContent=msg}
@@ -1402,72 +1393,6 @@ $('stopKeyframes')?.addEventListener('click',()=>stopKeyframePreview(true));
 $('applyMotion')?.addEventListener('click',()=>{const im=$('previewImage');if(!im){announce('appStatus','Upload and select an image first.');return}const z=Number($('zoom').value),x=Number($('posX').value),y=Number($('posY').value),r=Number($('rotation').value),o=Number($('opacity').value)/100;im.style.transition=`transform ${Math.max(.2,Number($('duration').value))}s ease-in-out,opacity .3s`;im.style.transformOrigin='center center';im.style.transform=`translate(${x}%,${y}%) scale(${z/100}) rotate(${r}deg)`;im.style.opacity=o;announce('appStatus',`${$('motion').selectedOptions[0].text} preview applied to scene ${current+1}.`)});
 $('resetMotion')?.addEventListener('click',()=>{const im=$('previewImage');if(im){im.style.transform='none';im.style.opacity='1'}announce('appStatus','Preview motion reset.')});
 function projectData(){const names=files.length?files.map(f=>f.name):pendingImageNames;const manifest=files.length?files.map((f,i)=>({name:f.name,key:`${f.name}::${f.size}::${f.lastModified}`,type:f.type||'image/*',size:f.size||0,lastModified:f.lastModified||0,description:imageDescriptions[i]||''})):pendingImageNames.map((name,i)=>loadedImageManifest[i]||({name,key:'',type:'image/*',size:0,lastModified:0,description:loadedDescriptionByName[name]||''}));return {app:'Personal AI Video Studio',schemaVersion:38,build:'58',created:new Date().toISOString(),updated:new Date().toISOString(),mediaManifest:{images:manifest,audio:audioFile?{name:audioFile.name,type:audioFile.type||'audio/*',size:audioFile.size||0}:pendingAudioName?{name:pendingAudioName,type:'audio/*',size:0}:null,music:musicFile?{name:musicFile.name,type:musicFile.type||'audio/*',size:musicFile.size||0}:pendingMusicName?{name:pendingMusicName,type:'audio/*',size:0}:null,sfx:sfxTracks.length?sfxTracks.map(t=>({name:t.file.name,type:t.file.type||'audio/*',size:t.file.size||0,kind:t.kind||'effect',start:t.start,trimIn:t.trimIn||0,duration:t.duration||0,volume:t.volume,fadeIn:t.fadeIn||0,fadeOut:t.fadeOut||0})):pendingSfxNames},imageNames:names,audioName:audioFile?.name||pendingAudioName||null,currentScene:current,settings:{motion:$('motion').value,transition:$('transition').value,sceneSeconds:$('sceneSeconds').value,exportSize:$('exportSize').value,aspectRatio:$('aspectRatio')?.value||'16:9',exportFps:$('exportFps').value,voiceVolume:$('voiceVolume').value,musicVolume:$('musicVolume').value,voiceTrimIn:$('voiceTrimIn').value,musicTrimIn:$('musicTrimIn').value,voiceStartTime:$('voiceStartTime').value,musicStartTime:$('musicStartTime').value,voiceDuration:$('voiceDuration').value,voiceFadeIn:$('voiceFadeIn').value,voiceFadeOut:$('voiceFadeOut').value,musicDuration:$('musicDuration').value,videoClipVolume:$('videoClipVolume').value,duckingEnabled:$('duckingEnabled').checked,duckingAttack:$('duckingAttack').value,duckingRelease:$('duckingRelease').value,musicFadeIn:$('musicFadeIn').value,musicFadeOut:$('musicFadeOut').value,duckingAmount:$('duckingAmount').value,duckingThreshold:$('duckingThreshold').value,effectBrightness:$('effectBrightness').value,effectContrast:$('effectContrast').value,effectSaturation:$('effectSaturation').value,effectWarmth:$('effectWarmth').value,effectBlur:$('effectBlur').value,effectVignette:$('effectVignette').value,filterPreset:$('filterPreset')?.value||'none',titleText:$('titleText').value,titleStart:$('titleStart').value,titleEnd:$('titleEnd').value,titleSize:$('titleSize').value,titlePosition:$('titlePosition').value,titleStyle:$('titleStyle').value,chromaEnabled:$('chromaEnabled')?.checked||false,aiObjectMotion:$('aiObjectMotion')?.checked||false,aiObjectMotionAmount:$('aiObjectMotionAmount')?.value||35,chromaColor:$('chromaColor')?.value||'#00ff00',chromaTolerance:$('chromaTolerance')?.value||65,aiCutoutNames:[...aiCutoutCanvases.keys()].map(f=>f.name),replacementBackgroundName:replacementBackgroundFileName||null},transcript:$('transcript').value,imageDescriptions:files.length?imageDescriptions:manifest.map(x=>x.description),matchAssignments,keyframes,subtitleCues,subtitleStyle:$('subtitleStyle').value,selectedTimelineScene,videoNames:videoFiles.map(f=>f.name),scenePlan:scenePlan.map(sc=>sc.type==='video'?({...sc,videoName:sc.videoName||videoFiles[sc.videoIndex]?.name||null}):({...sc,type:'image',imageName:sc.imageName||files[sc.imageIndex]?.name||null,imageKey:sc.imageKey||`${files[sc.imageIndex]?.name||''}::${files[sc.imageIndex]?.size||0}::${files[sc.imageIndex]?.lastModified||0}`,imageSize:sc.imageSize||files[sc.imageIndex]?.size||0}))}}
-function splitCaptionText(text,maxChars=72){
- const clean=String(text||'').replace(/\s+/g,' ').trim(); if(!clean)return [];
- const sentences=clean.split(/(?<=[.!?؟۔])\s+/).filter(Boolean); const pieces=[];
- sentences.forEach(sentence=>{if(sentence.length<=maxChars){pieces.push(sentence);return;}let rest=sentence;while(rest.length>maxChars){let cut=rest.lastIndexOf(' ',maxChars);if(cut<Math.floor(maxChars*.55))cut=maxChars;pieces.push(rest.slice(0,cut).trim());rest=rest.slice(cut).trim()}if(rest)pieces.push(rest)});
- return pieces;
-}
-async function loadWhisperPipeline(){
- throw new Error('Offline Whisper transcription is unavailable because its model and runtime are not bundled in this build.');
-}
-async function decodeVoiceover16k(file){
- const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error('This browser does not support audio decoding.');
- const ctx=new Ctx({sampleRate:16000});
- try{
-  const buffer=await ctx.decodeAudioData(await file.arrayBuffer());
-  if(buffer.duration>1800)throw new Error('Audio is longer than 30 minutes. Split it into shorter files and try again.');
-  const channels=[];for(let c=0;c<buffer.numberOfChannels;c++)channels.push(buffer.getChannelData(c));
-  const length=buffer.length;const mono=new Float32Array(length);
-  for(let i=0;i<length;i++){let sum=0;for(const ch of channels)sum+=ch[i]||0;mono[i]=sum/channels.length;}
-  if(buffer.sampleRate===16000)return {audio:mono,duration:buffer.duration};
-  const outLength=Math.floor(length*16000/buffer.sampleRate),out=new Float32Array(outLength),ratio=buffer.sampleRate/16000;
-  for(let i=0;i<outLength;i++){const pos=i*ratio,left=Math.floor(pos),frac=pos-left;out[i]=(mono[left]||0)*(1-frac)+(mono[Math.min(left+1,length-1)]||0)*frac;}
-  return {audio:out,duration:buffer.duration};
- }finally{await ctx.close().catch(()=>{});}
-}
-function makeTimestampedCues(result,duration){
- const raw=Array.isArray(result?.chunks)?result.chunks:[];const cues=[];
- raw.forEach(chunk=>{
-  const text=String(chunk.text||'').trim(),ts=chunk.timestamp||chunk.timestamps;
-  if(!text||!Array.isArray(ts)||!Number.isFinite(Number(ts[0]))||!Number.isFinite(Number(ts[1])))return;
-  const start=Math.max(0,Number(ts[0])),end=Math.min(duration,Number(ts[1]));if(end<=start)return;
-  const parts=splitCaptionText(text);const weights=parts.map(x=>Math.max(1,x.length));const total=weights.reduce((a,b)=>a+b,0);let cursor=start;
-  parts.forEach((part,i)=>{const finish=i===parts.length-1?end:cursor+(end-start)*weights[i]/total;cues.push({start:cursor,end:Math.max(cursor+.15,finish),text:part});cursor=finish;});
- });
- if(!cues.length&&String(result?.text||'').trim()){
-  const parts=splitCaptionText(result.text);const weights=parts.map(x=>Math.max(1,x.length)),total=weights.reduce((a,b)=>a+b,0);let cursor=0;
-  parts.forEach((part,i)=>{const finish=i===parts.length-1?duration:cursor+duration*weights[i]/total;cues.push({start:cursor,end:Math.max(cursor+.15,finish),text:part});cursor=finish;});
- }
- return cues;
-}
-$('stopAutoTranscribe')?.addEventListener('click',()=>{cancelAutoTranscribe=true;$('stopAutoTranscribe').disabled=true;announce('autoSubtitleStatus','Cancellation requested. The current model operation will finish before stopping.');});
-$('autoTranscribe')?.addEventListener('click',async()=>{
- if(asrBusy)return;
- if(!audioFile){announce('autoSubtitleStatus','Upload a voiceover audio file first.');return;}
- asrBusy=true;cancelAutoTranscribe=false;$('autoTranscribe').disabled=true;$('stopAutoTranscribe').disabled=false;$('stopAutoTranscribe').hidden=false;
- try{
-  announce('autoSubtitleStatus','Preparing audio.');
-  const decoded=await decodeVoiceover16k(audioFile);
-  if(cancelAutoTranscribe)throw new Error('Transcription cancelled.');
-  if(!decoded.audio.length)throw new Error('Audio file mein readable sound nahi mila.');
-  const pipe=await loadWhisperPipeline();
-  if(cancelAutoTranscribe)throw new Error('Transcription cancelled.');
-  announce('autoSubtitleStatus',`Audio transcription started. Duration: ${Math.round(decoded.duration)} seconds. Keep the app open until processing finishes.`);
-  const lang=$('autoSubtitleLanguage').value;
-  const result=await pipe(decoded.audio,{sampling_rate:16000,chunk_length_s:30,stride_length_s:5,return_timestamps:true,...(lang!=='auto'?{language:lang}:{})});
-  if(cancelAutoTranscribe)throw new Error('Transcription cancelled.');
-  const transcript=String(result?.text||'').trim();
-  const cues=makeTimestampedCues(result,decoded.duration);
-  if(!transcript&&!cues.length)throw new Error('Speech could not be recognized. Check the audio quality and language setting.');
-  $('transcript').value=transcript||cues.map(c=>c.text).join(' ');
-  subtitleCues=cues;renderSubtitleList();
-  announce('autoSubtitleStatus',`Transcription complete. ${cues.length} subtitle cues generated from ${Math.round(decoded.duration)} seconds of audio. Review the transcript and timings. If Urdu recognition is inaccurate, select Urdu and try again.`);
-  announce('subtitleStatus',`${cues.length} automatic subtitle cues ready. Segment timings are approximate; correct them before export.`);
- }catch(err){
-  announce('autoSubtitleStatus',`Automatic transcription is unavailable: ${err?.message||'The offline Whisper model is not installed.'} You can paste a transcript manually or import an SRT file.`);
- }finally{asrBusy=false;$('autoTranscribe').disabled=false;$('stopAutoTranscribe').disabled=true;$('stopAutoTranscribe').hidden=true;}
-});
 function subtitleTotalDuration(){return scenePlan.reduce((sum,sc)=>sum+Math.max(.1,Number(sc.duration)||5),0)}
 function renderSubtitleList(){
  const host=$('subtitleList');host.innerHTML='';
