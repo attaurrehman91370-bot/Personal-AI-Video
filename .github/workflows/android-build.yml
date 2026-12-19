@@ -123,6 +123,32 @@ jobs:
               f"{len(audit.buttons)} named buttons, contextual stop/cancel controls hidden."
           )
           PY
+      - name: Validate locked master UI requirements
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          expected = ["edit", "split", "keyframe", "audio", "text", "overlay", "effects", "filter", "adjust", "ratio", "speed"]
+          match = re.search(r'<div class="editor-tools"[^>]*>([\\s\\S]*?)</div>', html)
+          if not match:
+              raise SystemExit("Editor toolbar is missing.")
+          actual = re.findall(r'data-tool="([^"]+)"', match.group(1))
+          if actual != expected:
+              raise SystemExit(f"Editor toolbar order mismatch: {actual}")
+          required = [
+              'id="homeProjectGrid"', 'id="masterSixTrackTimeline"',
+              "function renderMasterSixTrackTimeline", "keyframe-sheet-open",
+              "closeEditorButton", "masterPlayheadControls",
+              "PersonalAIVideoStudio',2"
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing locked UI requirements: " + ", ".join(missing))
+          if re.search(r'type=["\\']number["\\']|\\.type=["\\']number["\\']', html):
+              raise SystemExit("Raw numeric input widgets are not allowed; use accessible text/stepper controls.")
+          print("Locked UI audit passed: 11 tools in exact order, Recent Projects, six-track timeline, keyframe sheet, accessible playhead and no raw number inputs.")
+          PY
       - name: Check stable update signing secrets
         id: signing
         env:
