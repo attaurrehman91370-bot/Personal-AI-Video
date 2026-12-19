@@ -21,6 +21,10 @@ import android.widget.FrameLayout
 import android.webkit.*
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
@@ -137,7 +141,9 @@ class MainActivity : ComponentActivity() {
     private val microphoneReq = 4104
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         if (NativeExportService.markInterruptedIfNeeded(this)) {
             cacheDir.listFiles()?.filter { it.name.startsWith("vision-craft-export-") }?.forEach {
                 if (it.isFile) it.delete()
@@ -322,7 +328,13 @@ class MainActivity : ComponentActivity() {
             isFocusable = false
         }
         root.addView(nativePlayerView, FrameLayout.LayoutParams(0, 0))
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            insets
+        }
         setContentView(root)
+        ViewCompat.requestApplyInsets(root)
         // Always start at the clean dashboard. Do not restore a stale WebView import/editor page after process recreation.
         web.clearHistory()
         restorePersistedNativeMediaUris()
@@ -343,6 +355,13 @@ class MainActivity : ComponentActivity() {
         val existing = nativePlayer
         if (existing != null) return existing
         return ExoPlayer.Builder(this).build().also { player ->
+            player.setAudioAttributes(
+                androidx.media3.common.AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(), true
+            )
+            player.setHandleAudioBecomingNoisy(true)
             nativePlayer = player
             nativePlayerView.player = player
             player.addListener(object : Player.Listener {
