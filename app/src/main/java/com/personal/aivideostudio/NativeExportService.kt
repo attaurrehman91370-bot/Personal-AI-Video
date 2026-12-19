@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.StatFs
 import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.GainProcessor
@@ -154,6 +155,12 @@ class NativeExportService : Service() {
             val fps = settings.optInt("fps", 30).coerceIn(24, 60)
             val quality = settings.optString("quality", "high").lowercase()
             val bitrate = exportBitrate(width, height, fps, quality)
+            val estimatedBytes = ((timelineDurationMs / 1000.0) * bitrate / 8.0 * 1.35).toLong().coerceAtLeast(1L)
+            val requiredBytes = estimatedBytes * 2L
+            val availableBytes = StatFs(cacheDir.absolutePath).availableBytes
+            require(availableBytes >= requiredBytes) {
+                "Low storage: this export needs about ${(requiredBytes / (1024.0 * 1024.0)).toInt()} MB free, but only ${(availableBytes / (1024.0 * 1024.0)).toInt()} MB is available. Free storage or retry at 720p Standard."
+            }
             val editedItems = ArrayList<EditedMediaItem>(clips.length())
             val timelineDurationMs = (0 until clips.length()).sumOf { index ->
                 val clip = clips.getJSONObject(index)
@@ -322,7 +329,9 @@ class NativeExportService : Service() {
                         exportException: ExportException
                     ) {
                         if (exportId != exportGeneration) return
-                        failExport(exportException.message ?: "Native export failed.")
+                        val detail = exportException.message ?: "Native export failed."
+                        val codecFailure = detail.contains("codec", true) || detail.contains("encoder", true) || detail.contains("format", true)
+                        failExport(if (codecFailure) "This device could not use the selected video codec or format. Retry using 720p H.264 Standard." else detail)
                     }
                 })
                 .build()
@@ -344,8 +353,12 @@ class NativeExportService : Service() {
             progressTask = progress
             handler.post(progress)
             activeTransformer.start(composition, output.absolutePath)
+        } catch (error: OutOfMemoryError) {
+            failExport("The device ran out of memory while preparing export. Retry using 720p H.264 Standard.")
         } catch (error: Exception) {
-            failExport(error.message ?: "Could not start native export.")
+            val detail = error.message ?: "Could not start native export."
+            val codecFailure = detail.contains("codec", true) || detail.contains("encoder", true) || detail.contains("format", true)
+            failExport(if (codecFailure) "This device could not use the selected video codec or format. Retry using 720p H.264 Standard." else detail)
         }
     }
 
