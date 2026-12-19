@@ -729,7 +729,7 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 <div class="controls"><div><label for="chromaColor">Background color to remove</label><input id="chromaColor" type="color" value="#00ff00"></div><div><label for="chromaTolerance">Color tolerance (0–180)</label><input id="chromaTolerance" type="number" min="0" max="180" value="65"></div></div>
 <label for="replacementBackground">Replacement background image (optional)</label><input id="replacementBackground" type="file" accept="image/*">
 <div class="row"><button type="button" id="backgroundRemoveInfo">Apply color removal</button><button type="button" id="backgroundChangeInfo">Use replacement background</button><button type="button" id="clearBackground">Clear background settings</button></div>
-<div class="workflow-card" style="margin-top:12px"><h4 style="margin:0 0 6px">AI portrait background removal</h4><p class="help">The offline MODNet model is not included in this build, so AI portrait background removal is unavailable. Color removal and manual replacement-background controls remain separate tools.</p><div class="row"><button type="button" id="aiRemoveCurrent" class="primary">AI remove current image background</button><button type="button" id="aiRemoveAll">AI remove all image backgrounds</button><button type="button" id="stopAiRemove" disabled hidden>Stop AI removal</button><button type="button" id="clearAiCutouts">Clear AI cutouts</button></div><p id="aiBackgroundStatus" class="status" role="status" aria-live="polite">AI background removal has not started. Processed cutouts are used in video export.</p></div>
+<div class="workflow-card" style="margin-top:12px"><h4 style="margin:0 0 6px">AI portrait background removal</h4><p class="help">The offline MODNet model is not included in this build, so AI portrait background removal is unavailable. Color removal and manual replacement-background controls remain separate tools.</p><div class="row"><button type="button" id="aiRemoveCurrent" class="primary">AI remove current image background</button><button type="button" id="aiRemoveAll">AI remove all image backgrounds</button><button type="button" id="clearAiCutouts">Clear AI cutouts</button></div><p id="aiBackgroundStatus" class="status" role="status" aria-live="polite">AI background removal has not started. Processed cutouts are used in video export.</p></div>
 <div class="workflow-card" style="margin-top:12px" aria-labelledby="ai-motion-heading">
 <h4 id="ai-motion-heading" style="margin:0 0 6px">AI subject motion</h4>
 <p class="help">Run AI background removal first, then choose a replacement background. The transparent subject can move independently over that background during export. This is a lightweight 2D effect, not full 3D animation.</p>
@@ -946,7 +946,7 @@ try{
   const tool=btn.dataset.tool;editToolbar.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',x===btn?'true':'false'));
   if(tool==='audio'){activate('audio',true);document.getElementById('audio-page-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('editorToolStatus','Audio Studio opened.');return}
   if(tool==='text'){activate('text-story',true);document.getElementById('text-story-heading')?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('titleText')?.focus({preventScroll:true});announce('editorToolStatus','Text Library opened.');return}
-  if(tool==='captions'){activate('subtitles',true);document.getElementById('subtitle-heading')?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('autoSubtitleLanguage')?.focus({preventScroll:true});announce('editorToolStatus','Captions workspace opened. Urdu captions and subtitle timing controls are available.');return}
+  if(tool==='captions'){activate('subtitles',true);document.getElementById('subtitle-heading')?.scrollIntoView({behavior:'smooth',block:'start'});announce('editorToolStatus','Captions workspace opened. Urdu captions and subtitle timing controls are available.');return}
   if(tool==='transition'){activate('edit',true);document.getElementById('transition')?.scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('transition')?.focus({preventScroll:true});announce('editorToolStatus','Transition controls opened. Choose a transition for the current scene.');return}
   if(tool==='background'){activate('background',true);document.getElementById('backgroundInfo')?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('chromaEnabled')?.focus({preventScroll:true});announce('editorToolStatus','Background workspace opened.');return}
   if(tool==='effects'||tool==='adjust'||tool==='filter'){activate('effects',true);const target=document.getElementById(toolTargets[tool]);target?.scrollIntoView({behavior:'smooth',block:'center'});target?.focus?.({preventScroll:true});announce('editorToolStatus',tool==='filter'?'Filter presets opened.':tool==='adjust'?'Adjust controls opened.':'Effects controls opened.');return}
@@ -1099,7 +1099,7 @@ try{
 let files=[], urls=[], galleryUrls=[], videoGalleryUrls=[], videoFiles=[], currentVideoIndex=0, activePreviewType='image', previewVideoElement=null, videoPreviewUrl=null, nativePreviewActive=false, nativePreviewPlaying=false, nativeTimelineTimer=null, audioFile=null, musicFile=null, sfxTracks=[], current=0, keyframes=[], kfIndex=-1;
 let replacementBackgroundImage=null, replacementBackgroundUrl=null, replacementBackgroundFileName=null;
 const chromaPreviewCache=new Map();let chromaPreviewSignature='';
-let backgroundRemovalBusy=false, cancelBackgroundRemoval=false;
+
 const aiCutoutCanvases=new Map();
 let previewObjectUrl=null;
 let motionFrame=null, motionPaused=false, motionRun=null;
@@ -2312,6 +2312,17 @@ function balancedNarrationSegments(text,count,duration){
   return {text,start,end,duration:end-start,wordCount:(text.match(/\S+/g)||[]).length};
  });
 }
+function makeTimestampedCues(result,duration){
+ const raw=Array.isArray(result?.chunks)?result.chunks:[],cues=[];
+ raw.forEach(chunk=>{
+  const text=String(chunk.text||'').trim(),ts=chunk.timestamp||chunk.timestamps;
+  if(!text||!Array.isArray(ts)||!Number.isFinite(Number(ts[0]))||!Number.isFinite(Number(ts[1])))return;
+  const start=Math.max(0,Number(ts[0])),end=Math.min(duration,Number(ts[1]));
+  if(end<=start)return;
+  cues.push({start,end,text});
+ });
+ return cues;
+}
 function timestampedNarrationSegments(result,transcript,count,duration){
  const cues=makeTimestampedCues(result,duration).filter(c=>c.text&&Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start).sort((a,b)=>a.start-b.start);
  if(!cues.length||cues.length<count)return balancedNarrationSegments(transcript,count,duration);
@@ -2424,27 +2435,15 @@ $('clearDescriptions')?.addEventListener('click',()=>{imageDescriptions=files.ma
 async function loadBackgroundRemovalPipeline(){
  throw new Error('Offline MODNet background removal is unavailable because its runtime and model are not bundled in this build.');
 }
-async function runAiBackgroundRemoval(all=false){
- if(backgroundRemovalBusy)return;
- if(!files.length){announce('aiBackgroundStatus','Select images first.');return;}
- backgroundRemovalBusy=true;cancelBackgroundRemoval=false;$('aiRemoveCurrent').disabled=true;$('aiRemoveAll').disabled=true;$('stopAiRemove').disabled=false;$('stopAiRemove').hidden=false;
- let done=0,failed=0;const targets=all?files.map((f,i)=>i):[current];
- try{const pipe=await loadBackgroundRemovalPipeline();for(let n=0;n<targets.length;n++){
-  if(cancelBackgroundRemoval)break;const i=targets[n],f=files[i];
-  announce('aiBackgroundStatus',`AI background removal ${n+1} of ${targets.length}: ${f.name}. Keep the app open during processing.`);
-  try{const cutout=await createAiCutout(f,pipe);aiCutoutCanvases.set(f,cutout);done++;if(i===current)showImage(current);}catch(e){failed++;}
-  await new Promise(resolve=>setTimeout(resolve,0));
- }
- const stopped=cancelBackgroundRemoval;announce('aiBackgroundStatus',`${stopped?'AI removal stopped.':'AI background removal finished.'} ${done} image(s) processed, ${failed} failed. Transparent cutouts will be used in export. Save project structure, but note cutout pixels must be regenerated after reopening.`);
- }catch(err){announce('aiBackgroundStatus',`AI background removal is unavailable: ${err?.message||'The MODNet runtime and model are not installed.'} Use color removal or a manual replacement background instead.`);}
- finally{backgroundRemovalBusy=false;$('aiRemoveCurrent').disabled=false;$('aiRemoveAll').disabled=false;$('stopAiRemove').disabled=true;$('stopAiRemove').hidden=true;scheduleAutosave();}
+function runAiBackgroundRemoval(){
+ announce('aiBackgroundStatus','AI background removal is unavailable because the MODNet runtime and model are not bundled in this build. Use color removal or a manual replacement background instead.');
 }
 $('aiRemoveCurrent')?.addEventListener('click',()=>runAiBackgroundRemoval(false));
 $('aiObjectMotion')?.addEventListener('change',()=>announce('aiObjectMotionStatus',$('aiObjectMotion').checked?'AI subject motion enabled. A processed AI cutout and replacement background are required.':'AI subject motion is off.'));
 $('aiObjectMotionAmount')?.addEventListener('change',()=>announce('aiObjectMotionStatus','AI subject motion strength set to '+$('aiObjectMotionAmount').value+' percent.'));
 
 $('aiRemoveAll')?.addEventListener('click',()=>runAiBackgroundRemoval(true));
-$('stopAiRemove')?.addEventListener('click',()=>{cancelBackgroundRemoval=true;$('stopAiRemove').disabled=true;announce('aiBackgroundStatus','Stop requested. Current image inference will finish before stopping.');});
+
 $('clearAiCutouts')?.addEventListener('click',()=>{aiCutoutCanvases.clear();showImage(current);announce('aiBackgroundStatus','AI background cutouts cleared. Original images will be used again.');});
 
 $('continueWithoutAudio')?.addEventListener('click',()=>{if(!files.length&&!videoFiles.length){announce('mediaStatus','Select at least one photo or video first.');return}if(!scenePlan.length&&files.length){const each=Math.max(1,Number($('sceneSeconds')?.value)||8);scenePlan=files.map((f,i)=>({imageIndex:i,imageName:f.name,imageKey:f.name+'::'+f.size+'::'+f.lastModified,imageSize:f.size,duration:each,start:i*each}));if(typeof renderScenePlan==='function')renderScenePlan();}if(!files.length&&videoFiles.length)showVideoClip(0);renderVideoTimeline();announce('mediaStatus',files.length+' photo(s) and '+videoFiles.length+' video(s) ready. Audio tools are available in the Audio tab.');window.personalStudioNavigation?.activate(videoFiles.length&&!files.length?'edit':'timeline',true);});
