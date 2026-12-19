@@ -1047,7 +1047,7 @@ try{
  function showHome(shouldAnnounce){activeEditorPage='home';activeEditTool='edit';sectionGroups.forEach(g=>{pages[g.id].hidden=true});home.hidden=false;selectNav('home');setStage('dashboard');if(shouldAnnounce)status.textContent='Dashboard. New Project available.';}
  
  home.querySelectorAll('[data-home-action="new"]').forEach(button=>button.addEventListener('click',()=>{const picker=document.getElementById('images');if(picker){activate('media',false);picker.value='';status.textContent='Choose one or more photos from your gallery.';picker.click();}}));
- home.querySelector('[data-home-action="settings"]')?.addEventListener('click',()=>{activate('more',true);});
+ home.querySelector('[data-home-action="settings"]')?.addEventListener('click',()=>{activate('more',true);refreshNativeCacheUsage();});
  home.querySelectorAll('[data-home-tool]').forEach(button=>button.addEventListener('click',()=>{
   const tool=button.dataset.homeTool;
   if(tool==='ratio'){const ratio=document.getElementById('topAspectRatio');activate('edit',true);ratio?.focus();announce('pageStatus','Choose the project aspect ratio from the editor toolbar.');return;}
