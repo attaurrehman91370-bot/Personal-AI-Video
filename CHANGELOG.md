@@ -28,6 +28,8 @@
 - Release build and device/export validation: Phase 5.
 
 ## Phase 2
+- Export routing audit: the native Media3 path is limited to unadorned clips with clean-cut transitions. Title/lower-third overlays, timed subtitles, non-cut transitions (fade, dissolve, wipe, zoom), chroma key, AI subject motion, numeric visual adjustments, and every non-original filter preset remain on the browser renderer so those treatments are not silently dropped. Native per-frame text and transition rendering is not implemented yet.
+
 - Native export now falls back to the browser renderer whenever a non-original filter preset is selected, preventing a preset from being silently omitted by the native Media3 path.
 : Native Media3 export engine (implementation in progress)
 
