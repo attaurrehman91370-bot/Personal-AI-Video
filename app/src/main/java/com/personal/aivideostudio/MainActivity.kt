@@ -146,6 +146,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ExportMediaStore.cleanupPendingVideos(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         if (NativeExportService.markInterruptedIfNeeded(this)) {
             cacheDir.listFiles()?.filter { it.name.startsWith("vision-craft-export-") }?.forEach {
@@ -882,6 +883,7 @@ class MainActivity : ComponentActivity() {
                     val ready = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
                     contentResolver.update(mediaUri, ready, null, null)
                     lastExportMediaUri = mediaUri
+                    web.evaluateJavascript("window.__nativeSaveComplete && window.__nativeSaveComplete();", null)
                 } catch (error: Exception) {
                     contentResolver.delete(mediaUri, null, null)
                     lastExportMediaUri = null
@@ -1041,7 +1043,12 @@ class MainActivity : ComponentActivity() {
         }
         pendingWebPermission?.deny()
         pendingWebPermission = null
-        synchronized(this) { try { stream?.close() } catch (_: Exception) {}; stream = null }
+        synchronized(this) {
+            try { stream?.close() } catch (_: Exception) {}
+            stream = null
+            pendingStreamMediaUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) {} }
+            pendingStreamMediaUri = null
+        }
         nativePlayerView.player = null
         nativePlayer?.release()
         nativePlayer = null
