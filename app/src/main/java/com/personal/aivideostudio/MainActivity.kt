@@ -63,19 +63,60 @@ class MainActivity : ComponentActivity() {
     private var nativePreviewUri: String? = null
     private var chooser: ValueCallback<Array<Uri>>? = null
     private var stream: OutputStream? = null
-    private var nativeTransformer: Transformer? = null
-    private var nativeExportFile: File? = null
     private var pendingNativeExportFile: File? = null
     private val nativeExportBusy = AtomicBoolean(false)
     private val whisperExecutor = Executors.newSingleThreadExecutor()
     private val nativeMediaUriByName = HashMap<String, String>()
-    private var nativeExportSessionId = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var nativeProgressTask: Runnable? = null
     private var nativeExportTimeoutReceiverRegistered = false
     private val nativeExportTimeoutReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: Intent?) {
-            if (intent?.action == NativeExportService.ACTION_TIMEOUT) handleNativeExportTimeout()
+            when (intent?.action) {
+                NativeExportService.ACTION_PROGRESS -> {
+                    val progress = intent.getIntExtra(NativeExportService.EXTRA_PROGRESS, 0).coerceIn(0, 99)
+                    val message = JSONObject.quote(intent.getStringExtra(NativeExportService.EXTRA_MESSAGE) ?: "Rendering video")
+                    if (::web.isInitialized && !isFinishing && !isDestroyed) {
+                        web.evaluateJavascript(
+                            "window.__nativeExportProgress && window.__nativeExportProgress($progress, $message);",
+                            null
+                        )
+                    }
+                }
+                NativeExportService.ACTION_COMPLETED -> {
+                    val path = intent.getStringExtra(NativeExportService.EXTRA_OUTPUT_PATH).orEmpty()
+                    val file = File(path)
+                    if (file.isFile && file.length() > 0L) {
+                        nativeExportBusy.set(true)
+                        if (::web.isInitialized && !isFinishing && !isDestroyed) {
+                            web.evaluateJavascript(
+                                "window.__nativeExportFinished && window.__nativeExportFinished(true, 'Native MP4 export finished. Choose where to save it.');",
+                                null
+                            )
+                        }
+                        promptSaveNativeExport(file)
+                    } else {
+                        nativeExportBusy.set(false)
+                        if (::web.isInitialized && !isFinishing && !isDestroyed) {
+                            web.evaluateJavascript(
+                                "window.__nativeExportFinished && window.__nativeExportFinished(false, 'Export completed but the temporary video file is missing.');",
+                                null
+                            )
+                        }
+                    }
+                }
+                NativeExportService.ACTION_FAILED, NativeExportService.ACTION_TIMEOUT -> {
+                    nativeExportBusy.set(false)
+                    val message = JSONObject.quote(
+                        intent.getStringExtra(NativeExportService.EXTRA_MESSAGE) ?: "Native export failed."
+                    )
+                    if (::web.isInitialized && !isFinishing && !isDestroyed) {
+                        web.evaluateJavascript(
+                            "window.__nativeExportFinished && window.__nativeExportFinished(false, $message);",
+                            null
+                        )
+                    }
+                }
+            }
         }
     }
     private var pendingWebPermission: PermissionRequest? = null
@@ -87,10 +128,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        NativeExportService.markInterruptedIfNeeded(this)
+        val exportEvents = IntentFilter().apply {
+            addAction(NativeExportService.ACTION_PROGRESS)
+            addAction(NativeExportService.ACTION_COMPLETED)
+            addAction(NativeExportService.ACTION_FAILED)
+            addAction(NativeExportService.ACTION_TIMEOUT)
+        }
         ContextCompat.registerReceiver(
             this,
             nativeExportTimeoutReceiver,
-            IntentFilter(NativeExportService.ACTION_TIMEOUT),
+            exportEvents,
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
         nativeExportTimeoutReceiverRegistered = true
@@ -338,28 +386,32 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun startNativeExport(projectJson: String): Boolean {
             if (!nativeExportBusy.compareAndSet(false, true)) return false
-            runOnUiThread { beginNativeExport(projectJson) }
+            runOnUiThread {
+                try {
+                    startNativeExportService(projectJson)
+                    web.evaluateJavascript(
+                        "window.__nativeExportProgress && window.__nativeExportProgress(1, 'Starting background video export');",
+                        null
+                    )
+                } catch (error: Exception) {
+                    nativeExportBusy.set(false)
+                    val message = JSONObject.quote(error.message ?: "Could not start background export.")
+                    web.evaluateJavascript(
+                        "window.__nativeExportFinished && window.__nativeExportFinished(false, $message);",
+                        null
+                    )
+                }
+            }
             return true
         }
 
         @JavascriptInterface
         fun cancelNativeExport() {
             runOnUiThread {
-                nativeExportSessionId++
-                nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
-                nativeProgressTask = null
-                val transformer = nativeTransformer
-                nativeTransformer = null
-                try {
-                    transformer?.cancel()
-                } catch (_: Exception) {
-                }
+                cancelNativeExportService()
                 nativeExportBusy.set(false)
-                stopNativeExportService()
-                nativeExportFile?.let { if (it.exists()) it.delete() }
-                nativeExportFile = null
                 web.evaluateJavascript(
-                    "window.__nativeExportFinished && window.__nativeExportFinished(false, 'Export cancelled.');",
+                    "window.__nativeExportFinished && window.__nativeExportFinished(false, 'Export cancellation requested.');",
                     null
                 )
             }
@@ -483,337 +535,19 @@ class MainActivity : ComponentActivity() {
         fun currentPosition(): Long = nativePlayer?.currentPosition?.coerceAtLeast(0L) ?: 0L
     }
 
-    @OptIn(UnstableApi::class)
-    private fun beginNativeExport(projectJson: String) {
-        val exportSessionId = ++nativeExportSessionId
-        if (isFinishing || isDestroyed) {
-            nativeExportBusy.set(false)
-            return
-        }
-        try {
-            val project = JSONObject(projectJson)
-            val settings = project.optJSONObject("export") ?: project
-            val clips = project.optJSONArray("clips") ?: JSONArray()
-            require(clips.length() > 0) { "The timeline has no exportable clips." }
-
-            val width = evenDimension(settings.optInt("width", 1280))
-            val height = evenDimension(settings.optInt("height", 720))
-            val fps = settings.optInt("fps", 30).coerceIn(24, 60)
-            val quality = settings.optString("quality", "high").lowercase()
-            val bitrate = exportBitrate(width, height, fps, quality)
-            val editedItems = ArrayList<EditedMediaItem>(clips.length())
-            val timelineDurationMs = (0 until clips.length()).sumOf { i ->
-                val clip = clips.getJSONObject(i)
-                val fallbackDurationMs = clip.optLong("durationMs", 5000L).coerceAtLeast(200L)
-                val isImage = clip.optString("type", "video") == "image"
-                val trimStartMs = clip.optLong("trimStartMs", 0L).coerceAtLeast(0L)
-                val trimEndMs = clip.optLong("trimEndMs", 0L)
-                val sourceDurationMs = if (!isImage && trimEndMs > trimStartMs) {
-                    (trimEndMs - trimStartMs).coerceAtLeast(1L)
-                } else {
-                    fallbackDurationMs
-                }
-                val requestedSpeed = clip.optDouble("speed", 1.0)
-                val speed = if (requestedSpeed.isFinite()) requestedSpeed.coerceIn(0.25, 4.0) else 1.0
-                if (isImage) sourceDurationMs else (sourceDurationMs / speed).toLong().coerceAtLeast(1L)
-            }
-            val audioSequences = ArrayList<EditedMediaItemSequence>()
-
-            for (index in 0 until clips.length()) {
-                val clip = clips.getJSONObject(index)
-                val uriText = clip.optString("uri", "")
-                require(uriText.isNotBlank()) { "Clip ${index + 1} is missing its media URI." }
-                val uri = Uri.parse(uriText)
-                require(uri.scheme == "content" || uri.scheme == "file" || uri.scheme == "https") {
-                    "Clip ${index + 1} has an invalid media URI."
-                }
-
-                val isImage = clip.optString("type", "video") == "image"
-                val durationMs = clip.optLong("durationMs", 5000L).coerceAtLeast(200L)
-                val trimStartMs = clip.optLong("trimStartMs", 0L).coerceAtLeast(0L)
-                val trimEndMs = clip.optLong("trimEndMs", 0L)
-                val speed = clip.optDouble("speed", 1.0).toFloat().coerceIn(0.25f, 4.0f)
-                val sourceVolume = (clip.optDouble("audioVolume", 100.0) / 100.0).toFloat().coerceIn(0f, 1f)
-                val itemBuilder = MediaItem.Builder().setUri(uri)
-
-                if (isImage) {
-                    itemBuilder.setImageDurationMs(durationMs)
-                } else if (trimEndMs > trimStartMs) {
-                    itemBuilder.setClippingConfiguration(
-                        MediaItem.ClippingConfiguration.Builder()
-                            .setStartPositionMs(trimStartMs)
-                            .setEndPositionMs(trimEndMs)
-                            .build()
-                    )
-                }
-
-                val videoEffects = listOf(
-                    Presentation.createForWidthAndHeight(
-                        width,
-                        height,
-                        Presentation.LAYOUT_SCALE_TO_FIT
-                    )
-                )
-                val videoAudioProcessors = if (!isImage && sourceVolume < 0.999f) {
-                    listOf(createNativeGainProcessor(sourceVolume, 0f, 0f, durationMs))
-                } else emptyList()
-                val editedBuilder = EditedMediaItem.Builder(itemBuilder.build())
-                    .setFrameRate(fps)
-                    .setEffects(Effects(videoAudioProcessors, videoEffects))
-
-                if (!isImage && kotlin.math.abs(speed - 1f) > 0.001f) {
-                    val speedProvider = object : SpeedProvider {
-                        override fun getSpeed(timeUs: Long): Float = speed
-                        override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
-                    }
-                    val speedEffects = Effects.createExperimentalSpeedChangingEffect(speedProvider)
-                    editedBuilder.setEffects(
-                        Effects(
-                            listOf(speedEffects.first) + videoAudioProcessors,
-                            listOf(speedEffects.second) + videoEffects
-                        )
-                    )
-                }
-                editedItems.add(editedBuilder.build())
-            }
-
-            val audioTracks = project.optJSONArray("audioTracks") ?: JSONArray()
-            for (trackIndex in 0 until audioTracks.length()) {
-                val track = audioTracks.getJSONObject(trackIndex)
-                val uriText = track.optString("uri", "")
-                require(uriText.isNotBlank()) { "Audio track ${trackIndex + 1} is missing its Android media URI." }
-                val uri = Uri.parse(uriText)
-                require(uri.scheme == "content" || uri.scheme == "file" || uri.scheme == "https") {
-                    "Audio track ${trackIndex + 1} has an invalid media URI."
-                }
-                val startMs = (track.optDouble("startSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
-                val trimInMs = (track.optDouble("trimInSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
-                val requestedDurationMs = (track.optDouble("durationSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
-                val sourceDurationMs = readMediaDurationMs(uri)
-                require(sourceDurationMs > trimInMs) {
-                    "Audio track ${trackIndex + 1} source trim-in is at or beyond the end of the file."
-                }
-                val availableSourceMs = sourceDurationMs - trimInMs
-                val timelineRemainingMs = (timelineDurationMs - startMs).coerceAtLeast(0L)
-                val requestedOrSourceMs = if (requestedDurationMs > 0L) {
-                    minOf(requestedDurationMs, availableSourceMs)
-                } else {
-                    availableSourceMs
-                }
-                val durationMs = minOf(requestedOrSourceMs, timelineRemainingMs)
-                require(durationMs >= 200L) {
-                    "Audio track ${trackIndex + 1} has no usable duration inside the video timeline."
-                }
-                val volume = (track.optDouble("volume", 100.0) / 100.0).toFloat().coerceIn(0f, 1f)
-                val fadeInMs = (track.optDouble("fadeInSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
-                val fadeOutMs = (track.optDouble("fadeOutSeconds", 0.0) * 1000.0).toLong().coerceAtLeast(0L)
-                val audioItem = MediaItem.Builder()
-                    .setUri(uri)
-                    .setClippingConfiguration(
-                        MediaItem.ClippingConfiguration.Builder()
-                            .setStartPositionMs(trimInMs)
-                            .setEndPositionMs(trimInMs + durationMs)
-                            .build()
-                    )
-                    .build()
-                val editedAudio = EditedMediaItem.Builder(audioItem)
-                    .setEffects(Effects(listOf(createNativeGainProcessor(volume, fadeInMs / 1000f, fadeOutMs / 1000f, durationMs)), emptyList()))
-                    .build()
-                val sequenceBuilder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
-                if (startMs > 0L) sequenceBuilder.addGap(startMs * 1000L)
-                sequenceBuilder.addItem(editedAudio)
-                audioSequences.add(sequenceBuilder.build())
-            }
-
-            val sequences = arrayListOf(EditedMediaItemSequence.withAudioAndVideoFrom(editedItems))
-            sequences.addAll(audioSequences)
-            val composition = Composition.Builder(sequences).build()
-            // Keep each completed export isolated while Android's Save As dialog is open.
-            // A fixed cache filename lets a second export overwrite the first pending save.
-            val output = File.createTempFile("vision-craft-export-", ".mp4", cacheDir)
-            nativeExportFile = output
-
-            val transformer = Transformer.Builder(this)
-                .setVideoMimeType(MimeTypes.VIDEO_H264)
-                .setAudioMimeType(MimeTypes.AUDIO_AAC)
-                .setEncoderFactory(
-                    DefaultEncoderFactory.Builder(this)
-                        .setRequestedVideoEncoderSettings(
-                            VideoEncoderSettings.Builder().setBitrate(bitrate).build()
-                        )
-                        .build()
-                )
-                .addListener(object : Transformer.Listener {
-                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                        if (exportSessionId != nativeExportSessionId) return
-                        nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
-                        nativeProgressTask = null
-                        nativeTransformer = null
-                        // Keep the export lock until Save As completes or is cancelled.
-                        stopNativeExportService()
-                        web.post {
-                            web.evaluateJavascript(
-                                "window.__nativeExportFinished && window.__nativeExportFinished(true, 'Native MP4 export finished. Choose where to save it.');",
-                                null
-                            )
-                        }
-                        promptSaveNativeExport(output)
-                    }
-
-                    override fun onError(
-                        composition: Composition,
-                        exportResult: ExportResult,
-                        exportException: ExportException
-                    ) {
-                        if (exportSessionId != nativeExportSessionId) return
-                        nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
-                        nativeProgressTask = null
-                        nativeTransformer = null
-                        nativeExportBusy.set(false)
-                        stopNativeExportService()
-                        nativeExportFile?.let { if (it.exists()) it.delete() }
-                        nativeExportFile = null
-                        val message = JSONObject.quote(
-                            exportException.message ?: "Native export failed."
-                        )
-                        web.post {
-                            web.evaluateJavascript(
-                                "window.__nativeExportFinished && window.__nativeExportFinished(false, $message);",
-                                null
-                            )
-                        }
-                    }
-                })
-                .build()
-
-            nativeTransformer = transformer
-            startNativeExportService()
-            web.evaluateJavascript(
-                "window.__nativeExportProgress && window.__nativeExportProgress(1, 'Preparing native export');",
-                null
-            )
-            val progress = object : Runnable {
-                override fun run() {
-                    if (nativeTransformer !== transformer || !nativeExportBusy.get()) return
-                    val holder = androidx.media3.transformer.ProgressHolder()
-                    if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
-                        val value = holder.progress.coerceIn(0, 99)
-                        updateNativeExportService(value)
-                        web.evaluateJavascript(
-                            "window.__nativeExportProgress && window.__nativeExportProgress($value, 'Native hardware-accelerated export');",
-                            null
-                        )
-                    }
-                    mainHandler.postDelayed(this, 500)
-                }
-            }
-            nativeProgressTask = progress
-            mainHandler.post(progress)
-            transformer.start(composition, output.absolutePath)
-        } catch (error: Exception) {
-            nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
-            nativeProgressTask = null
-            nativeExportBusy.set(false)
-            nativeTransformer = null
-            stopNativeExportService()
-            nativeExportFile?.let { if (it.exists()) it.delete() }
-            nativeExportFile = null
-            val message = JSONObject.quote(error.message ?: "Could not start native export.")
-            web.evaluateJavascript(
-                "window.__nativeExportFinished && window.__nativeExportFinished(false, $message);",
-                null
-            )
-        }
-    }
-
-    @OptIn(UnstableApi::class)
-    private fun createNativeGainProcessor(
-        baseGain: Float,
-        fadeInSeconds: Float,
-        fadeOutSeconds: Float,
-        durationMs: Long
-    ): GainProcessor {
-        val safeGain = baseGain.coerceIn(0f, 1f)
-        val fadeIn = fadeInSeconds.coerceAtLeast(0f)
-        val fadeOut = fadeOutSeconds.coerceAtLeast(0f)
-        val totalDuration = durationMs.coerceAtLeast(0L) / 1000f
-        return GainProcessor(object : GainProcessor.GainProvider {
-            override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
-                if (sampleRate <= 0) return safeGain
-                val seconds = samplePosition.toFloat() / sampleRate.toFloat()
-                val inGain = if (fadeIn > 0f) (seconds / fadeIn).coerceIn(0f, 1f) else 1f
-                val remaining = totalDuration - seconds
-                val outGain = if (fadeOut > 0f) (remaining / fadeOut).coerceIn(0f, 1f) else 1f
-                return safeGain * minOf(inGain, outGain)
-            }
-
-            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long {
-                if (sampleRate <= 0 || safeGain < 1f) return C.TIME_UNSET
-                val seconds = samplePosition.toDouble() / sampleRate.toDouble()
-                val unityStart = fadeIn.toDouble()
-                val unityEnd = if (fadeOut > 0f) totalDuration.toDouble() - fadeOut.toDouble() else Double.POSITIVE_INFINITY
-                if (seconds < unityStart || seconds > unityEnd) return C.TIME_UNSET
-                if (fadeOut <= 0f) return C.TIME_END_OF_SOURCE
-                return (kotlin.math.floor(unityEnd * sampleRate).toLong() + 1L)
-                    .coerceAtLeast(samplePosition + 1L)
-            }
-        })
-    }
-
-    private fun readMediaDurationMs(uri: Uri): Long {
-        val retriever = MediaMetadataRetriever()
-        return try {
-            if (uri.scheme == "http" || uri.scheme == "https") {
-                retriever.setDataSource(uri.toString(), emptyMap())
-            } else {
-                retriever.setDataSource(this, uri)
-            }
-            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                ?.toLongOrNull()
-                ?.coerceAtLeast(0L)
-                ?: 0L
-        } finally {
-            retriever.release()
-        }
-    }
-
-    private fun evenDimension(value: Int): Int =
-        (value.coerceAtLeast(2) / 2) * 2
-
-    private fun exportBitrate(width: Int, height: Int, fps: Int, quality: String): Int {
-        val pixels = width.toLong() * height.toLong()
-        val base = when {
-            pixels >= 3840L * 2160L -> if (fps >= 60) 32_000_000 else 20_000_000
-            pixels >= 1920L * 1080L -> if (fps >= 60) 16_000_000 else 10_000_000
-            pixels >= 1280L * 720L -> if (fps >= 60) 8_000_000 else 5_000_000
-            else -> if (fps >= 60) 5_000_000 else 3_000_000
-        }
-        val multiplier = when (quality) {
-            "standard" -> 0.8
-            "maximum" -> 1.2
-            else -> 1.0
-        }
-        return (base * multiplier).toInt().coerceIn(2_000_000, 40_000_000)
-    }
-
-    private fun startNativeExportService() {
+    private fun startNativeExportService(projectJson: String) {
         val intent = Intent(this, NativeExportService::class.java).apply {
             action = NativeExportService.ACTION_START
+            putExtra(NativeExportService.EXTRA_PROJECT_JSON, projectJson)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
         else startService(intent)
     }
 
-    private fun updateNativeExportService(progress: Int) {
-        val intent = Intent(this, NativeExportService::class.java).apply {
-            action = NativeExportService.ACTION_PROGRESS
-            putExtra(NativeExportService.EXTRA_PROGRESS, progress.coerceIn(0, 100))
-        }
-        startService(intent)
-    }
-
-    private fun stopNativeExportService() {
-        stopService(Intent(this, NativeExportService::class.java))
+    private fun cancelNativeExportService() {
+        startService(Intent(this, NativeExportService::class.java).apply {
+            action = NativeExportService.ACTION_STOP
+        })
     }
 
     private fun promptSaveNativeExport(file: File) {
@@ -829,7 +563,6 @@ class MainActivity : ComponentActivity() {
             } catch (error: Exception) {
                 pendingNativeExportFile = null
                 if (file.exists()) file.delete()
-                if (nativeExportFile == file) nativeExportFile = null
                 nativeExportBusy.set(false)
                 web.evaluateJavascript("window.__nativeExportSaveFailed && window.__nativeExportSaveFailed();", null)
                 Toast.makeText(this, "Could not open Save As: ${error.message}", Toast.LENGTH_LONG).show()
@@ -952,7 +685,6 @@ class MainActivity : ComponentActivity() {
                     }
                 } else web.evaluateJavascript("window.__nativeExportSaved && window.__nativeExportSaved(false);", null)
                 nativeFile.let { if (it.exists()) it.delete() }
-                if (nativeExportFile == nativeFile) nativeExportFile = null
                 nativeExportBusy.set(false)
                 return
             }
@@ -995,46 +727,17 @@ class MainActivity : ComponentActivity() {
 
     private var backDispatchPending = false
 
-    private fun handleNativeExportTimeout() {
-        if (!nativeExportBusy.get()) return
-        nativeExportSessionId++
-        nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
-        nativeProgressTask = null
-        try {
-            nativeTransformer?.cancel()
-        } catch (_: Exception) {
-        }
-        nativeTransformer = null
-        nativeExportFile?.let { if (it.exists()) it.delete() }
-        nativeExportFile = null
-        nativeExportBusy.set(false)
-        stopNativeExportService()
-        if (::web.isInitialized && !isFinishing && !isDestroyed) {
-            web.evaluateJavascript(
-                "window.__nativeExportFinished && window.__nativeExportFinished(false, 'Android stopped the export because its background processing time limit was reached.');",
-                null
-            )
-        }
-        Toast.makeText(this, "Export stopped by Android background time limit.", Toast.LENGTH_LONG).show()
-    }
-
     override fun onDestroy() {
         WhisperModelManager.cancel()
         if (nativeExportTimeoutReceiverRegistered) {
             unregisterReceiver(nativeExportTimeoutReceiver)
             nativeExportTimeoutReceiverRegistered = false
         }
-        nativeExportSessionId++
         pendingWebPermission?.deny()
         pendingWebPermission = null
         synchronized(this) { try { stream?.close() } catch (_: Exception) {}; stream = null }
-        nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
-        nativeTransformer?.cancel()
-        nativeTransformer = null
-        stopNativeExportService()
-        nativeExportFile?.let { if (it.exists()) it.delete() }
-        nativeExportFile = null
-        nativeExportBusy.set(false)
+        pendingNativeExportFile?.let { if (it.exists()) it.delete() }
+        pendingNativeExportFile = null
         nativePlayerView.player = null
         nativePlayer?.release()
         nativePlayer = null
