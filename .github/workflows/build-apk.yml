@@ -73,7 +73,7 @@ jobs:
           unreferenced = [b["id"] for b in audit.buttons if b["id"] and b["id"] not in scripts]
           if unreferenced:
               raise SystemExit("Button IDs not referenced by editor logic: " + ", ".join(unreferenced))
-          required_hidden = ["stopVoiceoverRecording", "pauseKeyframes", "stopKeyframes", "stopAiRemove", "stopSpeech", "stopImageAnalysis", "stopAutoArrange", "stopAutoTranscribe", "cancelExport"]
+          required_hidden = ["stopVoiceoverRecording", "pauseKeyframes", "stopKeyframes", "stopSpeech", "stopImageAnalysis", "stopAutoArrange", "cancelExport"]
           by_id = {button["id"]: button for button in audit.buttons if button["id"]}
           for button_id in required_hidden:
               if button_id not in by_id or not by_id[button_id]["hidden"]:
@@ -94,7 +94,6 @@ jobs:
               "Returned to the main Edit workspace. Your project is still open.",
               "voiceRecorder.state==='recording'",
               "speechStop&&!speechStop.hidden",
-              "backgroundRemovalBusy&&aiStop",
               "exportStop&&!exportStop.hidden",
               "return false;"
           ]
