@@ -2229,7 +2229,14 @@ function renderMasterSixTrackTimeline(host){
   });
   row.append(label,lane);content.append(row);
  });
- const seek=$('previewTimelineSeek'),progress=seek?Math.max(0,Math.min(1,Number(seek.value)/Math.max(1,Number(seek.max)||1000))):0;
+ const seek=$('previewTimelineSeek');
+ if(seek&&!document.getElementById('masterPlayheadControls')){
+  const controls=document.createElement('div');controls.id='masterPlayheadControls';controls.className='master-playhead-controls';controls.setAttribute('role','group');controls.setAttribute('aria-label','Accessible playhead movement');
+  [[-1,'Move playhead backward 1 second'],[-.1,'Move playhead backward 0.1 seconds'],[.1,'Move playhead forward 0.1 seconds'],[1,'Move playhead forward 1 second']].forEach(([seconds,label])=>{const button=document.createElement('button');button.type='button';button.textContent=(seconds>0?'+':'')+seconds+'s';button.setAttribute('aria-label',label);button.addEventListener('click',()=>{const current=Number(seek.value)||0,maximum=Number(seek.max)||1000,delta=seconds/total*maximum;seek.value=String(Math.max(0,Math.min(maximum,current+delta)));seek.dispatchEvent(new Event('input',{bubbles:true}));seek.dispatchEvent(new Event('change',{bubbles:true}));announce('timelineSummary',label+'. Playhead '+formatTime((Number(seek.value)/maximum)*total)+'.');window.AndroidMedia?.hapticFeedback?.('tick');});controls.append(button);});
+  seek.after(controls);
+ }
+ ['titleText','titleStart','titleEnd','filterPreset','voiceStartTime','voiceDuration','musicStartTime','musicDuration'].forEach(id=>{const input=$(id);if(input&&input.dataset.masterTimelineBound!=='true'){input.dataset.masterTimelineBound='true';input.addEventListener('change',()=>renderMasterSixTrackTimeline(host));}});
+ const progress=seek?Math.max(0,Math.min(1,Number(seek.value)/Math.max(1,Number(seek.max)||1000))):0;
  const playhead=document.createElement('div');playhead.className='master-track-playhead';playhead.style.left=(76+progress*width)+'px';playhead.setAttribute('aria-hidden','true');content.append(playhead);
  if(seek&&seek.dataset.masterTrackBound!=='true'){seek.dataset.masterTrackBound='true';seek.addEventListener('input',()=>renderMasterSixTrackTimeline(host));}
 }
@@ -2873,7 +2880,15 @@ window.addEventListener('DOMContentLoaded',()=>{
   function read(){const n=Number(input.value);return Number.isFinite(n)?n:0}
   function render(){const n=read();value.value=String(n);value.setAttribute('aria-valuetext',cfg.name+' '+n+cfg.unit);plus.textContent='+'+step+(cfg.unit||'');minus.textContent='-'+step+(cfg.unit||'');plus.setAttribute('aria-label',cfg.plus+' '+step+(cfg.unit==='%'?' percent':cfg.unit==='°'?' degree':''));minus.setAttribute('aria-label',cfg.minus+' '+step+(cfg.unit==='%'?' percent':cfg.unit==='°'?' degree':''));}
   function change(delta){const next=Math.max(cfg.min,Math.min(cfg.max,read()+delta*step));input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));render();status.textContent=cfg.name+' '+next+cfg.unit+(next===cfg.min||next===cfg.max?' . Minimum or maximum reached.':'');window.AndroidMedia?.hapticFeedback?.(next===cfg.min||next===cfg.max?'boundary':'tick');}
-  plus.addEventListener('click',()=>change(1));minus.addEventListener('click',()=>change(-1));
+  function bindLongPress(button,direction){
+   let timer=null,repeat=null,longTriggered=false;
+   const stop=()=>{if(timer){clearTimeout(timer);timer=null;}if(repeat){clearInterval(repeat);repeat=null;}};
+   button.addEventListener('pointerdown',()=>{longTriggered=false;timer=setTimeout(()=>{longTriggered=true;change(direction*step*5);repeat=setInterval(()=>change(direction*step*5),180);},550);});
+   button.addEventListener('pointerup',stop);button.addEventListener('pointerleave',stop);
+   button.addEventListener('pointercancel',()=>{stop();longTriggered=false;});
+   button.addEventListener('click',()=>{if(longTriggered){longTriggered=false;return;}change(direction);});
+  }
+  bindLongPress(plus,1);bindLongPress(minus,-1);
   value.addEventListener('change',()=>{const n=Number(value.value);if(!Number.isFinite(n)){render();status.textContent='Enter a valid number for '+cfg.name+'.';return;}const next=Math.max(cfg.min,Math.min(cfg.max,n));input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));render();status.textContent=cfg.name+' '+next+cfg.unit+'.';});
   input.addEventListener('input',render);row.append(plus,value,minus);controls.before(row);render();
  });
@@ -2968,6 +2983,10 @@ body.editing-stage .bottom-nav{display:none!important}
 .keyframe-action-row button{min-height:52px!important;padding:8px 5px!important;background:#1a1a1f!important;color:#fff!important;border:0!important}
 .keyframe-action-row #addKeyframe{background:#fff!important;color:#000!important}
 input[inputmode=decimal]{font-variant-numeric:tabular-nums}
+</style>
+<style id="master-playhead-controls-style">
+.master-playhead-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:5px 0 9px}
+.master-playhead-controls button{min-width:0!important;min-height:42px!important;padding:5px 2px!important;background:#1a1a1f!important;color:#fff!important;border:0!important;font-size:.72rem!important}
 </style>
 </body></html>
 
