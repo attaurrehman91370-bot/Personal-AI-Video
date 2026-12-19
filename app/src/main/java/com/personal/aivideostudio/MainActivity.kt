@@ -749,8 +749,6 @@ class MainActivity : ComponentActivity() {
         pendingWebPermission?.deny()
         pendingWebPermission = null
         synchronized(this) { try { stream?.close() } catch (_: Exception) {}; stream = null }
-        pendingNativeExportFile?.let { if (it.exists()) it.delete() }
-        pendingNativeExportFile = null
         nativePlayerView.player = null
         nativePlayer?.release()
         nativePlayer = null
