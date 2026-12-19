@@ -633,6 +633,19 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
  }
  body.editing-stage main{padding-bottom:calc(68px + env(safe-area-inset-bottom))!important}
 }
+
+/* Phase 1: one-second Vision Craft Studio branded launch reveal. */
+#vcsLaunchIntro{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:#000;opacity:1;visibility:visible;transition:opacity .18s ease,visibility .18s ease}
+#vcsLaunchIntro.vcs-launch-done{opacity:0;visibility:hidden;pointer-events:none}
+#vcsLaunchIntro .vcs-launch-lockup{display:flex;flex-direction:column;align-items:center;gap:18px;transform:scale(.28);animation:vcsLogoReveal 1s cubic-bezier(.18,.72,.22,1) both}
+#vcsLaunchIntro .vcs-launch-aura{position:absolute;width:min(66vw,290px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(54,216,121,.25) 0%,rgba(35,170,100,.13) 34%,rgba(12,90,55,.055) 56%,transparent 72%);filter:blur(15px);animation:vcsAuraReveal 1s ease-out both}
+#vcsLaunchIntro .vcs-launch-mark{position:relative;width:104px;height:104px;filter:drop-shadow(0 0 9px rgba(54,216,121,.42)) drop-shadow(0 0 24px rgba(54,216,121,.18))}
+#vcsLaunchIntro .vcs-launch-name{position:relative;color:#fff;font-size:clamp(17px,5vw,22px);font-weight:750;letter-spacing:.045em;text-align:center;text-shadow:0 0 16px rgba(54,216,121,.18)}
+#vcsLaunchIntro .vcs-launch-tagline{color:#9a9a9a;font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+@keyframes vcsLogoReveal{0%{transform:scale(.28);opacity:.65}72%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes vcsAuraReveal{0%{opacity:.2;transform:scale(.55)}65%{opacity:1;transform:scale(1.12)}100%{opacity:.82;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#vcsLaunchIntro .vcs-launch-lockup,#vcsLaunchIntro .vcs-launch-aura{animation:none;transform:scale(1)}}
+
 </style>
 
 
@@ -688,6 +701,21 @@ body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{cont
 </style>
 </head>
 <body>
+
+<div id="vcsLaunchIntro" role="status" aria-label="Vision Craft Studio is opening" aria-live="polite">
+ <div class="vcs-launch-aura" aria-hidden="true"></div>
+ <div class="vcs-launch-lockup">
+  <svg class="vcs-launch-mark" viewBox="0 0 108 108" aria-hidden="true">
+   <rect x="14" y="20" width="80" height="68" rx="8" fill="#36D879"/>
+   <rect x="34" y="31" width="40" height="46" fill="#101418"/>
+   <rect x="42" y="39" width="24" height="30" fill="#FFFFFF"/>
+   <path d="M47 45 L63 54 L47 63 Z" fill="#36D879"/>
+  </svg>
+  <div class="vcs-launch-name">Vision Craft Studio</div>
+  <div class="vcs-launch-tagline">Create · Edit · Inspire</div>
+ </div>
+</div>
+
 <header class="app-header"><div class="brand-title"><h1>Vision Craft Studio</h1><p>Private mobile editing workspace</p></div><div class="editor-top-actions" id="editorTopActions" hidden><button type="button" id="editorAddMedia" aria-label="Add more photos or videos to the current project">＋ Add media</button><button type="button" id="topExportButton" class="top-export" aria-label="Export video. Opens export settings and saves to gallery.">↥</button><button type="button" id="openExportSettings" aria-label="Export resolution and frame rate, currently 1080p at 30 frames per second. Double tap to change.">1080p · 30fps ▾</button><label class="ratio-top-label" for="topAspectRatio">Ratio</label><select id="topAspectRatio" aria-label="Video aspect ratio"><option value="16:9">16:9</option><option value="9:16" selected>9:16</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="3:2">3:2</option><option value="2:3">2:3</option><option value="21:9">21:9</option></select><button type="button" id="closeEditorButton" aria-label="Close editor and save draft to Recent Projects">×</button></div></header>
 <div id="exportSettingsPanel" class="export-settings-panel" hidden role="region" aria-label="Export settings"><h2>Export settings</h2><label for="topExportSize">Resolution</label><select id="topExportSize"><option value="1280x720">720p HD</option><option value="1920x1080" selected>1080p Full HD</option></select><label for="topExportFps">Frame rate</label><select id="topExportFps"><option value="24">24 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select><label for="exportQuality">Quality</label><select id="exportQuality"><option value="standard">Standard</option><option value="high" selected>High</option><option value="maximum">Maximum</option></select><button type="button" id="closeExportSettings">Done</button></div>
 <main>
@@ -3175,6 +3203,14 @@ body.reduce-interface-motion *,body.reduce-interface-motion *:before,body.reduce
 <style id="master-video-speed-controls">
 #sceneTimeline select[id^="sceneSpeed"]{min-height:48px!important;width:100%!important;background:#111!important;color:#fff!important;border:1px solid #444!important}
 </style>
+<script>
+(function(){
+ const intro=document.getElementById('vcsLaunchIntro');
+ if(!intro)return;
+ const finish=()=>{intro.classList.add('vcs-launch-done');window.setTimeout(()=>intro.remove(),220);};
+ window.setTimeout(finish,1000);
+})();
+</script>
 </body></html>
 
 
