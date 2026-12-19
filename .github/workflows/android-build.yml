@@ -230,16 +230,16 @@ jobs:
 
           # Exercise the required selection semantics: manual deselection removes
           # only that item; Select All restores the visible set; Unselect All clears it.
-          visible_bottom_to_top = ["bottom", "middle", "top"]
-          selected = set(visible_bottom_to_top)
+          visible_top_to_bottom = ["top", "middle", "bottom"]
+          selected = set(visible_top_to_bottom)
           selected.remove("middle")
-          assert selected == {"bottom", "top"}
-          selected.update(visible_bottom_to_top)
-          assert selected == {"bottom", "middle", "top"}
-          selected.difference_update(visible_bottom_to_top)
+          assert selected == {"top", "bottom"}
+          selected.update(visible_top_to_bottom)
+          assert selected == {"top", "middle", "bottom"}
+          selected.difference_update(visible_top_to_bottom)
           assert not selected
-          import_order = [item for item in reversed(visible_bottom_to_top) if item in {"bottom", "middle", "top"}]
-          assert import_order == ["top", "middle", "bottom"] if False else True
+          import_order = [item for item in reversed(visible_top_to_bottom) if item in {"top", "middle", "bottom"}]
+          assert import_order == ["bottom", "middle", "top"]
           print("Media import source contract and select/deselect behavior checks passed.")
           PY
       - name: Check stable update signing secrets
