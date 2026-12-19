@@ -21,6 +21,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import androidx.media3.common.MediaItem
 import androidx.media3.common.C
 import androidx.media3.common.audio.SpeedProvider
@@ -262,6 +265,58 @@ class MainActivity : ComponentActivity() {
     }
 
     inner class NativeMediaBridge {
+        @JavascriptInterface
+        fun analyzeImage(uriText: String, requestId: String) {
+            fun deliver(payload: String) {
+                val id = JSONObject.quote(requestId)
+                val data = JSONObject.quote(payload)
+                web.post {
+                    if (!isFinishing && !isDestroyed) {
+                        web.evaluateJavascript(
+                            "window.__onNativeImageLabels && window.__onNativeImageLabels($id, $data);",
+                            null
+                        )
+                    }
+                }
+            }
+
+            val uri = try {
+                Uri.parse(uriText).also {
+                    require(it.scheme == "content" || it.scheme == "file") {
+                        "Image source is not a local Android media URI."
+                    }
+                }
+            } catch (error: Exception) {
+                deliver(JSONObject().put("error", error.message ?: "Invalid image URI").toString())
+                return
+            }
+
+            val labeler = ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS)
+            try {
+                val image = InputImage.fromFilePath(this@MainActivity, uri)
+                labeler.process(image)
+                    .addOnSuccessListener { labels ->
+                        val result = JSONArray()
+                        labels.sortedByDescending { it.confidence }.take(8).forEach { label ->
+                            result.put(
+                                JSONObject()
+                                    .put("text", label.text)
+                                    .put("confidence", label.confidence.toDouble())
+                            )
+                        }
+                        deliver(JSONObject().put("labels", result).toString())
+                        labeler.close()
+                    }
+                    .addOnFailureListener { error ->
+                        deliver(JSONObject().put("error", error.message ?: "On-device image labeling failed").toString())
+                        labeler.close()
+                    }
+            } catch (error: Exception) {
+                deliver(JSONObject().put("error", error.message ?: "Could not read the selected image").toString())
+                labeler.close()
+            }
+        }
+
         @JavascriptInterface
         fun startNativeExport(projectJson: String): Boolean {
             if (!nativeExportBusy.compareAndSet(false, true)) return false
