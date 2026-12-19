@@ -1029,6 +1029,12 @@ try{
   </section>
   <p class="home-footnote">Your media stays on this device. No uploads to an external server.</p>
  `;
+ const resumeBanner=document.createElement('section');
+ resumeBanner.id='resumeDraftBanner';resumeBanner.className='home-hero';resumeBanner.hidden=true;resumeBanner.setAttribute('aria-labelledby','resumeDraftHeading');
+ resumeBanner.innerHTML='<h3 id="resumeDraftHeading">Draft recovery available</h3><p id="resumeDraftMessage">An autosaved project is available.</p><div class="row"><button type="button" id="resumeDraftButton" class="primary">Resume draft</button><button type="button" id="discardDraftButton">Discard draft</button></div>';
+ home.insertBefore(resumeBanner,home.children[1]||null);
+ resumeBanner.querySelector('#resumeDraftButton').addEventListener('click',restoreAutosave);
+ resumeBanner.querySelector('#discardDraftButton').addEventListener('click',async()=>{try{const db=await openAutosaveDB();await new Promise((resolve,reject)=>{const tx=db.transaction('recovery','readwrite');tx.objectStore('recovery').delete('latest');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});resumeBanner.hidden=true;const status=document.getElementById('autosaveStatus');if(status)status.textContent='Recovery draft discarded.';announce('pageStatus','Autosaved draft discarded. Current project and saved files were not changed.');}catch(error){announce('pageStatus','Could not discard recovery draft: '+(error.message||'storage error'));}});
  main.insertBefore(home,main.firstChild);
  const nav=document.createElement('nav');nav.className='bottom-nav';nav.setAttribute('aria-label','Editing tools navigation');nav.setAttribute('role','navigation');
  const buttons=[];
@@ -1948,7 +1954,9 @@ async function checkAutosave(){
   if(saved?.project&&hasRecoverableContent(saved.project)){
    const recover=$('restoreAutosave');if(recover)recover.hidden=false;
    const status=$('autosaveStatus');if(status)status.textContent='Recovery copy found from '+new Date(saved.savedAt).toLocaleString()+'.';
-  }else{const recover=$('restoreAutosave');if(recover)recover.hidden=true;const status=$('autosaveStatus');if(status)status.textContent='No active project to recover.';}
+   const banner=$('resumeDraftBanner');if(banner)banner.hidden=false;
+   const bannerMessage=$('resumeDraftMessage');if(bannerMessage)bannerMessage.textContent='A draft from '+new Date(saved.savedAt).toLocaleString()+' is available. Resume it or discard the recovery copy.';
+  }else{const recover=$('restoreAutosave');if(recover)recover.hidden=true;const banner=$('resumeDraftBanner');if(banner)banner.hidden=true;const status=$('autosaveStatus');if(status)status.textContent='No active project to recover.';}
  }catch(err){const status=$('autosaveStatus');if(status)status.textContent='Automatic recovery storage is not available on this device.';}
 }
 async function restoreAutosave(){
@@ -1972,6 +1980,7 @@ async function restoreAutosave(){
   if(!loaded)throw new Error('The recovery project could not be loaded.');
   autosaveRestoring=false;
   const status=$('autosaveStatus');if(status)status.textContent='Recovery project loaded. Re-import original media files to reconnect them.';
+  const banner=$('resumeDraftBanner');if(banner)banner.hidden=true;
   scheduleAutosave();
  }catch(err){announce('appStatus','Recovery failed: '+(err.message||'unknown error'))}
  finally{if(button)button.disabled=false;}
