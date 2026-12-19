@@ -32,6 +32,21 @@ class ExportProjectFilePolicyTest {
         }
     }
 
+    @Test fun rejectsSymlinkThatResolvesOutsidePrivateCache() {
+        val parent = Files.createTempDirectory("vcs-symlink").toFile()
+        try {
+            val cache = File(parent, "cache").apply { mkdir() }
+            val outside = File(parent, "outside.json").apply { writeText("{}") }
+            val link = File(cache, "linked.json")
+            Files.createSymbolicLink(link.toPath(), outside.toPath())
+            assertThrows(IllegalArgumentException::class.java) {
+                ExportProjectFilePolicy.validate(link, cache)
+            }
+        } finally {
+            parent.deleteRecursively()
+        }
+    }
+
     @Test fun rejectsEmptyProjectFile() {
         val cache = Files.createTempDirectory("vcs-empty").toFile()
         try {
