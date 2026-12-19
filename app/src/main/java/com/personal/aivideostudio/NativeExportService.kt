@@ -14,6 +14,7 @@ class NativeExportService : Service() {
         const val ACTION_START = "com.personal.aivideostudio.export.START"
         const val ACTION_PROGRESS = "com.personal.aivideostudio.export.PROGRESS"
         const val ACTION_STOP = "com.personal.aivideostudio.export.STOP"
+        const val ACTION_TIMEOUT = "com.personal.aivideostudio.export.TIMEOUT"
         const val EXTRA_PROGRESS = "progress"
         private const val CHANNEL_ID = "native_video_export"
         private const val NOTIFICATION_ID = 7314
@@ -58,8 +59,10 @@ class NativeExportService : Service() {
     }
 
     override fun onTimeout(startId: Int, fgsType: Int) {
+        // Notify the Activity so it can cancel the Media3 Transformer.
+        sendBroadcast(Intent(ACTION_TIMEOUT).setPackage(packageName))
         // Android 15 requires mediaProcessing foreground services to stop promptly
-        // after the system's time budget expires.
+        // after its time budget expires.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {
