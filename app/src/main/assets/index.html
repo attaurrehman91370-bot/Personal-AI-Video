@@ -1382,6 +1382,7 @@ function scheduleImageSequenceStep(){
  const scene=scenePlan[imagePlaybackNextScene];
  if((scene.type||'image')!=='image'){imagePlaybackNextScene++;scheduleImageSequenceStep();return;}
  selectTimelineScene(imagePlaybackNextScene,true);
+ const button=$('videoPlayToggle');if(button){button.textContent='Ⅱ Pause';button.setAttribute('aria-label','Pause photo sequence');}
  const duration=Math.max(1,Number(scene.duration)||Number($('sceneSeconds')?.value)||5)*1000;
  imagePlaybackDeadline=Date.now()+duration;
  imagePlaybackTimer=setTimeout(()=>{imagePlaybackTimer=null;imagePlaybackNextScene++;scheduleImageSequenceStep();},duration);
