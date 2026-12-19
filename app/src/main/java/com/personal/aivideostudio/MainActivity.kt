@@ -494,6 +494,8 @@ class MainActivity : ComponentActivity() {
                         nativeTransformer = null
                         nativeExportBusy.set(false)
                         stopNativeExportService()
+                        nativeExportFile?.let { if (it.exists()) it.delete() }
+                        nativeExportFile = null
                         val message = JSONObject.quote(
                             exportException.message ?: "Native export failed."
                         )
@@ -537,6 +539,8 @@ class MainActivity : ComponentActivity() {
             nativeExportBusy.set(false)
             nativeTransformer = null
             stopNativeExportService()
+            nativeExportFile?.let { if (it.exists()) it.delete() }
+            nativeExportFile = null
             val message = JSONObject.quote(error.message ?: "Could not start native export.")
             web.evaluateJavascript(
                 "window.__nativeExportFinished && window.__nativeExportFinished(false, $message);",
@@ -741,6 +745,8 @@ class MainActivity : ComponentActivity() {
                         Toast.makeText(this, "Could not save export: ${error.message}", Toast.LENGTH_LONG).show()
                     }
                 } else web.evaluateJavascript("window.__nativeExportSaved && window.__nativeExportSaved(false);", null)
+                nativeFile.let { if (it.exists()) it.delete() }
+                if (nativeExportFile == nativeFile) nativeExportFile = null
                 return
             }
             if (res == Activity.RESULT_OK && data?.data != null) {
@@ -790,6 +796,8 @@ class MainActivity : ComponentActivity() {
         nativeTransformer?.cancel()
         nativeTransformer = null
         stopNativeExportService()
+        nativeExportFile?.let { if (it.exists()) it.delete() }
+        nativeExportFile = null
         nativeExportBusy.set(false)
         nativePlayerView.player = null
         nativePlayer?.release()
