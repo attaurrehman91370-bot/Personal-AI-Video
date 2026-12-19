@@ -86,3 +86,8 @@
 ### Phase 2 - Media3 gain automation contract
 - Corrected the native audio gain provider's `isUnityUntil` result so it reports the actual unity-gain sample range for fade-in and fade-out tracks instead of declaring all faded streams non-unity.
 - This is a source-level correction; Android compilation and rendered audio verification are still pending.
+
+### Phase 4 - Offline AI availability messaging
+- Corrected the editor's AI image-captioning, Whisper transcription, Auto Edit, and MODNet background-removal descriptions. The current build does not bundle their model weights, and the shared Transformers runtime is deliberately disabled.
+- UI guidance now states that these model-dependent actions are unavailable until offline model integration is complete, instead of claiming that they download or run locally.
+- Manual image descriptions, manual transcript editing, narration matching, color removal, and the existing audio editing/export paths remain separate available workflows.
