@@ -152,3 +152,8 @@
 - Rechecked the 11 commits after the last known pre-interruption checkpoint. The Media3 compile failures were resolved by aligning all Media3 modules at 1.9.4, opting in to the unstable gain API, and using `EditedMediaItemSequence.withAudioAndVideoFrom(...)` instead of the inaccessible constructor.
 - GitHub Actions run #254 on commit `7dba6104` completed successfully. Embedded JavaScript validation passed, `:app:compileDebugKotlin` completed with `BUILD SUCCESSFUL`, the HTML audit passed with 214 IDs and 68 accessible buttons, and the Android Back-navigation hierarchy audit passed.
 - APK build and artifact upload were skipped by the workflow's manual-dispatch gate. No APK was produced. Physical-device export, offline ML Kit behavior, and TalkBack interaction still need device testing.
+
+### Follow-up audit - Startup version and AI status
+- Corrected the startup status from 1.1.1 to the current Android app version 1.1.3.
+- Removed the stale claim that AI models require first-use internet downloads. Startup guidance now distinguishes bundled offline image labels from Whisper transcription and AI background-removal models, which are not bundled.
+- Updated HTML and changelog files were fetched back and verified. Runtime display and TalkBack announcement still require device testing.
