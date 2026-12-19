@@ -91,7 +91,7 @@ jobs:
 
           scripts = "".join(
               __import__("re").findall(
-                  r"<script\\b[^>]*>([\\s\\S]*?)</script>",
+                  r"<script\b[^>]*>([\s\S]*?)</script>",
                   html,
                   __import__("re").I,
               )
