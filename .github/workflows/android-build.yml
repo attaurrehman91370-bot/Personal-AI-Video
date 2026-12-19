@@ -137,7 +137,7 @@ jobs:
           if actual != expected:
               raise SystemExit(f"Editor toolbar order mismatch: {actual}")
           required = [
-              'id="homeProjectGrid"', 'id="masterSixTrackTimeline"',
+              'id="homeProjectGrid"', "root.id='masterSixTrackTimeline'",
               "function renderMasterSixTrackTimeline", "keyframe-sheet-open",
               "closeEditorButton", "masterPlayheadControls",
               "PersonalAIVideoStudio',2"
