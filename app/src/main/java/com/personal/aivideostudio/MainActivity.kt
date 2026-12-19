@@ -721,6 +721,7 @@ class MainActivity : ComponentActivity() {
                     Toast.makeText(this, "MediaStore save was unavailable. Choose a location to keep your export.", Toast.LENGTH_LONG).show()
                 } catch (fallbackError: Exception) {
                     pendingNativeExportFile = null
+                    if (file.exists()) file.delete()
                     nativeExportBusy.set(false)
                     web.evaluateJavascript("window.__nativeExportSaveFailed && window.__nativeExportSaveFailed();", null)
                     Toast.makeText(this, "Could not save export: ${fallbackError.message}", Toast.LENGTH_LONG).show()
