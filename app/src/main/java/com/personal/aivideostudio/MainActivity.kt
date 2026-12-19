@@ -703,10 +703,21 @@ class MainActivity : ComponentActivity() {
                     startActivityForResult(intent, saveReq)
                 }
             } catch (error: Exception) {
-                if (file.exists()) file.delete()
-                nativeExportBusy.set(false)
-                web.evaluateJavascript("window.__nativeExportSaveFailed && window.__nativeExportSaveFailed();", null)
-                Toast.makeText(this, "Could not save export: ${error.message}", Toast.LENGTH_LONG).show()
+                try {
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "video/mp4"
+                        putExtra(Intent.EXTRA_TITLE, "vision-craft-studio-export.mp4")
+                    }
+                    pendingNativeExportFile = file
+                    startActivityForResult(intent, saveReq)
+                    Toast.makeText(this, "MediaStore save was unavailable. Choose a location to keep your export.", Toast.LENGTH_LONG).show()
+                } catch (fallbackError: Exception) {
+                    pendingNativeExportFile = null
+                    nativeExportBusy.set(false)
+                    web.evaluateJavascript("window.__nativeExportSaveFailed && window.__nativeExportSaveFailed();", null)
+                    Toast.makeText(this, "Could not save export: ${fallbackError.message}", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
