@@ -19,11 +19,18 @@ object BridgeInputPolicy {
 
     fun isSafeRequestId(value: String): Boolean = requestIdPattern.matches(value)
 
-    fun safeMimeType(value: String): String =
-        value.takeIf { mimePattern.matches(it) } ?: "application/octet-stream"
+    fun safeMimeType(value: String): String {
+        val baseType = value.substringBefore(';').trim()
+        return baseType.takeIf { mimePattern.matches(it) } ?: "application/octet-stream"
+    }
 
-    fun safeFileName(value: String): String =
-        value.filter { it.isLetterOrDigit() || it in "._- " }.take(120).ifBlank { "export.bin" }
+    fun safeFileName(value: String): String {
+        val leaf = value.substringAfterLast('/').substringAfterLast(92.toChar())
+        return leaf.filter { it.isLetterOrDigit() || it in "._- " }
+            .trimStart('.')
+            .take(120)
+            .ifBlank { "export.bin" }
+    }
 
     private fun validateValue(value: Any?, depth: Int) {
         require(depth <= 32) { "Project data is nested too deeply." }
