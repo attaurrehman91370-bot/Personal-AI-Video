@@ -869,7 +869,7 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 <section id="exportCompletePanel" class="export-complete-panel" aria-labelledby="exportCompleteHeading" hidden>
  <div class="export-success-mark" aria-hidden="true">✓</div><h3 id="exportCompleteHeading">Export complete</h3>
  <p id="exportCompleteMessage">Your video is ready to save.</p>
- <div class="row"><button type="button" id="shareExportVideo" class="primary">Share saved video</button><button type="button" id="exportAgainButton">Export another video</button></div>
+ <div class="row"><button type="button" id="shareExportVideo" class="primary">Share saved video</button><button type="button" id="retryExport720p" hidden>Retry at 720p H.264 Standard</button><button type="button" id="exportAgainButton">Export another video</button></div>
 </section>
 </section>
 
@@ -1308,7 +1308,7 @@ async function runVideoExport(){if(exportInProgress){announce('exportProgress','
 }
 
 window.__nativeExportProgress=function(percent,message){updateProgressUI('export',percent);announce('exportProgress',message+' '+percent+'%');};
-window.__nativeExportFinished=function(ok,message){if(!ok){if(window.AndroidMedia?.setKeepScreenOn)window.AndroidMedia.setKeepScreenOn(false);window.__nativeExportActive=false;exportInProgress=false;$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress','Native export failed: '+message);return}$('cancelExport').disabled=true;$('cancelExport').hidden=true;updateProgressUI('export',100);announce('exportProgress',message);};
+window.__nativeExportFinished=function(ok,message){if(!ok){if(window.AndroidMedia?.setKeepScreenOn)window.AndroidMedia.setKeepScreenOn(false);const retry=$('retryExport720p');if(retry)retry.hidden=!String(message||'').toLowerCase().includes('720p');window.__nativeExportActive=false;exportInProgress=false;$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress','Native export failed: '+message);return}$('cancelExport').disabled=true;$('cancelExport').hidden=true;updateProgressUI('export',100);announce('exportProgress',message);};
 window.__nativeExportSaved=function(ok){if(window.AndroidMedia?.setKeepScreenOn)window.AndroidMedia.setKeepScreenOn(false);if(ok){$('exportCompletePanel').hidden=false;$('exportCompleteMessage').textContent='Your video is saved and ready to share.';}window.__nativeExportActive=false;exportInProgress=false;$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress',ok?'Native MP4 saved successfully.':'Save was cancelled or failed. The temporary export was discarded.');};
 window.__nativeExportSaveFailed=function(){if(window.AndroidMedia?.setKeepScreenOn)window.AndroidMedia.setKeepScreenOn(false);window.__nativeExportActive=false;exportInProgress=false;$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress','Export finished, but Android could not open the Save dialog.');};
 let appendMediaMode=false;
