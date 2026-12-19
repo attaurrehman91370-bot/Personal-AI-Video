@@ -58,6 +58,8 @@ import java.io.OutputStream
 
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
+    private var webRendererDestroyed = false
+    private var rendererRecoveryInProgress = false
     private lateinit var root: FrameLayout
     private lateinit var nativePlayerView: PlayerView
     private var nativePlayer: ExoPlayer? = null
@@ -198,6 +200,38 @@ class MainActivity : ComponentActivity() {
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): android.webkit.WebResourceResponse? =
                 loader.shouldInterceptRequest(r.url)
+
+            override fun onRenderProcessGone(
+                view: WebView,
+                detail: android.webkit.RenderProcessGoneDetail
+            ): Boolean {
+                if (view !== web) return true
+                if (rendererRecoveryInProgress) return true
+                rendererRecoveryInProgress = true
+                webRendererDestroyed = true
+                try {
+                    (view.parent as? android.view.ViewGroup)?.removeView(view)
+                    view.destroy()
+                } catch (_: Exception) {
+                }
+                if (!isFinishing) {
+                    android.widget.Toast.makeText(
+                        this@MainActivity,
+                        "Editor restarted after a WebView memory failure. The last autosaved project will be restored.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    try {
+                        startActivity(
+                            Intent(this@MainActivity, MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                        )
+                    } finally {
+                        finish()
+                    }
+                }
+                return true
+            }
         }
         web.addJavascriptInterface(SaveBridge(), "AndroidSave")
         web.addJavascriptInterface(NativeMediaBridge(), "AndroidMedia")
@@ -823,8 +857,47 @@ class MainActivity : ComponentActivity() {
 
     private var backDispatchPending = false
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            releaseTransientMedia()
+        }
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            releaseNativePreviewPlayer()
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        releaseTransientMedia()
+        releaseNativePreviewPlayer()
+    }
+
+    private fun releaseTransientMedia() {
+        if (::web.isInitialized && !webRendererDestroyed) {
+            try {
+                web.evaluateJavascript("window.__releaseTransientMedia && window.__releaseTransientMedia();", null)
+            } catch (_: Exception) {
+            }
+        }
+        try { nativePlayer?.pause() } catch (_: Exception) {
+        }
+    }
+
+    private fun releaseNativePreviewPlayer() {
+        try {
+            nativePlayer?.release()
+        } catch (_: Exception) {
+        }
+        nativePlayer = null
+        nativePreviewUri = null
+        if (::nativePlayerView.isInitialized) nativePlayerView.player = null
+    }
+
     override fun onDestroy() {
         WhisperModelManager.cancel()
+        whisperTranscriptionTask?.cancel(true)
+        whisperExecutor.shutdownNow()
         if (nativeExportTimeoutReceiverRegistered) {
             unregisterReceiver(nativeExportTimeoutReceiver)
             nativeExportTimeoutReceiverRegistered = false
@@ -835,7 +908,7 @@ class MainActivity : ComponentActivity() {
         nativePlayerView.player = null
         nativePlayer?.release()
         nativePlayer = null
-        web.destroy()
+        if (!webRendererDestroyed && ::web.isInitialized) web.destroy()
         super.onDestroy()
     }
 }
