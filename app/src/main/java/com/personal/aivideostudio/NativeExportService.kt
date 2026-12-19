@@ -493,14 +493,18 @@ class NativeExportService : Service() {
     }
 
     private fun startAsForeground(notification: Notification) {
-        if (Build.VERSION.SDK_INT >= 35) {
-            startForeground(
+        when {
+            Build.VERSION.SDK_INT >= 35 -> startForeground(
                 NOTIFICATION_ID,
                 notification,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
             )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
+            else -> startForeground(NOTIFICATION_ID, notification)
         }
     }
 
