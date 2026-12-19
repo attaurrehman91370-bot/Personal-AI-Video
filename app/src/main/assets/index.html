@@ -648,11 +648,11 @@ body.editing-stage{height:100dvh!important;min-height:100dvh!important;max-heigh
 body.editing-stage>main{height:calc(100dvh - env(safe-area-inset-top) - 72px - env(safe-area-inset-bottom))!important;max-height:calc(100dvh - env(safe-area-inset-top) - 72px - env(safe-area-inset-bottom))!important;overflow:hidden!important;padding:0 10px 4px!important;margin:0!important;max-width:none!important}
 body.editing-stage .tab-page{height:100%!important;max-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;display:flex!important;flex-direction:column!important;gap:8px!important;scrollbar-width:none!important}
 body.editing-stage .tab-page::-webkit-scrollbar{display:none}
-body.editing-stage #page-edit{overflow:hidden!important;display:flex!important;flex-direction:column!important}
+body.editing-stage #page-edit{overflow-y:auto!important;overflow-x:hidden!important;display:flex!important;flex-direction:column!important}
 body.editing-stage #page-edit>section[aria-labelledby="preview-heading"]{order:0;flex:0 0 auto!important;background:#000!important;border:0!important;padding:0!important;margin:0!important}
 body.editing-stage #preview{aspect-ratio:9/16!important;width:auto!important;height:min(39dvh,390px)!important;max-height:39dvh!important;min-height:0!important;max-width:min(100%,220px)!important;margin:0 auto!important;border:0!important;border-radius:0!important;background:#000!important}
 body.editing-stage #preview img,body.editing-stage #preview video{max-width:100%!important;max-height:100%!important;object-fit:contain!important}
-body.editing-stage #page-edit>section[aria-label="Editing tool categories"]{order:1;flex:0 0 auto!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important}
+body.editing-stage main>section[aria-label="Editing tool categories"]{order:1;flex:0 0 auto!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important}
 body.editing-stage .editor-tools{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;overscroll-behavior-x:contain!important;gap:9px!important;padding:7px 4px 10px!important;margin:0!important;scrollbar-width:none!important}
 body.editing-stage .editor-tools::-webkit-scrollbar{display:none}
 body.editing-stage .editor-tools button{flex:0 0 78px!important;width:78px!important;min-width:78px!important;max-width:78px!important;height:72px!important;min-height:72px!important;padding:7px 4px!important;gap:5px!important;scroll-snap-align:start!important;border:0!important;border-radius:11px!important;background:#1a1a1f!important;color:#fff!important}
