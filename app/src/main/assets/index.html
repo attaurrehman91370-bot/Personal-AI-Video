@@ -815,11 +815,17 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 
 <section class="panel wide" aria-labelledby="subtitle-heading">
 <h2 id="subtitle-heading">8. Voiceover subtitles</h2>
-<p class="help">Automatic Whisper transcription is currently unavailable because the offline speech model is not included in this build. You can paste a transcript manually or use browser microphone recognition, which may depend on the device's speech service and network availability.</p>
+<p class="help">Download the free multilingual Whisper model once (about 116 MB). After installation, the model files stay on this phone and can be used offline. No paid API or account is required.</p>
 <div class="kf" aria-labelledby="auto-subtitle-heading">
-  <h3 id="auto-subtitle-heading" style="margin:0 0 6px">Automatic subtitles from uploaded audio</h3>
-  <p id="autoSubtitleStatus" class="status" role="status" aria-live="polite">Automatic Whisper transcription is unavailable because its runtime and model are not bundled in this build. Paste a transcript manually or import an SRT file.</p>
-<small id="autoSubtitleHelp">Uploaded audio remains available for editing and export. Manual transcript entry and SRT subtitle import are supported.</small>
+  <h3 id="auto-subtitle-heading" style="margin:0 0 6px">Offline Whisper model for uploaded audio</h3>
+  <p id="autoSubtitleStatus" class="status" role="status" aria-live="polite">Whisper model is not installed. Download it once while connected to Wi-Fi or mobile data.</p>
+  <div class="row">
+    <button id="downloadWhisperModel" class="primary" type="button">Download offline Whisper model (116 MB)</button>
+    <button id="cancelWhisperDownload" type="button" disabled hidden>Cancel model download</button>
+  </div>
+  <label for="whisperModelProgress">Whisper model download progress</label>
+  <progress id="whisperModelProgress" max="100" value="0" aria-label="Whisper model download progress" style="width:100%;height:16px"></progress>
+  <small id="autoSubtitleHelp">The multilingual model supports Urdu and other languages. Keep the app open until the first download finishes. Uploaded audio stays on this device.</small>
 </div>
 <div class="row"><button id="generateSubtitles" class="primary" type="button">Generate subtitles from transcript</button><button id="addSubtitle" type="button">Add subtitle cue</button><button id="clearSubtitles" type="button">Clear subtitles</button></div>
 <div class="kf" aria-labelledby="srt-heading">
@@ -2238,6 +2244,52 @@ if (!SpeechRecognitionAPI) {
   });
 }
 
+
+// Download and install the official multilingual Whisper model for private, on-device transcription.
+window.__onWhisperModelProgress=function(percent,message){
+ const bar=$('whisperModelProgress'),status=$('autoSubtitleStatus'),cancel=$('cancelWhisperDownload'),download=$('downloadWhisperModel');
+ if(bar)bar.value=Math.max(0,Math.min(100,Number(percent)||0));
+ if(status)status.textContent=String(message||'Downloading Whisper model.');
+ if(download)download.disabled=true;
+ if(cancel){cancel.hidden=false;cancel.disabled=false;}
+};
+window.__onWhisperModelComplete=function(success,message){
+ const status=$('autoSubtitleStatus'),cancel=$('cancelWhisperDownload'),download=$('downloadWhisperModel');
+ if(status)status.textContent=String(message|| (success?'Whisper model installed.':'Whisper model download failed.'));
+ if(cancel){cancel.hidden=true;cancel.disabled=true;}
+ if(download){download.disabled=!!success;download.textContent=success?'Whisper model installed':'Retry Whisper model download';}
+ if(!success&&$('whisperModelProgress'))$('whisperModelProgress').value=0;
+};
+$('downloadWhisperModel')?.addEventListener('click',()=>{
+ const bridge=window.AndroidMedia;
+ if(!bridge?.downloadWhisperModel){announce('autoSubtitleStatus','Offline Whisper download is available in the Android app only.');return;}
+ if(bridge.isWhisperModelReady?.()){
+  announce('autoSubtitleStatus','Multilingual Whisper model is already installed and ready for offline use.');
+  $('downloadWhisperModel').disabled=true;
+  $('downloadWhisperModel').textContent='Whisper model installed';
+  return;
+ }
+ const started=bridge.downloadWhisperModel();
+ if(started){
+  $('downloadWhisperModel').disabled=true;
+  $('cancelWhisperDownload').hidden=false;
+  $('cancelWhisperDownload').disabled=false;
+  announce('autoSubtitleStatus','Starting the 116 MB Whisper model download. Keep the app open.');
+ }else announce('autoSubtitleStatus','A Whisper model download is already running.');
+});
+$('cancelWhisperDownload')?.addEventListener('click',()=>{
+ window.AndroidMedia?.cancelWhisperModelDownload?.();
+ $('cancelWhisperDownload').disabled=true;
+ announce('autoSubtitleStatus','Cancelling Whisper model download.');
+});
+if(window.AndroidMedia?.isWhisperModelReady?.()){
+ $('downloadWhisperModel').disabled=true;
+ $('downloadWhisperModel').textContent='Whisper model installed';
+ announce('autoSubtitleStatus','Multilingual Whisper model is installed and ready for offline use.');
+}else if(!window.AndroidMedia?.downloadWhisperModel){
+ $('downloadWhisperModel').disabled=true;
+ announce('autoSubtitleStatus','Open this project in the Android app to download the offline Whisper model.');
+}
 
 // Offline image labeling uses the bundled Android ML Kit model. It returns labels, not generated captions.
 let nativeImageLabelRequestId=0;
