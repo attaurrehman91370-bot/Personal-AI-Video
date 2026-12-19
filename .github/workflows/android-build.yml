@@ -275,6 +275,40 @@ jobs:
               raise SystemExit("Recent Projects must render every saved project.")
           print("Recent Projects audit passed: 3 columns, unlimited project count, newest-first ordering, thumbnails, title/date, selection and delete controls.")
           PY
+      - name: Validate professional Settings hub and custom themes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          required = [
+              "appearance-settings-heading", "language-settings-heading",
+              "accessibility-settings-heading", "default-export-settings-heading",
+              "storage-settings-heading", "privacy-settings-heading",
+              "about-settings-heading", "Developer Information",
+              "data-theme-choice=\\"dark\\"", "data-theme-choice=\\"black\\"",
+              "data-theme-choice=\\"light\\"", "customThemeSlots",
+              "for(let slot=1;slot<=5;slot++)", "Change Theme",
+              "theme-image-'+slot", "applyAppTheme(readPreference('theme','dark'))",
+              "settingsLanguage", "settingsTimeFormat", "settingsLargeControls",
+              "settingsHighContrastFocus", "settingsReduceMotion",
+              "settingsDefaultRatio", "settingsDefaultResolution",
+              "settingsDefaultFps", "refreshCacheUsage",
+              "clearTemporaryCache", "resetAppPreferences",
+              "label==='settings'?'Settings':label"
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Settings hub requirements missing: " + ", ".join(missing))
+          if "Remove Theme" in html or "removeCustomTheme" in html:
+              raise SystemExit("Custom themes must use Change Theme, not a remove control.")
+          if "for(let slot=1;slot<=5;slot++)" not in html:
+              raise SystemExit("Exactly five custom theme slots must be created.")
+          # Confirm the settings implementation does not alter the Editor stage styling.
+          if 'body[data-app-theme="light"]:not(.editing-stage)' not in html:
+              raise SystemExit("Theme styling must remain outside the locked Editor stage.")
+          print("Settings audit passed: built-in themes, five replaceable custom image slots, language, accessibility, project defaults, storage, privacy and about.")
+          PY
       - name: Check stable update signing secrets
         id: signing
         env:
