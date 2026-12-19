@@ -58,3 +58,4 @@
 - Added a native export session-generation guard. Cancellation and Activity destruction invalidate the active session; delayed Media3 completion/error callbacks from an older export are ignored so they cannot reset a newer export's lock, stop its foreground service, or delete its temporary output.
 
 - Fixed native export duration conversion so fractional-second timeline clip lengths (for example, 2.35 seconds) are converted to milliseconds before rounding. This prevents image durations and fallback video trim ranges from being rounded to whole seconds.
+- Fixed video trim-in conversion to round seconds after converting to milliseconds. Fractional trim-in points (for example, 1.35 seconds) are now preserved instead of being rounded to a whole second before conversion.
