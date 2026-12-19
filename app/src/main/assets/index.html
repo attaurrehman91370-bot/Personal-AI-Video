@@ -3064,6 +3064,33 @@ body.preview-fullscreen-open #preview{position:fixed!important;inset:54px 0 0!im
 body.preview-fullscreen-open #preview img,body.preview-fullscreen-open #preview video{max-width:100vw!important;max-height:100%!important;object-fit:contain!important}
 body.preview-fullscreen-open .master-playback-controls #togglePreviewFullscreen{position:fixed!important;top:58px!important;right:8px!important;z-index:1500!important;background:#1a1a1f!important;border-radius:50%!important;width:44px!important;height:44px!important}
 </style>
+<script id="universal-accessible-numeric-steppers">
+(function(){
+ function enhance(input){
+  if(!input||input.dataset.universalStepperReady==='true'||!input.matches('input[inputmode="decimal"]'))return;
+  if(input.closest('.keyframe-stepper-source')||input.classList.contains('keyframe-stepper-value')||input.closest('section[aria-labelledby="keyframe-heading"]'))return;
+  const parent=input.parentElement;if(!parent||!parent.classList.contains('controls')&&!parent.parentElement?.classList.contains('controls'))return;
+  if(parent.querySelectorAll('input[inputmode="decimal"]').length!==1)return;
+  input.dataset.universalStepperReady='true';parent.classList.add('numeric-stepper-field');
+  const label=parent.querySelector('label[for="'+input.id+'"]')?.textContent?.trim()||input.getAttribute('aria-label')||input.id||'Value';
+  const stepValue=Number(input.getAttribute('step')),step=Number.isFinite(stepValue)&&stepValue>0?stepValue:1;
+  const makeButton=(direction)=>{const button=document.createElement('button');button.type='button';button.className='universal-numeric-step';button.textContent=direction>0?'+':'−';button.setAttribute('aria-label',(direction>0?'Increase ':'Decrease ')+label+' by '+step);button.addEventListener('click',()=>{const current=Number(input.value),minimum=input.hasAttribute('min')?Number(input.min):-Infinity,maximum=input.hasAttribute('max')?Number(input.max):Infinity;if(!Number.isFinite(current)){input.focus();return;}const decimals=Math.max(0,(String(step).split('.')[1]||'').length),next=Number(Math.max(minimum,Math.min(maximum,current+direction*step)).toFixed(Math.min(4,decimals+2)));input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));status.textContent=label+' '+next+'.';window.AndroidMedia?.hapticFeedback?.(next===minimum||next===maximum?'boundary':'tick');});return button;};
+  const plus=makeButton(1),minus=makeButton(-1),status=document.createElement('span');status.className='universal-numeric-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.setAttribute('aria-atomic','true');
+  input.before(plus);input.after(minus,status);input.setAttribute('aria-live','polite');
+ }
+ function scan(root){if(root.matches?.('input[inputmode="decimal"]'))enhance(root);root.querySelectorAll?.('input[inputmode="decimal"]').forEach(enhance);}
+ scan(document);
+ const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)scan(node)})));
+ observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<style id="universal-accessible-numeric-steppers-style">
+.numeric-stepper-field{display:grid!important;grid-template-columns:52px minmax(0,1fr) 52px!important;align-items:center!important;gap:5px!important}
+.numeric-stepper-field>label{grid-column:1/-1!important}
+.numeric-stepper-field>input[inputmode=decimal]{width:100%!important;min-width:0!important;text-align:center!important;font-variant-numeric:tabular-nums!important}
+.universal-numeric-step{min-width:52px!important;min-height:48px!important;width:52px!important;padding:5px!important;background:#1a1a1f!important;color:#fff!important;border:0!important;font-size:1.1rem!important}
+.universal-numeric-status{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important}
+</style>
 </body></html>
 
 
