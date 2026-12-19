@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
     private var nativeExportFile: File? = null
     private var pendingNativeExportFile: File? = null
     private val nativeExportBusy = AtomicBoolean(false)
+    private var nativeExportSessionId = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
     private var nativeProgressTask: Runnable? = null
     private var pendingWebPermission: PermissionRequest? = null
@@ -270,6 +271,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun cancelNativeExport() {
             runOnUiThread {
+                nativeExportSessionId++
                 nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
                 nativeProgressTask = null
                 val transformer = nativeTransformer
@@ -325,6 +327,7 @@ class MainActivity : ComponentActivity() {
 
     @OptIn(UnstableApi::class)
     private fun beginNativeExport(projectJson: String) {
+        val exportSessionId = ++nativeExportSessionId
         if (isFinishing || isDestroyed) {
             nativeExportBusy.set(false)
             return
@@ -470,6 +473,7 @@ class MainActivity : ComponentActivity() {
                 )
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        if (exportSessionId != nativeExportSessionId) return
                         nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
                         nativeProgressTask = null
                         nativeTransformer = null
@@ -489,6 +493,7 @@ class MainActivity : ComponentActivity() {
                         exportResult: ExportResult,
                         exportException: ExportException
                     ) {
+                        if (exportSessionId != nativeExportSessionId) return
                         nativeProgressTask?.let { mainHandler.removeCallbacks(it) }
                         nativeProgressTask = null
                         nativeTransformer = null
@@ -789,6 +794,7 @@ class MainActivity : ComponentActivity() {
     private var backDispatchPending = false
 
     override fun onDestroy() {
+        nativeExportSessionId++
         pendingWebPermission?.deny()
         pendingWebPermission = null
         synchronized(this) { try { stream?.close() } catch (_: Exception) {}; stream = null }
