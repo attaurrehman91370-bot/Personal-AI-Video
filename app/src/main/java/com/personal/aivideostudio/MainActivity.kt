@@ -48,6 +48,7 @@ import android.os.Handler
 import android.os.Looper
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.Executors
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.AspectRatioFrameLayout
 import org.json.JSONArray
@@ -66,6 +67,8 @@ class MainActivity : ComponentActivity() {
     private var nativeExportFile: File? = null
     private var pendingNativeExportFile: File? = null
     private val nativeExportBusy = AtomicBoolean(false)
+    private val whisperExecutor = Executors.newSingleThreadExecutor()
+    private val nativeMediaUriByName = HashMap<String, String>()
     private var nativeExportSessionId = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
     private var nativeProgressTask: Runnable? = null
@@ -397,6 +400,53 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun cancelWhisperModelDownload() {
             WhisperModelManager.cancel()
+        whisperExecutor.shutdownNow()
+        }
+
+        @JavascriptInterface
+        fun transcribeUploadedAudio(fileName: String, language: String, requestId: String): Boolean {
+            val uriText = synchronized(nativeMediaUriByName) { nativeMediaUriByName[fileName] }
+            fun deliver(payload: JSONObject) {
+                val id = JSONObject.quote(requestId)
+                val data = JSONObject.quote(payload.toString())
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed && ::web.isInitialized) {
+                        web.evaluateJavascript(
+                            "window.__onWhisperTranscription && window.__onWhisperTranscription($id, $data);",
+                            null
+                        )
+                    }
+                }
+            }
+            if (uriText.isNullOrBlank()) {
+                deliver(JSONObject().put("error", "Re-import the voiceover from Android's audio picker before offline transcription."))
+                return false
+            }
+            if (!WhisperModelManager.isReady(this@MainActivity)) {
+                deliver(JSONObject().put("error", "Download the offline Whisper model first."))
+                return false
+            }
+            val uri = try { Uri.parse(uriText) } catch (_: Exception) {
+                deliver(JSONObject().put("error", "The selected audio URI is invalid."))
+                return false
+            }
+            whisperExecutor.execute {
+                try {
+                    val transcript = WhisperTranscriber.transcribe(
+                        this@MainActivity.applicationContext,
+                        uri,
+                        language
+                    )
+                    if (transcript.isBlank()) {
+                        deliver(JSONObject().put("error", "Whisper did not detect speech in this audio."))
+                    } else {
+                        deliver(JSONObject().put("text", transcript))
+                    }
+                } catch (error: Exception) {
+                    deliver(JSONObject().put("error", error.message ?: "Offline Whisper transcription failed."))
+                }
+            }
+            return true
         }
 
         @JavascriptInterface
@@ -803,6 +853,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             } catch (_: Exception) { }
+            synchronized(nativeMediaUriByName) { nativeMediaUriByName[name] = uri.toString() }
             entries.put(JSONObject().put("name", name).put("size", size).put("uri", uri.toString()))
         }
         val payload = entries.toString()
