@@ -310,6 +310,7 @@ class NativeExportService : Service() {
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         if (exportId != exportGeneration) return
+                        exportGeneration++
                         progressTask?.let { handler.removeCallbacks(it) }
                         progressTask = null
                         transformer = null
