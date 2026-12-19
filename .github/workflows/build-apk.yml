@@ -164,6 +164,7 @@ jobs:
           transcriber = (root / "WhisperTranscriber.kt").read_text(encoding="utf-8")
           activity = (root / "MainActivity.kt").read_text(encoding="utf-8")
           service = (root / "NativeExportService.kt").read_text(encoding="utf-8")
+          export_policy = (root / "ExportProjectFilePolicy.kt").read_text(encoding="utf-8")
           html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
           gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
 
@@ -183,8 +184,8 @@ jobs:
               raise SystemExit("Download cancellation must not shut down transcription")
           if "fun cancelWhisperTranscription()" not in activity or "fun transcribeUploadedAudio(" not in activity:
               raise SystemExit("Whisper transcription bridge is incomplete")
-          if "EXTRA_PROJECT_PATH" not in activity or "project_path" not in service or "canonicalFile" not in service:
-              raise SystemExit("Native export must use a validated private cache project file")
+          if "EXTRA_PROJECT_PATH" not in activity or "project_path" not in service or "ExportProjectFilePolicy.validate(projectFile, cacheDir)" not in service or "canonicalFile" not in export_policy or "MAX_PROJECT_BYTES" not in export_policy:
+              raise SystemExit("Native export must use the tested private-cache project file policy")
           if "FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING" not in service or "FOREGROUND_SERVICE_TYPE_DATA_SYNC" not in service:
               raise SystemExit("Native export foreground-service compatibility is incomplete")
           if not all(token in html for token in ("__onWhisperTranscription", "cancelWhisperDownload", "cancelWhisperTranscription")):
