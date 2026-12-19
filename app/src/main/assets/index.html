@@ -1827,7 +1827,7 @@ async function runVideoExportInternal(){
   const nativeClips=scenes.map(scene=>{
    const file=scene.type==='video'?videoFiles[resolveTimelineVideoIndex(scene)]:files[scene.imageIndex];
    const uri=file?nativeUriForMedia(file):null;
-   const durationMs=Math.max(200,Math.round(Number(scene.duration)||5)*1000);
+   const durationMs=Math.max(200,Math.round((Number(scene.duration)||5)*1000));
    const trimStartMs=Math.max(0,Math.round(Number(scene.trimStart)||0)*1000);
    const trimEndMs=scene.type==='video'?(Number(scene.trimEnd)>trimStartMs/1000?Math.round(Number(scene.trimEnd)*1000):trimStartMs+durationMs):0;
    return {type:scene.type==='video'?'video':'image',uri,durationMs,trimStartMs,trimEndMs,speed:Math.max(.25,Math.min(4,Number(scene.speed)||1)),audioVolume:Math.max(0,Math.min(100,Number($('videoClipVolume')?.value)||100))};
