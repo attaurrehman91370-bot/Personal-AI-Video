@@ -2247,6 +2247,11 @@ if (!SpeechRecognitionAPI) {
 }
 
 
+window.__releaseTransientMedia=function(){
+ try{if(typeof previewVideoElement!=='undefined'&&previewVideoElement)previewVideoElement.pause()}catch(e){}
+ try{$('audioPlayer')?.pause()}catch(e){}
+ try{$('musicPlayer')?.pause()}catch(e){}
+};
 let whisperTranscriptionRequestId=0,activeWhisperRequestId='';
 window.__onWhisperTranscription=function(requestId,payload){
  if(String(requestId)!==activeWhisperRequestId)return;
