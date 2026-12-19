@@ -177,7 +177,6 @@ jobs:
               raise SystemExit("Android microphone permission bridge is missing.")
           print("Conditional timeline, audio import, recording visibility and Android picker checks passed.")
           PY
-          PY
       - name: Check stable update signing secrets
         id: signing
         env:
