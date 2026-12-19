@@ -770,7 +770,7 @@ body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{cont
 </section>
 
 <section class="panel" aria-labelledby="keyframe-heading">
-<div class="keyframe-sheet-header"><button type="button" id="resetAccessibleKeyframes" aria-label="Reset current keyframe values to defaults">Reset</button><h2 id="keyframe-heading">Keyframe</h2><button type="button" id="doneAccessibleKeyframes" aria-label="Done. Close keyframe controls and return to editor tools">Done</button></div>
+<div class="keyframe-sheet-header"><button type="button" id="resetAccessibleKeyframes" aria-label="Reset current keyframe values to defaults">Reset</button><h2 id="keyframe-heading">Keyframe</h2><button type="button" id="doneAccessibleKeyframes" aria-label="Done. Return focus to Edit tools">Done</button></div>
 <p class="help">Use labeled numeric controls. You do not need to drag a visual timeline.</p>
 <div class="controls">
 <div><label for="zoom">Zoom (%)</label><input id="zoom" type="number" min="10" max="500" value="100" step="1"></div>
@@ -2798,7 +2798,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   const minus=document.createElement('button');minus.type='button';minus.textContent=id==='rotation'?'-1°':(id==='posX'||id==='posY'?'-1':'-1%');minus.setAttribute('aria-label',cfg.minus+' 1 '+(id==='rotation'?'degree':cfg.unit==='%'?'percent':''));minus.setAttribute('role','button');
   function read(){const n=Number(input.value);return Number.isFinite(n)?n:0}
   function render(){const n=read();value.value=String(n);value.setAttribute('aria-valuetext',cfg.name+' '+n+cfg.unit);plus.textContent='+'+step+(cfg.unit||'');minus.textContent='-'+step+(cfg.unit||'');plus.setAttribute('aria-label',cfg.plus+' '+step+(cfg.unit==='%'?' percent':cfg.unit==='°'?' degree':''));minus.setAttribute('aria-label',cfg.minus+' '+step+(cfg.unit==='%'?' percent':cfg.unit==='°'?' degree':''));}
-  function change(delta){const next=Math.max(cfg.min,Math.min(cfg.max,read()+delta*step));input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));render();status.textContent=cfg.name+' '+next+cfg.unit+(next===cfg.min||next===cfg.max?' . Minimum or maximum reached.':'');window.AndroidMedia?.hapticFeedback?.(next===cfg.min||next===cfg.max?'boundary':'click');}
+  function change(delta){const next=Math.max(cfg.min,Math.min(cfg.max,read()+delta*step));input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));render();status.textContent=cfg.name+' '+next+cfg.unit+(next===cfg.min||next===cfg.max?' . Minimum or maximum reached.':'');window.AndroidMedia?.hapticFeedback?.(next===cfg.min||next===cfg.max?'boundary':'tick');}
   plus.addEventListener('click',()=>change(1));minus.addEventListener('click',()=>change(-1));
   value.addEventListener('change',()=>{const n=Number(value.value);if(!Number.isFinite(n)){render();status.textContent='Enter a valid number for '+cfg.name+'.';return;}const next=Math.max(cfg.min,Math.min(cfg.max,n));input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));render();status.textContent=cfg.name+' '+next+cfg.unit+'.';});
   input.addEventListener('input',render);row.append(plus,value,minus);controls.before(row);render();
