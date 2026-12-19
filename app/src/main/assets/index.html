@@ -764,7 +764,7 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 
 <section class="panel wide" aria-labelledby="matching-heading">
 <h2 id="matching-heading">7. Narration-to-image matching</h2>
-<p class="help">Automatic AI captions and uploaded-audio transcription are not available until their offline models are integrated. You can enter image descriptions and a transcript manually, then use Match images to narration.</p>
+<p class="help">Use the offline Whisper model to transcribe imported voiceover audio, then use on-device image labels and narration matching. Image labels are suggestions, not full captions, so review them.</p>
 
 <div class="kf" aria-labelledby="speech-heading">
   <h3 id="speech-heading" style="margin:0 0 6px">Optional speech-to-text (microphone)</h3>
@@ -800,7 +800,7 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 <div id="imageDescriptions" class="keyframe-list" aria-label="Image description fields"></div>
 <div class="kf" aria-labelledby="auto-arrange-heading">
   <h3 id="auto-arrange-heading" style="margin:0 0 6px">Auto Edit: arrange every image to the voiceover</h3>
-  <p class="help">Auto Edit requires offline speech and image-caption models that are not included in this build. For now, enter the transcript and image descriptions manually, then use Match images to narration and review every suggested match.</p>
+  <p class="help">Auto Edit can use your offline Whisper transcript and on-device image labels. Download Whisper, transcribe the imported voiceover, recognize image labels, then generate and review the suggested scene matches.</p>
   <div class="row"><button id="autoArrange" class="primary" type="button">Generate Auto Edit</button><button id="stopAutoArrange" type="button" disabled hidden>Stop Auto Edit</button></div>
   <div id="autoArrangeStatus" class="status" role="status" aria-live="polite">Ready. Add images and voiceover, wait for audio duration to load, then generate.</div>
 <label for="autoArrangeSeek">Auto Edit processing progress</label><input id="autoArrangeSeek" type="range" min="0" max="100" step="1" value="0" disabled aria-label="Auto Edit processing progress percentage"><progress id="autoArrangeBar" max="100" value="0" aria-label="Auto Edit progress" style="width:100%;height:16px"></progress><div id="autoArrangePercent" class="match-meta">0% complete</div>
@@ -878,7 +878,7 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 <div class="status" id="appStatus" role="status" aria-live="polite">App ready. Start a new project.</div>
 </section>
 </main>
-<footer>Privacy note: imported media editing, bundled image recognition and video rendering run on this device. Browser microphone recognition may use the device's speech service and network. A project JSON file stores the timeline, scene order, image assignments, audio mix settings, visual effects, titles, transcript, subtitle cues, keyframes and media manifest. Original photos, videos, music and sound-effect files are not embedded in the project file. Keep those originals and select them again after loading a project to relink the media. The bundled image-labeling model runs locally on this device.</footer>
+<footer>Privacy note: imported media editing, bundled image recognition and video rendering run on this device. Whisper audio transcription and image labels run on-device after the model download. Browser microphone recognition may use the device's speech service and network. A project JSON file stores the timeline, scene order, image assignments, audio mix settings, visual effects, titles, transcript, subtitle cues, keyframes and media manifest. Original photos, videos, music and sound-effect files are not embedded in the project file. Keep those originals and select them again after loading a project to relink the media. The bundled image-labeling model runs locally on this device.</footer>
 <script>
 /* Report navigation setup failures without exposing hidden editor pages. */
 window.__showNavigationSetupError=function(message){
@@ -2489,7 +2489,7 @@ async function runAutoArrange(){
  const duration=$('audioPlayer').duration;
  if(!Number.isFinite(duration)||duration<=0){announce('autoArrangeStatus','Audio duration is not available yet. Wait for the audio metadata to load.');return;}
  const transcript=String($('transcript')?.value||'').trim();
- if(!transcript){announce('autoArrangeStatus','Paste or enter the voiceover transcript manually before arranging images. Automatic offline Whisper transcription is not installed in this build.');$('transcript')?.focus();return;}
+ if(!transcript){announce('autoArrangeStatus','Paste or enter the voiceover transcript manually before arranging images. Run offline Whisper transcription or enter the transcript manually first.');$('transcript')?.focus();return;}
  autoArrangeBusy=true;cancelAutoArrange=false;$('autoArrange').disabled=true;$('stopAutoArrange').disabled=false;$('stopAutoArrange').hidden=false;updateProgressUI('autoArrange',0);
  try{
   updateProgressUI('autoArrange',10);
@@ -2507,7 +2507,7 @@ async function runAutoArrange(){
   const described=files.filter((file,i)=>String(imageDescriptions[i]||'').trim()).length;
   const low=matchAssignments.filter(m=>m.confidence!=='high').length;
   announce('timelineSummary',`${scenePlan.length} scenes arranged in voiceover order. Total duration ${formatTime(scenePlan.reduce((a,x)=>a+x.duration,0))}. Every uploaded image is included.`);
-  announce('autoArrangeStatus',`Auto Edit complete. ${scenePlan.length} images arranged across ${formatTime(duration)} using the transcript you supplied and ${described} image description(s). No automatic speech transcription or image captions were generated. ${low} scene match(es) need manual review.`);
+  announce('autoArrangeStatus',`Auto Edit complete. ${scenePlan.length} images arranged across ${formatTime(duration)} using the transcript you supplied and ${described} image description(s). Whisper transcription and ML Kit image labels were used; image labels are suggestions, not full captions. ${low} scene match(es) need manual review.`);
  }catch(err){
   announce('autoArrangeStatus',`Auto Edit could not complete: ${err?.message||'Unknown error'}. Your original media is unchanged. You can retry or use manual matching.`);
  }finally{autoArrangeBusy=false;$('autoArrange').disabled=false;$('stopAutoArrange').disabled=true;$('stopAutoArrange').hidden=true;scheduleAutosave();}
