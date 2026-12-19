@@ -995,6 +995,14 @@ try{
   timelineNote.querySelector('#returnToEditor').addEventListener('click',()=>activate('edit',true));
  }
 
+ const settingsPanel=document.createElement('section');
+ settingsPanel.className='panel wide';
+ settingsPanel.setAttribute('aria-labelledby','storage-settings-heading');
+ settingsPanel.innerHTML='<h2 id="storage-settings-heading">Storage and cache</h2><p class="help">View temporary app cache usage. Clearing cache does not delete saved videos or project files.</p><p id="cacheUsageStatus" class="status" role="status" aria-live="polite">Checking temporary cache size…</p><div class="row"><button type="button" id="refreshCacheUsage">Refresh cache size</button><button type="button" id="clearTemporaryCache" class="primary">Clear temporary cache</button></div>';
+ pages.more.appendChild(settingsPanel);
+ function refreshNativeCacheUsage(){const status=document.getElementById('cacheUsageStatus');if(!status)return;if(!window.AndroidMedia?.cacheUsageBytes){status.textContent='Native cache details are unavailable in browser preview.';return;}const bytes=Math.max(0,Number(window.AndroidMedia.cacheUsageBytes())||0);status.textContent='Temporary app cache: '+(bytes/1048576).toFixed(2)+' MB.';}
+ settingsPanel.querySelector('#refreshCacheUsage').addEventListener('click',refreshNativeCacheUsage);
+ settingsPanel.querySelector('#clearTemporaryCache').addEventListener('click',()=>{const status=document.getElementById('cacheUsageStatus');if(!window.AndroidMedia?.clearTemporaryCache){status.textContent='Cache clearing is only available in the Android app.';return;}if(!window.AndroidMedia.clearTemporaryCache()){status.textContent='Cache cannot be cleared while an export is running or waiting to be saved.';return;}refreshNativeCacheUsage();status.textContent+=' Temporary cache cleared.';});
  const footer=document.querySelector('footer');if(footer)pages.more.appendChild(footer);
  const home=document.createElement('section');home.id='homeScreen';home.className='home-screen';home.setAttribute('aria-labelledby','home-title');
  home.innerHTML=`
@@ -1220,7 +1228,7 @@ function renderPreviewTimeline(){
  label.textContent=scenePlan.length?scenePlan.length+' timeline clip(s)':'Video playback timeline';
  time.textContent=formatPreviewClock(currentTime)+' / '+formatPreviewClock(total||activeDuration);
  if(scenePlan.length){
-  scenePlan.forEach((sc,i)=>{const b=document.createElement('button');b.type='button';b.className='preview-timeline-clip';b.textContent=(i+1)+'. '+((sc.type||'image')==='video'?'Video':'Photo');b.setAttribute('aria-label','Timeline clip '+(i+1)+', '+((sc.type||'image')==='video'?'video':'photo')+': '+(sc.videoName||sc.imageName||'media'));b.setAttribute('aria-pressed',String(i===selectedTimelineScene));b.style.flexGrow=String(Math.max(.1,Number(sc.duration)||5));b.addEventListener('click',()=>selectTimelineScene(i,true));clips.append(b)});
+  scenePlan.forEach((sc,i)=>{const b=document.createElement('button');b.type='button';b.className='preview-timeline-clip';b.textContent=(i+1)+'. '+((sc.type||'image')==='video'?'Video':'Photo');b.setAttribute('aria-label','Timeline clip '+(i+1)+', '+((sc.type||'image')==='video'?'video':'photo')+': '+(sc.videoName||sc.imageName||'media'));b.setAttribute('aria-pressed',String(i===selectedTimelineScene));b.style.flexGrow=String(Math.max(.1,Number(sc.duration)||5));b.addEventListener('click',()=>{window.AndroidMedia?.hapticFeedback?.('click');selectTimelineScene(i,true)});clips.append(b)});
  }
 }
 $('previewTimelineSeek')?.addEventListener('input',e=>{
@@ -1301,7 +1309,7 @@ async function runVideoExport(){if(exportInProgress){announce('exportProgress','
 
 window.__nativeExportProgress=function(percent,message){updateProgressUI('export',percent);announce('exportProgress',message+' '+percent+'%');};
 window.__nativeExportFinished=function(ok,message){if(!ok){if(window.AndroidMedia?.setKeepScreenOn)window.AndroidMedia.setKeepScreenOn(false);window.__nativeExportActive=false;exportInProgress=false;$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress','Native export failed: '+message);return}$('cancelExport').disabled=true;$('cancelExport').hidden=true;updateProgressUI('export',100);announce('exportProgress',message);};
-window.__nativeExportSaved=function(ok){if(window.AndroidMedia?.setKeepScreenOn)window.AndroidMedia.setKeepScreenOn(false);window.__nativeExportActive=false;exportInProgress=false;$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress',ok?'Native MP4 saved successfully.':'Save was cancelled or failed. The temporary export was discarded.');};
+window.__nativeExportSaved=function(ok){if(window.AndroidMedia?.setKeepScreenOn)window.AndroidMedia.setKeepScreenOn(false);if(ok){$('exportCompletePanel').hidden=false;$('exportCompleteMessage').textContent='Your video is saved and ready to share.';}window.__nativeExportActive=false;exportInProgress=false;$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress',ok?'Native MP4 saved successfully.':'Save was cancelled or failed. The temporary export was discarded.');};
 window.__nativeExportSaveFailed=function(){if(window.AndroidMedia?.setKeepScreenOn)window.AndroidMedia.setKeepScreenOn(false);window.__nativeExportActive=false;exportInProgress=false;$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress','Export finished, but Android could not open the Save dialog.');};
 let appendMediaMode=false;
 $('images')?.addEventListener('change',e=>{
@@ -1354,6 +1362,7 @@ $('recordVoiceover')?.addEventListener('click',async()=>{
   voiceRecordingChunks=[];voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceRecordingChunks.push(e.data);};
   voiceRecorder.onerror=()=>announce('voiceRecordingStatus','Microphone recording failed. Check microphone permission and try again.');
   voiceRecorder.onstop=()=>{
+   if(window.AndroidMedia?.setKeepScreenOn)window.AndroidMedia.setKeepScreenOn(false);
    const blob=new Blob(voiceRecordingChunks,{type:voiceRecorder?.mimeType||'audio/webm'});
    voiceRecordingStream?.getTracks().forEach(t=>t.stop());voiceRecordingStream=null;
    if(blob.size&&!voiceRecordingCancelled){
@@ -1365,8 +1374,8 @@ $('recordVoiceover')?.addEventListener('click',async()=>{
    }else if(voiceRecordingCancelled)announce('voiceRecordingStatus','Voiceover recording cancelled.');else announce('voiceRecordingStatus','Recording was empty. Try recording again.');
    start.disabled=false;stop.disabled=true;stop.hidden=true;voiceRecordingCancelled=false;scheduleAutosave();updateRestoreStatus();
   };
-  voiceRecorder.start(250);stop.disabled=false;stop.hidden=false;announce('voiceRecordingStatus','Recording voiceover. Speak clearly. Select Stop recording when finished.');
- }catch(err){voiceRecordingStream?.getTracks().forEach(t=>t.stop());voiceRecordingStream=null;start.disabled=false;stop.disabled=true;stop.hidden=true;announce('voiceRecordingStatus','Could not start microphone recording: '+(err.message||'permission denied')+'. Check microphone permission or import an audio file.');}
+  voiceRecorder.start(250);if(window.AndroidMedia?.setKeepScreenOn)window.AndroidMedia.setKeepScreenOn(true);stop.disabled=false;stop.hidden=false;announce('voiceRecordingStatus','Recording voiceover. Speak clearly. Select Stop recording when finished.');
+ }catch(err){if(window.AndroidMedia?.setKeepScreenOn)window.AndroidMedia.setKeepScreenOn(false);voiceRecordingStream?.getTracks().forEach(t=>t.stop());voiceRecordingStream=null;start.disabled=false;stop.disabled=true;stop.hidden=true;announce('voiceRecordingStatus','Could not start microphone recording: '+(err.message||'permission denied')+'. Check microphone permission or import an audio file.');}
 });
 $('saveRecordedVoiceover')?.addEventListener('click',()=>{
  if(!audioFile||!audioFile.name.startsWith('voiceover-recording-')){announce('voiceRecordingStatus','There is no new microphone recording to save.');return;}
@@ -1767,7 +1776,7 @@ async function runVideoExportInternal(){
    if(nativeClips.some(clip=>!clip.uri)||nativeAudioTracks.some(track=>!track.uri)){
     announce('exportProgress','Native export needs Android media access for every photo, video and audio track. Re-select any missing media from the Android picker.');return;
    }
-   exportCancelled=false;window.__nativeExportActive=true;$('exportVideo').disabled=true;$('cancelExport').disabled=false;$('cancelExport').hidden=false;$('downloadVideo').hidden=true;updateProgressUI('export',0);
+   exportCancelled=false;window.__nativeExportActive=true;if(window.AndroidMedia?.setKeepScreenOn)window.AndroidMedia.setKeepScreenOn(true);$('exportVideo').disabled=true;$('cancelExport').disabled=false;$('cancelExport').hidden=false;$('downloadVideo').hidden=true;updateProgressUI('export',0);
    const projectJson=JSON.stringify({version:2,export:{width,height,fps,quality},clips:nativeClips,audioTracks:nativeAudioTracks});
    const started=window.AndroidMedia.startNativeExport(projectJson);
    if(!started){window.__nativeExportActive=false;$('exportVideo').disabled=false;$('cancelExport').disabled=true;$('cancelExport').hidden=true;announce('exportProgress','A native export is already running.');}
@@ -2095,8 +2104,8 @@ function selectedSceneAction(){if(!scenePlan.length){announce('timelineSummary',
 $('moveSceneUp')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;if(i===0){announce('timelineSummary','The first scene cannot move further up.');return}recordTimelineEdit();[scenePlan[i-1],scenePlan[i]]=[scenePlan[i],scenePlan[i-1]];selectedTimelineScene=i-1;recalculateStarts();announce('timelineSummary',`Scene moved up to position ${i}.`)});
 $('moveSceneDown')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;if(i>=scenePlan.length-1){announce('timelineSummary','The last scene cannot move further down.');return}recordTimelineEdit();[scenePlan[i+1],scenePlan[i]]=[scenePlan[i],scenePlan[i+1]];selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene moved down to position ${i+2}.`)});
 $('duplicateScene')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;recordTimelineEdit();const copy={...scenePlan[i],start:0};scenePlan.splice(i+1,0,copy);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Scene duplicated. ${scenePlan.length} scenes total. New copy is selected.`)});
-$('deleteScene')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;recordTimelineEdit();const removed=scenePlan.splice(i,1)[0];selectedTimelineScene=Math.min(i,scenePlan.length-1);recalculateStarts();announce('timelineSummary',`Scene ${i+1} deleted. ${scenePlan.length} scenes remain. Image ${removed.imageName||'unknown'} remains in your media library.`)});
-$('splitScene')?.addEventListener('click',()=>{const i=selectedSceneAction();if(i<0)return;const scene=scenePlan[i],duration=Math.max(0,Number(scene.duration)||0);if(duration<1){announce('timelineSummary','This clip must be at least 1 second long to split.');return}recordTimelineEdit();const half=duration/2,second={...scene,duration:half,start:0};if(scene.type==='video'){const originalTrim=Math.max(0,Number(scene.trimStart)||0);scene.duration=half;second.trimStart=originalTrim+half;second.duration=duration-half;scenePlan.splice(i+1,0,second);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Video split at its midpoint. First part starts at source time ${originalTrim.toFixed(2)} seconds and lasts ${half.toFixed(2)} seconds. Second part starts at source time ${second.trimStart.toFixed(2)} seconds and lasts ${second.duration.toFixed(2)} seconds. Both parts use the same original video.`);return}scene.duration=half;scenePlan.splice(i+1,0,second);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Photo scene split into two ${half.toFixed(1)} second scenes using the same image. You can replace either image separately.`)});
+$('deleteScene')?.addEventListener('click',()=>{window.AndroidMedia?.hapticFeedback?.('delete');const i=selectedSceneAction();if(i<0)return;recordTimelineEdit();const removed=scenePlan.splice(i,1)[0];selectedTimelineScene=Math.min(i,scenePlan.length-1);recalculateStarts();announce('timelineSummary',`Scene ${i+1} deleted. ${scenePlan.length} scenes remain. Image ${removed.imageName||'unknown'} remains in your media library.`)});
+$('splitScene')?.addEventListener('click',()=>{window.AndroidMedia?.hapticFeedback?.('split');const i=selectedSceneAction();if(i<0)return;const scene=scenePlan[i],duration=Math.max(0,Number(scene.duration)||0);if(duration<1){announce('timelineSummary','This clip must be at least 1 second long to split.');return}recordTimelineEdit();const half=duration/2,second={...scene,duration:half,start:0};if(scene.type==='video'){const originalTrim=Math.max(0,Number(scene.trimStart)||0);scene.duration=half;second.trimStart=originalTrim+half;second.duration=duration-half;scenePlan.splice(i+1,0,second);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Video split at its midpoint. First part starts at source time ${originalTrim.toFixed(2)} seconds and lasts ${half.toFixed(2)} seconds. Second part starts at source time ${second.trimStart.toFixed(2)} seconds and lasts ${second.duration.toFixed(2)} seconds. Both parts use the same original video.`);return}scene.duration=half;scenePlan.splice(i+1,0,second);selectedTimelineScene=i+1;recalculateStarts();announce('timelineSummary',`Photo scene split into two ${half.toFixed(1)} second scenes using the same image. You can replace either image separately.`)});
 $('buildTimeline')?.addEventListener('click',async()=>{
  if(!files.length&&!videoFiles.length){announce('timelineSummary','Import photos or videos first.');return}
  const button=$('buildTimeline');if(button)button.disabled=true;
