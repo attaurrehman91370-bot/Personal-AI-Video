@@ -1971,13 +1971,17 @@ $('cancelExport')?.addEventListener('click',()=>{exportCancelled=true;if(window.
 let autosaveTimer=null,autosaveDbPromise=null,autosaveRestoring=false;
 function openAutosaveDB(){
  if(autosaveDbPromise)return autosaveDbPromise;
- autosaveDbPromise=new Promise((resolve,reject)=>{
+ const pending=new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(new Error('IndexedDB is not supported'));return}
   const request=indexedDB.open('PersonalAIVideoStudio',1);
   request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('recovery'))db.createObjectStore('recovery')};
-  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Could not open recovery storage'));
+  request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>{db.close();autosaveDbPromise=null};resolve(db)};
+  request.onerror=()=>reject(request.error||new Error('Could not open recovery storage'));
+  request.onblocked=()=>reject(new Error('Recovery storage is busy in another app window. Close the other editor window and try again.'));
  });
- return autosaveDbPromise;
+ autosaveDbPromise=pending.catch(err=>{if(autosaveDbPromise===pending||autosaveDbPromise===wrapped)autosaveDbPromise=null;throw err});
+ const wrapped=autosaveDbPromise;
+ return wrapped;
 }
 function hasRecoverableContent(project){
  if(!project||typeof project!=='object')return false;
