@@ -82,3 +82,7 @@
 - Queued IndexedDB recovery writes so overlapping save requests cannot complete out of order and overwrite a newer recovery snapshot with older project data.
 - Capture each project snapshot before queuing its write, preserving the order in which save requests are raised.
 - Runtime lifecycle and storage behavior still require Android device testing.
+
+### Phase 2 - Media3 gain automation contract
+- Corrected the native audio gain provider's `isUnityUntil` result so it reports the actual unity-gain sample range for fade-in and fade-out tracks instead of declaring all faded streams non-unity.
+- This is a source-level correction; Android compilation and rendered audio verification are still pending.
