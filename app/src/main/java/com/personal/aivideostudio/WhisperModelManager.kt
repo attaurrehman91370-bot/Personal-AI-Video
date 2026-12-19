@@ -77,7 +77,7 @@ object WhisperModelManager {
                 check(connection.responseCode in 200..299) {
                     "Model download failed with HTTP ${connection.responseCode}."
                 }
-                val expected = connection.contentLengthLong
+                val expected = connection.getHeaderFieldLong("Content-Length", -1L)
                 var received = 0L
                 connection.inputStream.use { input ->
                     FileOutputStream(archive).use { output ->
