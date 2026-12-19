@@ -1835,7 +1835,7 @@ async function runVideoExportInternal(){
   const nativeAudioTracks=[];
   const addNativeAudio=(file,kind,start,duration,trimIn,volume,fadeIn,fadeOut)=>{
    if(!file)return;
-   nativeAudioTracks.push({kind,uri:nativeUriForMedia(file),startSeconds:Math.max(0,Number(start)||0),durationSeconds:Math.max(0,Number(duration)||0),trimInSeconds:Math.max(0,Number(trimIn)||0),volume:Math.max(0,Math.min(100,Number(volume)||0)),fadeInSeconds:Math.max(0,Number(fadeIn)||0),fadeOutSeconds:Math.max(0,Number(fadeOut)||0)});
+   nativeAudioTracks.push({kind,uri:nativeUriForMedia(file),startSeconds:Math.max(0,Number(start)||0),durationSeconds:Math.max(0,Number(duration)||0),trimInSeconds:Math.max(0,Number(trimIn)||0),volume:Math.max(0,Number(volume)||0),fadeInSeconds:Math.max(0,Number(fadeIn)||0),fadeOutSeconds:Math.max(0,Number(fadeOut)||0)});
   };
   addNativeAudio(audioFile,'voice', $('voiceStartTime')?.value,$('voiceDuration')?.value,$('voiceTrimIn')?.value,$('voiceVolume')?.value,$('voiceFadeIn')?.value,$('voiceFadeOut')?.value);
   addNativeAudio(musicFile,'music',$('musicStartTime')?.value,$('musicDuration')?.value,$('musicTrimIn')?.value,$('musicVolume')?.value,$('musicFadeIn')?.value,$('musicFadeOut')?.value);
