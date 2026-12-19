@@ -27,6 +27,7 @@ class BridgeInputPolicyTest {
 
     @Test fun sanitizesMimeAndFileNames() {
         assertEquals("video/mp4", BridgeInputPolicy.safeMimeType("video/mp4"))
+        assertEquals("video/mp4", BridgeInputPolicy.safeMimeType("video/mp4;codecs=avc1"))
         assertEquals("application/octet-stream", BridgeInputPolicy.safeMimeType("javascript:alert(1)"))
         assertEquals("safe_name.mp4", BridgeInputPolicy.safeFileName("../safe_name.mp4"))
     }
