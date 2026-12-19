@@ -30,7 +30,7 @@ To verify the secrets without building an APK, open the [Verify Android Release 
 
 ## Production hardening included
 
-- Android 10+ native exports are saved in `Movies/VisionCraftStudio` using MediaStore. Android 9 and earlier keep the Android Save As fallback.
+- Android 10+ exported MP4/WebM videos are saved in `Movies/VisionCraftStudio` using MediaStore, including browser-rendered and native Media3 exports. Android 9 and earlier keep the Android Save As fallback.
 - Saved videos can be shared through Android's system share sheet using content URIs. FileProvider is configured for private-file sharing without exposing file paths.
 - Android 14+ gallery access supports selected-photo/video permission and provides a **Manage selected media** action.
 - WebView local assets are served through WebViewAssetLoader. File access and file-URL cross-origin access are disabled; WebView debugging follows the app debuggable flag.
