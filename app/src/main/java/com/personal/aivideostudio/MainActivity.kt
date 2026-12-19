@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
                     val file = File(path)
                     if (file.isFile && file.length() > 0L) {
                         nativeExportBusy.set(true)
+                        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                         if (::web.isInitialized && !isFinishing && !isDestroyed) {
                             web.evaluateJavascript(
                                 "window.__nativeExportFinished && window.__nativeExportFinished(true, 'Native MP4 export finished. Choose where to save it.');",
@@ -114,6 +115,7 @@ class MainActivity : ComponentActivity() {
                 }
                 NativeExportService.ACTION_FAILED, NativeExportService.ACTION_TIMEOUT -> {
                     nativeExportBusy.set(false)
+                    window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     val message = JSONObject.quote(
                         intent.getStringExtra(NativeExportService.EXTRA_MESSAGE) ?: "Native export failed."
                     )
@@ -183,6 +185,7 @@ class MainActivity : ComponentActivity() {
             isFocusableInTouchMode = true
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
+        WebView.setWebContentsDebuggingEnabled((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true)
@@ -193,6 +196,8 @@ class MainActivity : ComponentActivity() {
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
+            allowFileAccessFromFileURLs = false
+            allowUniversalAccessFromFileURLs = false
             allowContentAccess = true
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
@@ -460,6 +465,14 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
+        fun setKeepScreenOn(keepOn: Boolean) {
+            runOnUiThread {
+                if (keepOn) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+
+        @JavascriptInterface
         fun shareLastExport(): Boolean {
             val uri = lastExportMediaUri ?: return false
             return try {
@@ -475,6 +488,7 @@ class MainActivity : ComponentActivity() {
         fun cancelNativeExport() {
             runOnUiThread {
                 cancelNativeExportService()
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 nativeExportBusy.set(false)
                 web.evaluateJavascript(
                     "window.__nativeExportFinished && window.__nativeExportFinished(false, 'Export cancellation requested.');",
