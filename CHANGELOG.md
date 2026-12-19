@@ -50,3 +50,5 @@
 - Phase 2 verification remains source-level only. No Gradle build, device export test, or APK build has been run.
 
 - Corrected native timeline-duration calculation to use each video clip's effective trimmed interval (`trimEndMs - trimStartMs`) before applying playback speed. This keeps delayed audio-track offsets and the calculated project duration aligned with the actual clipped video timeline.
+
+- Fixed native export cancellation cleanup: explicitly cancels the Transformer on the main thread, removes progress callbacks, resets the export lock, stops the foreground service, deletes the incomplete temporary output, and notifies the WebView that export was cancelled. This is required because Media3 does not invoke `onCompleted` or `onError` for a cancelled export. Also clears any pending progress callback if export startup throws.
