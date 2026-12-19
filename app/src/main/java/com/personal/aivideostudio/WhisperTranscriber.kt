@@ -37,7 +37,7 @@ object WhisperTranscriber {
             whisper = OfflineWhisperModelConfig(
                 encoder = File(directory, "tiny-encoder.int8.onnx").absolutePath,
                 decoder = File(directory, "tiny-decoder.int8.onnx").absolutePath,
-                language = normalizeLanguage(language),
+                language = WhisperLanguage.normalize(language),
                 task = "transcribe",
                 tailPaddings = 300
             ),
@@ -78,14 +78,6 @@ object WhisperTranscriber {
         } finally {
             recognizer.release()
         }
-    }
-
-    private fun normalizeLanguage(language: String): String = when (language.lowercase()) {
-        "ur", "ur-pk" -> "ur"
-        "hi", "hi-in" -> "hi"
-        "ar", "ar-sa" -> "ar"
-        "en", "en-us", "en-gb" -> "en"
-        else -> "ur"
     }
 
     private fun decodeToMono16k(context: Context, uri: Uri): FloatArray {
