@@ -474,10 +474,14 @@ class MainActivity : ComponentActivity() {
 
     inner class NativeMediaBridge {
         @JavascriptInterface
-        fun getAppVersionCode(): Int = BuildConfig.VERSION_CODE
+        @Suppress("DEPRECATION")
+        fun getAppVersionCode(): Int {
+            val info = packageManager.getPackageInfo(packageName, 0)
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode.toInt() else info.versionCode
+        }
 
         @JavascriptInterface
-        fun getAppVersionName(): String = BuildConfig.VERSION_NAME
+        fun getAppVersionName(): String = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
 
         @JavascriptInterface
         fun startUpdateDownload(downloadUrl: String): Boolean {
