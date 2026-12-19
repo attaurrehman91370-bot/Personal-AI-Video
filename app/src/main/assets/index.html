@@ -1927,7 +1927,7 @@ function writeAutosave(){
  const write=async()=>{
   if(autosaveRestoring)return;
   try{
-   if(!hasRecoverableContent(data)){const recover=$('restoreAutosave');if(recover)recover.hidden=true;const status=$('autosaveStatus');if(status)status.textContent='No active project to recover.';return;}
+   if(!hasRecoverableContent(data)){const recover=$('restoreAutosave');if(recover)recover.hidden=true;const banner=$('resumeDraftBanner');if(banner)banner.hidden=true;const status=$('autosaveStatus');if(status)status.textContent='No active project to recover.';return;}
    const db=await openAutosaveDB();
    await new Promise((resolve,reject)=>{
     const tx=db.transaction('recovery','readwrite');
