@@ -257,7 +257,7 @@ jobs:
               "thumb.className='recent-project-thumb'",
               'image.src=record.thumbnail',
               "date.textContent='Last modified: '+modifiedText",
-              "long press",
+              "Long press",
               "id=\"selectAllProjects\"",
               'id="deleteAllProjects"',
               'id="recentProjectsConfirm"',
