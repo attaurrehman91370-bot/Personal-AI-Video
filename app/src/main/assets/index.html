@@ -822,6 +822,7 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
   <div class="row">
     <button id="downloadWhisperModel" class="primary" type="button">Download offline Whisper model (116 MB)</button>
     <button id="cancelWhisperDownload" type="button" disabled hidden>Cancel model download</button>
+    <button id="transcribeUploadedAudio" type="button">Transcribe uploaded voiceover offline</button>
   </div>
   <label for="whisperModelProgress">Whisper model download progress</label>
   <progress id="whisperModelProgress" max="100" value="0" aria-label="Whisper model download progress" style="width:100%;height:16px"></progress>
@@ -2245,6 +2246,32 @@ if (!SpeechRecognitionAPI) {
 }
 
 
+let whisperTranscriptionRequestId=0;
+window.__onWhisperTranscription=function(requestId,payload){
+ const button=$('transcribeUploadedAudio'),status=$('autoSubtitleStatus');
+ if(button)button.disabled=false;
+ let result={};try{result=JSON.parse(String(payload||'{}'))}catch(e){result={error:'Could not read Whisper transcription result.'}}
+ if(result.error){announce('autoSubtitleStatus',String(result.error));return}
+ const text=String(result.text||'').trim();
+ if(!text){announce('autoSubtitleStatus','Whisper did not return any speech text.');return}
+ const transcript=$('transcript'),existing=transcript.value.trimEnd();
+ transcript.value=(existing?existing+'\n\n':'')+text;
+ transcript.dispatchEvent(new Event('input',{bubbles:true}));
+ announce('autoSubtitleStatus','Offline Whisper transcription finished. Text was added to the voiceover transcript. Review it, then generate subtitle cues.');
+ transcript.focus();
+};
+$('transcribeUploadedAudio')?.addEventListener('click',()=>{
+ if(!audioFile){announce('autoSubtitleStatus','Import the voiceover audio first using the Audio tab.');return}
+ const bridge=window.AndroidMedia;
+ if(!bridge?.transcribeUploadedAudio){announce('autoSubtitleStatus','Offline audio transcription is available in the Android app only.');return}
+ if(!bridge.isWhisperModelReady?.()){announce('autoSubtitleStatus','Download the Whisper model before transcribing.');return}
+ const requestId=String(++whisperTranscriptionRequestId);
+ const language=$('speechLanguage')?.value||'ur-PK';
+ $('transcribeUploadedAudio').disabled=true;
+ announce('autoSubtitleStatus','Preparing audio and running Whisper on this phone. Long audio may take several minutes. No audio is uploaded.');
+ const started=bridge.transcribeUploadedAudio(audioFile.name,language,requestId);
+ if(!started)$('transcribeUploadedAudio').disabled=false;
+});
 // Download and install the official multilingual Whisper model for private, on-device transcription.
 window.__onWhisperModelProgress=function(percent,message){
  const bar=$('whisperModelProgress'),status=$('autoSubtitleStatus'),cancel=$('cancelWhisperDownload'),download=$('downloadWhisperModel');
