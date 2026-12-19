@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Vision Craft Studio · 1.1.3</title>
+<title>Vision Craft Studio · 1.1.4</title>
 
 <style>
 :root{color-scheme:dark;--bg:#101827;--panel:#192538;--panel2:#223149;--text:#f4f7fb;--muted:#bdc9d8;--accent:#8fc7ff;--line:#3b4b62;--good:#a7e4bf}
@@ -869,13 +869,13 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 <section id="exportCompletePanel" class="export-complete-panel" aria-labelledby="exportCompleteHeading" hidden>
  <div class="export-success-mark" aria-hidden="true">✓</div><h3 id="exportCompleteHeading">Export complete</h3>
  <p id="exportCompleteMessage">Your video is ready to save.</p>
- <button type="button" id="exportAgainButton">Export another video</button>
+ <div class="row"><button type="button" id="shareExportVideo" class="primary">Share saved video</button><button type="button" id="exportAgainButton">Export another video</button></div>
 </section>
 </section>
 
 <section class="panel wide" aria-labelledby="next-heading">
 <h2 id="next-heading">10. App information</h2>
-<p>Vision Craft Studio 1.1.3. Includes a mixed photo/video timeline with visible media thumbnails, audio tools, subtitles, keyframe motion, visual effects, background tools, project recovery and accessible editing controls. Bundled image recognition runs on-device. Whisper transcription and MODNet background removal are unavailable until their runtimes and model weights are integrated. Device-specific playback, TalkBack and export checks are still pending.</p>
+<p>Vision Craft Studio 1.1.4. Includes a mixed photo/video timeline with visible media thumbnails, audio tools, subtitles, keyframe motion, visual effects, background tools, project recovery and accessible editing controls. Bundled image recognition runs on-device. Whisper transcription and MODNet background removal are unavailable until their runtimes and model weights are integrated. Device-specific playback, TalkBack and export checks are still pending.</p>
 <div class="status" id="appStatus" role="status" aria-live="polite">App ready. Start a new project.</div>
 </section>
 </main>
@@ -2563,7 +2563,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  const canExport=!!(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream);
  const canAudio=!!(window.AudioContext||window.webkitAudioContext);
  const canFiles=!!(window.File&&window.URL&&URL.createObjectURL);
- if(status)status.textContent='App 1.1.3 ready. Browser checks: '+(canFiles?'local media supported':'local media support limited')+'; '+(canExport?'browser canvas export available':'browser video export may not be supported')+'; '+(canAudio?'audio mixing available':'audio mixing may not be supported')+'. Offline image labels are available in the Android app; Whisper transcription and AI background removal models are not bundled. Start by selecting media.';
+ if(status)status.textContent='App 1.1.4 ready. Browser checks: '+(canFiles?'local media supported':'local media support limited')+'; '+(canExport?'browser canvas export available':'browser video export may not be supported')+'; '+(canAudio?'audio mixing available':'audio mixing may not be supported')+'. Offline image labels are available in the Android app; Whisper transcription and AI background removal models are not bundled. Start by selecting media.';
 });
 </script>
 <script>(function(){if(!window.AndroidSave)return;let streamJob=null,writeChain=Promise.resolve();const queue=[];let active=null;function next(){if(active||!queue.length)return;active=queue.shift();window.AndroidSave.saveBlobStart(active.name,active.blob.type||'application/octet-stream');}window.__beginNativeStreamSave=function(name,mime){return new Promise(resolve=>{streamJob={name,mime,ready:false,resolve};window.AndroidSave.saveBlobStart(name,mime);});};window.__writeNativeStreamChunk=function(blob){if(!streamJob||!streamJob.ready)return Promise.resolve();writeChain=writeChain.then(async()=>{const a=new Uint8Array(await blob.arrayBuffer()),z=48*1024;for(let o=0;o<a.length;o+=z){const p=a.subarray(o,Math.min(a.length,o+z));const binary=String.fromCharCode.apply(null,p);window.AndroidSave.saveChunk(btoa(binary));}});return writeChain;};window.__finishNativeStreamSave=async function(){await writeChain;window.AndroidSave.saveFinish();streamJob=null;};window.__nativeSaveReady=async function(ok){if(streamJob&&!streamJob.ready){const job=streamJob;if(!ok){streamJob=null;job.resolve(false);return;}job.ready=true;job.resolve(true);return;}if(!active)return;const item=active;if(!ok){active=null;next();return;}try{const a=new Uint8Array(await item.blob.arrayBuffer()),z=48*1024;for(let o=0;o<a.length;o+=z){const p=a.subarray(o,Math.min(a.length,o+z));const binary=String.fromCharCode.apply(null,p);window.AndroidSave.saveChunk(btoa(binary));}window.AndroidSave.saveFinish();const q=document.getElementById('appStatus');if(q)q.textContent='File saved: '+item.name;}catch(e){try{window.AndroidSave.saveFinish()}catch(_){}const q=document.getElementById('appStatus');if(q)q.textContent='Save failed: '+e.message;}active=null;next();};document.addEventListener('click',e=>{const a=e.target&&e.target.closest?e.target.closest('a[download]'):null;if(!a||!a.href.startsWith('blob:'))return;e.preventDefault();e.stopPropagation();const name=a.download||'download.bin';fetch(a.href).then(r=>r.blob()).then(blob=>{queue.push({name,blob});next();}).catch(x=>{const q=document.getElementById('appStatus');if(q)q.textContent='File preparation failed: '+x.message})},true)})();</script>
