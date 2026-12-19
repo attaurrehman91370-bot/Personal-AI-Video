@@ -34,6 +34,8 @@ jobs:
               print(f"Checking inline JavaScript {index + 1}/{len(scripts)}")
               subprocess.run(["node", "--check", str(path)], check=True)
           PY
+      - name: Compile Android Kotlin sources
+        run: gradle --no-daemon :app:compileDebugKotlin
       - name: Validate editor controls and accessibility basics
         run: |
           python3 - <<'PY'
