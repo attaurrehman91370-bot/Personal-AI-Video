@@ -131,3 +131,6 @@
 - Updated the app information and privacy note to describe the bundled on-device image-labeling model accurately. Removed the old claim that AI models download and run in the browser.
 - Clarified that Whisper and MODNet are not available, that browser microphone recognition may depend on the device speech service/network, and that no AI cutouts exist in this build.
 - Updated the visible app version to match the Android Gradle versionName (1.1.3). The HTML source was fetched back and verified.
+
+### Phase 4 - Clarify microphone recognition privacy
+- Updated the privacy note to distinguish local imported-media editing, bundled image recognition and rendering from browser microphone recognition, which may use the device speech service and network.
