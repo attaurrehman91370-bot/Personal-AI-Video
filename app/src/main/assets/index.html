@@ -789,13 +789,13 @@ body.editing-stage .tab-page{max-width:980px;margin:0 auto;min-height:100%}
 <textarea id="transcript" rows="7" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:#0f1928;color:var(--text)" aria-describedby="transcript-help" placeholder="Paste your voiceover script here. Separate paragraphs or scenes with a blank line."></textarea>
 <small id="transcript-help">For best results, paste the narration in the same order as the audio. Separate major topics into paragraphs.</small>
 <div class="kf" aria-labelledby="vision-heading">
-  <h3 id="vision-heading" style="margin:0 0 6px">AI visual image analysis</h3>
-  <p class="help">Offline image-captioning model files are not included in this build, so automatic AI captions are unavailable. You can still enter image descriptions manually and use the narration-matching tools. The future local model must be tested for phone memory use and caption accuracy.</p>
+  <h3 id="vision-heading" style="margin:0 0 6px">Offline visual image recognition</h3>
+  <p class="help">Uses Android ML Kit's bundled on-device image-labeling model. It recognizes common objects and scenes and adds short labels to image descriptions. These are labels, not full captions, and should be reviewed. The bundled model adds approximately 5.7 MB to the app.</p>
   <div class="row">
-    <button id="analyzeImages" class="primary" type="button">Analyze images with AI</button>
+    <button id="analyzeImages" class="primary" type="button">Recognize image labels offline</button>
     <button id="stopImageAnalysis" type="button" disabled hidden>Stop image analysis</button>
   </div>
-  <div id="visionStatus" class="status" role="status" aria-live="polite">Upload images, then start AI image analysis. Existing descriptions will be replaced for analyzed images.</div>
+  <div id="visionStatus" class="status" role="status" aria-live="polite">Upload images from the Android gallery, then run offline image recognition. Existing descriptions will be replaced for analyzed images.</div>
 </div>
 <div id="imageDescriptions" class="keyframe-list" aria-label="Image description fields"></div>
 <div class="kf" aria-labelledby="auto-arrange-heading">
@@ -2323,52 +2323,61 @@ if (!SpeechRecognitionAPI) {
 }
 
 
-// Free on-device image captioning. Model files are downloaded from Hugging Face on first use.
-let imageCaptionPipelinePromise = null;
-let cancelImageAnalysis = false;
-async function loadImageCaptionPipeline(){
-  if(imageCaptionPipelinePromise) return imageCaptionPipelinePromise;
-  imageCaptionPipelinePromise = (async()=>{
-    announce('visionStatus','Checking for the offline image-captioning model.');
-    const lib = await loadTransformersRuntime();
-    if(lib.env){lib.env.allowLocalModels=false;lib.env.useBrowserCache=true;if(lib.env.backends?.onnx?.wasm)lib.env.backends.onnx.wasm.numThreads=1;}
-    if(!window.confirm('AI image captioning downloads a vision model and uses phone RAM. Large photo batches may slow down or close the app. Continue?'))throw new Error('Image caption model loading cancelled.');
-    return await lib.pipeline('image-to-text','Xenova/vit-gpt2-image-captioning',{device:'wasm',dtype:'q8',progress_callback:(v)=>{
-      if(v&&typeof v==='object'){
-        const name=v.file||v.name||'vision model';
-        if(Number.isFinite(v.progress))announce('visionStatus',`Downloading ${name}: ${Math.round(v.progress)}%. Keep this page open.`);
-        else if(v.status)announce('visionStatus',`Preparing image model: ${v.status}.`);
-      }
-    }});
-  })().catch(err=>{imageCaptionPipelinePromise=null;throw err});
-  return imageCaptionPipelinePromise;
+// Offline image labeling uses the bundled Android ML Kit model. It returns labels, not generated captions.
+let nativeImageLabelRequestId=0;
+const pendingNativeImageLabels=new Map();
+window.__onNativeImageLabels=function(requestId,payload){
+ const pending=pendingNativeImageLabels.get(String(requestId));
+ if(!pending)return;
+ pendingNativeImageLabels.delete(String(requestId));
+ clearTimeout(pending.timer);
+ try{
+  const result=JSON.parse(payload||'{}');
+  if(result.error)pending.reject(new Error(result.error));
+  else pending.resolve(Array.isArray(result.labels)?result.labels:[]);
+ }catch(error){pending.reject(error);}
+};
+function requestNativeImageLabels(file){
+ if(!window.AndroidMedia?.analyzeImage)return Promise.reject(new Error('Offline image recognition is available only in the Android app.'));
+ const uri=nativeUriForMedia(file);
+ if(!uri)return Promise.reject(new Error('Android could not identify this image safely. Re-import it from the app gallery.'));
+ const requestId=String(++nativeImageLabelRequestId);
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{
+   pendingNativeImageLabels.delete(requestId);
+   reject(new Error('Image recognition timed out. Try this image again.'));
+  },45000);
+  pendingNativeImageLabels.set(requestId,{resolve,reject,timer});
+  try{window.AndroidMedia.analyzeImage(uri,requestId);}
+  catch(error){clearTimeout(timer);pendingNativeImageLabels.delete(requestId);reject(error);}
+ });
 }
+let cancelImageAnalysis=false;
 async function runImageCaptioning(){
-  if(!files.length){announce('visionStatus','Upload images before starting AI analysis.');return;}
-  cancelImageAnalysis=false;
-  $('analyzeImages').disabled=true;$('stopImageAnalysis').disabled=false;$('stopImageAnalysis').hidden=false;
-  try{
-    const pipe=await loadImageCaptionPipeline();
-    let completed=0,failed=0;
-    for(let i=0;i<files.length;i++){
-      if(cancelImageAnalysis)break;
-      const f=files[i];
-      announce('visionStatus',`Analyzing image ${i+1} of ${files.length}: ${f.name}. Keep the page open.`);
-      try{
-        const raw=await (await loadTransformersRuntime()).RawImage.fromBlob(f);
-        const result=await pipe(raw,{max_new_tokens:48});
-        const caption=String(result?.[0]?.generated_text||'').trim();
-        if(caption){imageDescriptions[i]=caption;completed++;const field=$(`imageDesc${i}`);if(field)field.value=caption;}
-        else failed++;
-      }catch(err){failed++;}
-      announce('visionStatus',`AI image analysis: ${i+1} of ${files.length} checked. ${completed} caption(s) created, ${failed} failed.`);
-      await new Promise(resolve=>setTimeout(resolve,0));
-    }
-    const stopped=cancelImageAnalysis;
-    announce('visionStatus',`${stopped?'Analysis stopped.':'AI image analysis finished.'} ${completed} caption(s) created, ${failed} image(s) failed. Review and edit every caption before matching. Captions are English suggestions, not verified facts.`);
-    if(completed)renderDescriptions();
-  }catch(err){announce('visionStatus',`AI image analysis could not start: ${err?.message||'model or browser error'}. The required offline model is not available in this build.`);}
-  finally{$('analyzeImages').disabled=false;$('stopImageAnalysis').disabled=true;$('stopImageAnalysis').hidden=true;}
+ if(!files.length){announce('visionStatus','Upload images before starting offline image recognition.');return;}
+ cancelImageAnalysis=false;
+ $('analyzeImages').disabled=true;$('stopImageAnalysis').disabled=false;$('stopImageAnalysis').hidden=false;
+ try{
+  let completed=0,failed=0;
+  for(let i=0;i<files.length;i++){
+   if(cancelImageAnalysis)break;
+   const file=files[i];
+   announce('visionStatus',`Analyzing image ${i+1} of ${files.length}: ${file.name}. Processing stays on this device.`);
+   try{
+    const labels=await requestNativeImageLabels(file);
+    if(cancelImageAnalysis)break;
+    const description=labels.map(label=>String(label.text||'').trim()).filter(Boolean).join(', ');
+    if(description){imageDescriptions[i]=description;completed++;const field=$(`imageDesc${i}`);if(field)field.value=description;}
+    else failed++;
+   }catch(error){failed++;}
+   announce('visionStatus',`Offline image recognition: ${i+1} of ${files.length} checked. ${completed} image(s) labeled, ${failed} failed.`);
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  const stopped=cancelImageAnalysis;
+  announce('visionStatus',`${stopped?'Analysis stopped.':'Offline image recognition finished.'} ${completed} image(s) labeled, ${failed} failed. Labels are suggestions, not full captions. Review and edit them before matching.`);
+  if(completed)renderDescriptions();
+ }catch(error){announce('visionStatus',`Offline image recognition could not start: ${error?.message||'native model error'}.`);}
+ finally{$('analyzeImages').disabled=false;$('stopImageAnalysis').disabled=true;$('stopImageAnalysis').hidden=true;}
 }
 $('analyzeImages')?.addEventListener('click',runImageCaptioning);
 $('stopImageAnalysis')?.addEventListener('click',()=>{cancelImageAnalysis=true;$('stopImageAnalysis').disabled=true;announce('visionStatus','Stop requested. The current image will finish before analysis stops.');});
