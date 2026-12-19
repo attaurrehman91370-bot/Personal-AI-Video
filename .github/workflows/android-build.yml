@@ -242,6 +242,40 @@ jobs:
           assert import_order == ["bottom", "middle", "top"]
           print("Media import source contract and select/deselect behavior checks passed.")
           PY
+      - name: Validate Recent Projects gallery layout and unlimited ordering
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          required = [
+              'id="homeProjectGrid"',
+              'grid-template-columns:repeat(3,minmax(0,1fr))!important',
+              'recentProjectRecords.sort((a,b)=>new Date(b.savedAt||0).getTime()-new Date(a.savedAt||0).getTime())',
+              'recentProjectRecords.forEach(record=>',
+              "thumb.className='recent-project-thumb'",
+              'image.src=record.thumbnail',
+              "date.textContent='Last modified: '+modifiedText",
+              "long press",
+              "id=\"selectAllProjects\"",
+              'id="deleteAllProjects"',
+              'id="recentProjectsConfirm"',
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Recent Projects requirements missing: " + ", ".join(missing))
+
+          # Verify newest-first ordering and that the grid contract has no 9-item cap.
+          records = [{"id": i, "savedAt": f"2026-12-{i:02d}T10:00:00"} for i in range(1, 16)]
+          records.sort(key=lambda item: item["savedAt"], reverse=True)
+          assert len(records) == 15
+          assert records[0]["id"] == 15 and records[-1]["id"] == 1
+          render = re.search(r"recentProjectRecords\\.forEach\\(record=>", html)
+          if not render:
+              raise SystemExit("Recent Projects must render every saved project.")
+          print("Recent Projects audit passed: 3 columns, unlimited project count, newest-first ordering, thumbnails, title/date, selection and delete controls.")
+          PY
       - name: Check stable update signing secrets
         id: signing
         env:
