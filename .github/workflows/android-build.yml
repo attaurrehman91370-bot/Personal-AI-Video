@@ -260,7 +260,7 @@ jobs:
               "duckingEnabled", "voiceAnalyserNode", "musicDuckGainNode",
               "createPitchShiftSession", "processPitchShiftChunk",
               "finishPitchShiftSession",
-              "five minutes or less", "150 MB",
+              "five minutes or less", "150 MB", "readMediaDuration", "crossfadeFrames",
           ]
           required_kotlin = [
               "private val pitchShiftSessions",
@@ -281,6 +281,12 @@ jobs:
               missing.append("processed audio export must render effects rather than download the raw source")
           if "a.href=t.url;a.download=t.file.name" in html:
               missing.append("legacy raw-source download handler remains")
+          on_destroy = kotlin.split("override fun onDestroy()", 1)[1].split("    }", 1)[0]
+          cancel_download = kotlin.split("fun cancelWhisperModelDownload()", 1)[1].split("}", 1)[0]
+          if "pitchShiftSessions.values.forEach" not in on_destroy or "rnnoiseSessions.values.forEach" not in on_destroy:
+              missing.append("RNNoise and pitch sessions must be released from Activity onDestroy")
+          if "pitchShiftSessions" in cancel_download or "rnnoiseSessions" in cancel_download:
+              missing.append("audio DSP cleanup must not be attached to the Whisper cancel action")
           if missing:
               raise SystemExit("Audio Studio validation failed: " + ", ".join(missing))
           print("Audio Studio audit passed: RNNoise enhancement, independent pitch shift, processed WAV export, silence preview/removal, split/delete, EQ, speed, volume, fades, loop, video extraction, auto-ducking, and native session cleanup.")
