@@ -558,7 +558,7 @@ jobs:
             adb shell am start -n com.personal.aivideostudio/.MainActivity
             dashboard_ready=false
             for attempt in $(seq 1 30); do
-              if adb logcat -d -s VCS_DASHBOARD:I VCS_DASHBOARD:E | grep -q 'Dashboard DOM status:.*newProject.*true'; then
+              if adb logcat -d -s VCS_DASHBOARD:V | grep -q 'Dashboard DOM status:.*newProject.*true'; then
                 dashboard_ready=true
                 break
               fi
@@ -618,7 +618,7 @@ jobs:
             adb shell am start -n com.personal.aivideostudio/.MainActivity
             dashboard_ready=false
             for attempt in $(seq 1 30); do
-              if adb logcat -d -s VCS_DASHBOARD:I VCS_DASHBOARD:E | grep -q 'Dashboard DOM status:.*newProject.*true'; then
+              if adb logcat -d -s VCS_DASHBOARD:V | grep -q 'Dashboard DOM status:.*newProject.*true'; then
                 dashboard_ready=true
                 break
               fi
@@ -652,6 +652,7 @@ jobs:
           path: |
             vcs-launch-screen.png
             vcs-launch-window.xml
+            vcs-launch-logcat.txt
           if-no-files-found: ignore
           retention-days: 14
       - name: Verify newly built APK keeps the existing app signing certificate
