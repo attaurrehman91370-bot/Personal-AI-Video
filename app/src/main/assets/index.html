@@ -2235,9 +2235,10 @@ function bindAudioStudioTools(){
  if(!window.AndroidMedia?.createNoiseReductionSession||!window.AndroidMedia?.processNoiseReductionChunk){announce('audioProcessingStatus','RNNoise engine is unavailable in this app build.');return}
  button.disabled=true;button.textContent='Processing audio…';
  try{
+  if(Number(track.file?.size)>150*1024*1024)throw new Error('For device memory safety, process audio files up to 150 MB.');
   const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)throw new Error('Audio decoding is not supported on this device.');
-  const decodeContext=new AudioCtx(),decoded=await decodeContext.decodeAudioData(await track.file.arrayBuffer());await decodeContext.close();
-  if(Number(track.file?.size)>150*1024*1024)throw new Error('For device memory safety, process audio files up to 150 MB.');if(decoded.duration>300)throw new Error('For device memory safety, enhance audio in sections of five minutes or less.');
+  const decodeContext=new AudioCtx();let decoded;try{decoded=await decodeContext.decodeAudioData(await track.file.arrayBuffer())}finally{await decodeContext.close()}
+  if(decoded.duration>300)throw new Error('For device memory safety, enhance audio in sections of five minutes or less.');
   const channels=Math.min(2,decoded.numberOfChannels),targetRate=48000,targetLength=Math.max(1,Math.round(decoded.length*targetRate/decoded.sampleRate));
   const strength=Math.max(0,Math.min(1,Number($('audioNoiseReduction')?.value||12)/40));
   const presence=Math.max(0,Math.min(1,Number($('audioVoicePresence')?.value||35)/100)),output=[];
