@@ -422,7 +422,7 @@ jobs:
             echo "stable=true" >> "$GITHUB_OUTPUT"
           else
             echo "stable=false" >> "$GITHUB_OUTPUT"
-            echo "Stable signing secrets are incomplete; only the debug test APK will be produced."
+            echo "Stable signing secrets are incomplete; validation-only tasks will run and no APK will be produced."
           fi
       - name: Prepare stable signing key
         if: steps.signing.outputs.stable == 'true'
