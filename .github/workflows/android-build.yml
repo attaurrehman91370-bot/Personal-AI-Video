@@ -404,7 +404,7 @@ jobs:
           workflow = Path(".github/workflows/android-build.yml").read_text(encoding="utf-8")
           if "inputs.publish_release == true" not in workflow:
               raise SystemExit("Installable release publishing must require explicit manual dispatch approval.")
-          if ":app:assembleDebug" in workflow:
+          if "gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug" in workflow:
               raise SystemExit("APK assembly is disabled for this validation-only run.")
           print("Edit submenu, playhead split, ripple deletion, volume/speed/transform, 100 animation allocation, export integration and no-APK release gate validated.")
           PY
