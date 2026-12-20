@@ -32,7 +32,8 @@ The app-shell rebuild is complete. The user has now explicitly started a visual-
 - [x] Settings includes automatic GitHub release checks and an accessible Check for Updates / Download and Install Update action.
 - [x] Android downloads the trusted signed APK and hands it to the system package installer with the required user confirmation.
 - [x] Main-branch updates publish a versioned signed APK/AAB release automatically, only after the full Android CI workflow succeeds.
-- [x] Automated validation passed: JavaScript/source checks, Android lint, unit tests, debug APK, signed release APK/AAB, and GitHub release publishing (CI run 50505255635; release v1.2.180).
+- [x] Automated validation passed: JavaScript/source checks, Android lint, unit tests, debug APK, and signed APK/AAB build (latest CI run 50521036334, run #188).
+- [ ] Publish a new GitHub Release for the latest Editor interface commit; CI run #188 built the signed packages successfully, but release publishing was skipped because the final push changed only the workflow validator, not app source.
 - [ ] Verify update download and installer handoff on a physical Android device (deferred; no manual device testing requested yet).
 - [ ] Verify Settings behavior and theme persistence on Android device with TalkBack.
 - [ ] Confirm all selected preferences are actually applied consistently across the app; language selector currently saves preference but full-screen localization is deferred.
@@ -54,8 +55,13 @@ The app-shell rebuild is complete. The user has now explicitly started a visual-
 - [x] Inspect and use the actual locked `02_Main_Editor_Screen_9x16.webp` reference image as the primary visual target; the keyframing sheet is deferred and is not part of this pass.
 - [x] Match the reference Editor shell: black canvas, Share/Export at left, centered resolution/FPS selector, Close at right, centered 9:16 preview, playback/history/fullscreen strip, six always-visible timeline lanes with a time ruler, and fixed horizontally scrolling 11-tool bottom toolbar.
 - [x] Keep editing-tool actions, JavaScript handlers, project state, and export behavior unchanged; the timeline renderer changes in this pass are presentation-only (ruler and empty track lanes).
-- [ ] Run CI validation and inspect the updated Editor screen on a real Android device.
-- [ ] Compare the rendered Android screen against the locked Editor reference on-device and adjust any remaining spacing differences.
+- [x] Run CI validation: embedded JavaScript checks, accessibility/UI audits, Android lint, unit tests, debug APK, and signed APK/AAB build all passed in CI run #188.
+- [ ] Inspect the updated Editor screen on a real Android device and compare spacing against the locked reference; device-side visual verification remains pending.
+
+## Next active work: Editor tools
+- [x] Editor interface implementation and automated build validation are complete; the visual-only pass is closed for code/CI purposes.
+- [ ] Begin the user-directed Editor tool functionality phase. Preserve the newly completed interface and update this roadmap after each tool or verified batch.
+- [ ] Physical Android/TalkBack visual verification remains a separate pending quality check.
 
 ## Scope guard
 - Do not change editing-tool functionality, timeline operations, keyframe behavior, filters, effects, audio tools, text studio, overlays, animation, aspect ratio, or editing/export logic as part of this visual-only interface pass. These require separate user direction.
