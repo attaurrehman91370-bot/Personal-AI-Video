@@ -1317,7 +1317,6 @@ try{
   <button type="button" data-tool="edit" aria-pressed="true" aria-label="Edit tools"><span class="tool-icon" aria-hidden="true">✂</span><span class="tool-label">Edit</span></button>
   <button type="button" data-tool="audio-studio" aria-pressed="false" aria-label="Open Audio Studio"><span class="tool-icon" aria-hidden="true">♫</span><span class="tool-label">Audio Studio</span></button>
   <button type="button" data-tool="split" aria-pressed="false" aria-label="Split clip at playhead"><span class="tool-icon" aria-hidden="true">⌁</span><span class="tool-label">Split</span></button>
-  <button type="button" data-tool="keyframe" aria-pressed="false" aria-label="Open keyframe controls"><span class="tool-icon" aria-hidden="true">◇</span><span class="tool-label">Keyframe</span></button>
   <button type="button" data-tool="audio" aria-pressed="false"><span class="tool-icon" aria-hidden="true">♫</span><span class="tool-label">Audio</span></button>
   <button type="button" data-tool="text" aria-pressed="false"><span class="tool-icon" aria-hidden="true">T</span><span class="tool-label">Text</span></button>
   <button type="button" data-tool="overlay" aria-pressed="false"><span class="tool-icon" aria-hidden="true">▣</span><span class="tool-label">Overlay</span></button>
@@ -1326,9 +1325,8 @@ try{
   <button type="button" data-tool="adjust" aria-pressed="false"><span class="tool-icon" aria-hidden="true">◒</span><span class="tool-label">Adjust</span></button>
   <button type="button" data-tool="ratio" aria-pressed="false"><span class="tool-icon" aria-hidden="true">▤</span><span class="tool-label">Ratio</span></button>
   <button type="button" data-tool="speed" aria-pressed="false"><span class="tool-icon" aria-hidden="true">◷</span><span class="tool-label">Speed</span></button>
- </div><p id="editorToolStatus" class="status editor-tool-status" role="status" aria-live="polite">Edit workspace selected.</p><div class="keyframe-dock"><button type="button" id="openKeyframing" aria-label="Open accessible keyframing controls">◇ Keyframing</button><span>Motion keyframes</span></div></section>`;
+ </div><p id="editorToolStatus" class="status editor-tool-status" role="status" aria-live="polite">Edit workspace selected.</p></section>`;
  main.insertBefore(editToolbar,pages.edit);
- const keyframeDock=editToolbar.querySelector('.keyframe-dock');
  const previewPanel=pages.edit.querySelector('section[aria-labelledby="preview-heading"]');
  let editToolSubmenu=null;
 
@@ -1346,6 +1344,7 @@ try{
   syncEditActionVisibility();
   pages.edit.querySelectorAll(':scope > section.panel').forEach(section=>{section.hidden=false;});
   const keyframePanel=pages.edit.querySelector('section[aria-labelledby="keyframe-heading"]');
+  if(keyframePanel)keyframePanel.hidden=tool!=='keyframes';
   if(tool==='keyframes'&&keyframePanel){document.body.classList.add('keyframe-sheet-open');keyframePanel.setAttribute('role','dialog');keyframePanel.setAttribute('aria-modal','true');keyframePanel.setAttribute('aria-label','Accessible numeric keyframe controls');}
   else if(keyframePanel){document.body.classList.remove('keyframe-sheet-open');keyframePanel.removeAttribute('aria-modal');keyframePanel.removeAttribute('role');}
   if(editToolbar)editToolbar.hidden=false;
@@ -1362,7 +1361,7 @@ try{
  editToolSubmenu=document.createElement('div');editToolSubmenu.id='editToolSubmenu';editToolSubmenu.className='edit-tool-submenu';editToolSubmenu.hidden=true;
  editToolSubmenu.innerHTML=`
   <div data-edit-menu class="edit-tool-row" role="toolbar" aria-label="Edit tools">
-   <button type="button" data-edit-open="split">Split</button><button type="button" data-edit-open="volume">Volume</button><button type="button" data-edit-open="animation">Animation</button><button type="button" data-edit-open="speed">Speed</button><button type="button" data-edit-open="transform">Transform</button><button type="button" data-edit-open="delete">Delete</button>
+   <button type="button" data-edit-open="split">Split</button><button type="button" data-edit-open="volume">Volume</button><button type="button" data-edit-open="animation">Animation</button><button type="button" data-edit-open="speed">Speed</button><button type="button" data-edit-open="transform">Transform</button><button type="button" data-edit-open="keyframes">Keyframing</button><button type="button" data-edit-open="delete">Delete</button>
   </div>
   <section data-edit-panel="volume" hidden><h3>Clip Volume</h3><input id="editVolumeSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Selected clip volume percent"><div class="edit-tool-row"><button type="button" id="editVolumeDown">−5%</button><strong id="editVolumeValue" aria-live="polite">100%</strong><button type="button" id="editVolumeUp">+5%</button></div></section>
   <section data-edit-panel="speed" hidden><h3>Clip Speed</h3><input id="editSpeedSlider" type="range" min="0.25" max="4" step="0.25" value="1" aria-label="Selected clip speed"><div class="edit-tool-row"><button type="button" id="editSpeedDown">−0.25×</button><strong id="editSpeedValue" aria-live="polite">1×</strong><button type="button" id="editSpeedUp">+0.25×</button></div></section>
@@ -1392,7 +1391,6 @@ try{
  editToolSubmenu.querySelectorAll('[data-animation-type]').forEach(b=>b.addEventListener('click',()=>{editAnimationType=b.dataset.animationType;renderEditAnimationCatalog()}));
  editToolSubmenu.querySelectorAll('[data-animation-category]').forEach(b=>b.addEventListener('click',()=>{editAnimationCategory=b.dataset.animationCategory;renderEditAnimationCatalog()}));
 
- editToolbar.querySelector('#openKeyframing')?.addEventListener('click',()=>{activate('edit',false);showEditToolPanel('keyframes');document.getElementById('addKeyframe')?.focus({preventScroll:true});});
  const toolTargets={edit:'selectAnimationButton',adjust:'effectBrightness',effects:'effectBlur',filter:'filterPreset',text:'text-story-heading',audio:'audio-page-heading',overlay:'backgroundInfo',ratio:'topAspectRatio',speed:'speed',transition:'transition',captions:'subtitle-heading'};
  editToolbar.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{
   const tool=btn.dataset.tool;editToolbar.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',x===btn?'true':'false'));
@@ -3883,3 +3881,5 @@ body.reduce-interface-motion *,body.reduce-interface-motion *:before,body.reduce
 
 
 
+
+.keyframe-dock{display:none!important}
