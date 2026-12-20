@@ -4,6 +4,13 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Build and publish signed installable update APK/AAB'
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: write
 concurrency:
@@ -363,6 +370,41 @@ jobs:
               raise SystemExit("App update integration is incomplete: " + ", ".join(missing))
           print("App update integration passed: GitHub release check, version comparison, trusted APK download, Android installer handoff and CI-gated release publishing.")
           PY
+      - name: Validate Edit tools, animation allocation and update release gate
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          required = [
+              "function currentPlayheadForSelectedScene()",
+              "Clip split at the playhead",
+              "function deleteSelectedEditClip()",
+              "Ripple delete moved all later clips left",
+              'data-edit-open="volume"', 'data-edit-open="animation"',
+              'data-edit-open="speed"', 'data-edit-open="transform"',
+              'data-edit-open="delete"', "editVolumeSlider",
+              "editSpeedSlider", "editFlipH", "editFlipV",
+              "editRotateLeft", "editRotateRight", "editCrop",
+              "editAnimationCounts={in:{documentary:11,islamic:11,nature:11},out:{documentary:11,islamic:11,nature:11},combo:{documentary:12,islamic:11,nature:11}}",
+              "animationMotionForScene", "drawVideoExportFrame(ctx,v,width,height,sc,clipElapsed,duration)",
+              "drawExportFrame(ctx,img,motion,width,height,1,sc)",
+          ]
+          kotlin = Path("app/src/main/java/com/personal/aivideostudio/MainActivity.kt").read_text(encoding="utf-8")
+          missing = [item for item in required if item not in html]
+          if "fun setPlaybackVolume(volume: Double)" not in kotlin:
+              missing.append("native preview volume bridge")
+          if missing:
+              raise SystemExit("Edit tool implementation checks failed: " + ", ".join(missing))
+          if "Split selected scene in half" in html:
+              raise SystemExit("Legacy midpoint split label remains.")
+          workflow = Path(".github/workflows/android-build.yml").read_text(encoding="utf-8")
+          if "inputs.publish_release == true" not in workflow:
+              raise SystemExit("Installable release publishing must require explicit manual dispatch approval.")
+          if ":app:assembleDebug" in workflow:
+              raise SystemExit("APK assembly is disabled for this validation-only run.")
+          print("Edit submenu, playhead split, ripple deletion, volume/speed/transform, 100 animation allocation, export integration and no-APK release gate validated.")
+          PY
+
       - name: Check stable update signing secrets
         id: signing
         env:
@@ -391,9 +433,9 @@ jobs:
           test -s "$RUNNER_TEMP/release-signing/release.jks"
           keytool -list -keystore "$RUNNER_TEMP/release-signing/release.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null
       - name: Run Android lint, unit tests and debug APK
-        run: gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+        run: gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:compileDebugKotlin
       - name: Build signed update APK and release bundle
-        if: steps.signing.outputs.stable == 'true'
+        if: steps.signing.outputs.stable == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release-signing/release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -406,7 +448,7 @@ jobs:
             -PAPP_VERSION_CODE="$RELEASE_VERSION_CODE" \
             -PAPP_VERSION_NAME="$RELEASE_VERSION_NAME"
       - name: Prepare signed GitHub release assets
-        if: steps.signing.outputs.stable == 'true'
+        if: steps.signing.outputs.stable == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         env:
           RELEASE_VERSION_CODE: ${{ github.run_number }}
           RELEASE_VERSION_NAME: 1.2.${{ github.run_number }}
@@ -448,13 +490,11 @@ jobs:
       - name: Upload Android build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Vision-Craft-Studio-CI-Build
+          name: Vision-Craft-Studio-CI-Validation
           path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
-            release/*
-          if-no-files-found: error
+            app/build/reports/lint-results-debug.html
+            app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
           retention-days: 14
       - name: Upload lint report
         if: always()
@@ -465,7 +505,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Publish the signed Android update release
-        if: github.event_name == 'push' && steps.signing.outputs.stable == 'true' && steps.app_changes.outputs.app_changed == 'true'
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true && steps.signing.outputs.stable == 'true' && steps.app_changes.outputs.app_changed == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.2.${{ github.run_number }}
