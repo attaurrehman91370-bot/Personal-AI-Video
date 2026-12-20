@@ -765,6 +765,12 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
+        fun setPlaybackVolume(volume: Double) {
+            val safeVolume = if (volume.isFinite()) volume.coerceIn(0.0, 1.0) else 1.0
+            runOnUiThread { nativePlayer?.volume = safeVolume.toFloat() }
+        }
+
+        @JavascriptInterface
         fun positionPlayer(x: Double, y: Double, width: Double, height: Double) {
             runOnUiThread {
                 if (nativePlayerView.visibility != View.VISIBLE || width <= 0 || height <= 0) return@runOnUiThread
