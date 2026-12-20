@@ -558,7 +558,7 @@ jobs:
             adb wait-for-device
             boot_completed=false
             for attempt in $(seq 1 90); do
-              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" = "1" ]; then boot_completed=true; break; fi
+              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then boot_completed=true; break; fi
               sleep 2
             done
             if [ "$boot_completed" != "true" ]; then
