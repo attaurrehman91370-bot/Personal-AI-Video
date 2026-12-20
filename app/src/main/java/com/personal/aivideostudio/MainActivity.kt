@@ -39,6 +39,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.C
 import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.audio.GainProcessor
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.MimeTypes
@@ -90,6 +92,7 @@ class MainActivity : ComponentActivity() {
     @Volatile private var whisperTranscriptionTask: Future<*>? = null
     @Volatile private var whisperTaskGeneration = 0L
     private val rnnoiseSessions = HashMap<String, Rnnoise>()
+    private val pitchShiftSessions = HashMap<String, SonicAudioProcessor>()
     private val nativeMediaUriByName = HashMap<String, String>()
     private val persistableNativeMediaUriByName = HashMap<String, String>()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -529,6 +532,76 @@ class MainActivity : ComponentActivity() {
             synchronized(rnnoiseSessions) { rnnoiseSessions.remove(sessionId)?.close() }
         }
 
+        @JavascriptInterface
+        fun createPitchShiftSession(sessionId: String, pitch: Double): Boolean {
+            if (!sessionId.matches(Regex("^[a-zA-Z0-9_-]{1,64}$")) || !pitch.isFinite() || pitch !in 0.5..2.0) return false
+            return try {
+                val processor = SonicAudioProcessor()
+                processor.setSpeed(1f)
+                processor.setPitch(pitch.toFloat())
+                processor.configure(AudioProcessor.AudioFormat(48000, 2, C.ENCODING_PCM_16BIT))
+                processor.flush()
+                synchronized(pitchShiftSessions) {
+                    pitchShiftSessions.remove(sessionId)?.reset()
+                    pitchShiftSessions[sessionId] = processor
+                }
+                true
+            } catch (_: Throwable) { false }
+        }
+
+        @JavascriptInterface
+        fun processPitchShiftChunk(sessionId: String, inputBase64: String): String {
+            if (inputBase64.length > 1_500_000) return ""
+            return try {
+                synchronized(pitchShiftSessions) {
+                    val processor = pitchShiftSessions[sessionId] ?: return ""
+                    val bytes = Base64.decode(inputBase64, Base64.NO_WRAP)
+                    if (bytes.isEmpty() || bytes.size % 4 != 0) return ""
+                    val input = java.nio.ByteBuffer.allocateDirect(bytes.size).order(java.nio.ByteOrder.nativeOrder())
+                    input.put(bytes)
+                    input.flip()
+                    processor.queueInput(input)
+                    val output = processor.output
+                    if (!output.hasRemaining()) return ""
+                    val result = ByteArray(output.remaining())
+                    output.get(result)
+                    Base64.encodeToString(result, Base64.NO_WRAP)
+                }
+            } catch (_: Throwable) { "" }
+        }
+
+        @JavascriptInterface
+        fun finishPitchShiftSession(sessionId: String): String {
+            return try {
+                synchronized(pitchShiftSessions) {
+                    val processor = pitchShiftSessions.remove(sessionId) ?: return ""
+                    val collected = java.io.ByteArrayOutputStream()
+                    processor.queueEndOfStream()
+                    var attempts = 0
+                    while (!processor.isEnded && attempts++ < 256) {
+                        val output = processor.output
+                        if (!output.hasRemaining()) break
+                        val chunk = ByteArray(output.remaining())
+                        output.get(chunk)
+                        collected.write(chunk)
+                    }
+                    val remaining = processor.output
+                    if (remaining.hasRemaining()) {
+                        val chunk = ByteArray(remaining.remaining())
+                        remaining.get(chunk)
+                        collected.write(chunk)
+                    }
+                    processor.reset()
+                    Base64.encodeToString(collected.toByteArray(), Base64.NO_WRAP)
+                }
+            } catch (_: Throwable) { "" }
+        }
+
+        @JavascriptInterface
+        fun closePitchShiftSession(sessionId: String) {
+            synchronized(pitchShiftSessions) { pitchShiftSessions.remove(sessionId)?.reset() }
+        }
+
 
         @JavascriptInterface
         fun startUpdateDownload(downloadUrl: String): Boolean {
@@ -740,7 +813,9 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun cancelWhisperModelDownload() {
-            WhisperModelManager.cancel()
+            synchronized(rnnoiseSessions) { rnnoiseSessions.values.forEach { try { it.close() } catch (_: Throwable) {} }; rnnoiseSessions.clear() }
+        synchronized(pitchShiftSessions) { pitchShiftSessions.values.forEach { try { it.reset() } catch (_: Throwable) {} }; pitchShiftSessions.clear() }
+        WhisperModelManager.cancel()
         }
 
         @JavascriptInterface
