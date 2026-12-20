@@ -493,6 +493,26 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-signing/release.jks"
           test -s "$RUNNER_TEMP/release-signing/release.jks"
           keytool -list -keystore "$RUNNER_TEMP/release-signing/release.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null
+      - name: Compare stable signing certificate with existing v1.2.250 APK
+        if: steps.signing.outputs.stable == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          OLD_APK="$RUNNER_TEMP/old-v1.2.250.apk"
+          curl -fL --retry 3 "https://github.com/attaurrehman91370-bot/Personal-AI-Video/releases/download/v1.2.250/Vision-Craft-Studio.apk" -o "$OLD_APK"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          OLD_CERT="$("$APKSIGNER" verify --print-certs "$OLD_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')"
+          KEY_CERT="$(keytool -exportcert -keystore "$RUNNER_TEMP/release-signing/release.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" | sha256sum | awk '{print $1}')"
+          test -n "$OLD_CERT"
+          test -n "$KEY_CERT"
+          if [ "${OLD_CERT,,}" != "${KEY_CERT,,}" ]; then
+            echo "SIGNING CERTIFICATE MISMATCH: existing release and configured key are different."
+            exit 1
+          fi
+          echo "$OLD_CERT" > "$RUNNER_TEMP/expected-signing-cert.txt"
+          echo "PASS: existing v1.2.250 APK and stable update keystore have matching SHA-256 signing certificate."
       - name: Run Android lint, unit tests and Kotlin compilation (no APK)
         run: gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:compileDebugKotlin
       - name: Build signed update APK and release bundle
@@ -508,6 +528,19 @@ jobs:
           gradle --no-daemon :app:assembleRelease :app:bundleRelease \
             -PAPP_VERSION_CODE="$RELEASE_VERSION_CODE" \
             -PAPP_VERSION_NAME="$RELEASE_VERSION_NAME"
+      - name: Verify newly built APK keeps the existing app signing certificate
+        if: steps.signing.outputs.stable == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+        run: |
+          set -euo pipefail
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          NEW_CERT="$("$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')"
+          OLD_CERT="$(cat "$RUNNER_TEMP/expected-signing-cert.txt")"
+          test -n "$NEW_CERT"
+          if [ "${NEW_CERT,,}" != "${OLD_CERT,,}" ]; then
+            echo "FAIL: newly built APK signing certificate differs from the installed release."
+            exit 1
+          fi
+          echo "PASS: new APK signing certificate matches existing v1.2.250 release. In-place update signing compatibility verified."
       - name: Prepare signed GitHub release assets
         if: steps.signing.outputs.stable == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         env:
