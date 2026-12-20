@@ -432,7 +432,7 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-signing/release.jks"
           test -s "$RUNNER_TEMP/release-signing/release.jks"
           keytool -list -keystore "$RUNNER_TEMP/release-signing/release.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null
-      - name: Run Android lint, unit tests and debug APK
+      - name: Run Android lint, unit tests and Kotlin compilation (no APK)
         run: gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:compileDebugKotlin
       - name: Build signed update APK and release bundle
         if: steps.signing.outputs.stable == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
