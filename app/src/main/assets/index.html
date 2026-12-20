@@ -3877,4 +3877,32 @@ body.reduce-interface-motion *,body.reduce-interface-motion *:before,body.reduce
  observer.observe(home,{childList:true,subtree:true});
 })();
 </script>
+<script id="vision-craft-startup-dashboard-guard">
+(function(){
+  function restoreDashboardAtLaunch(){
+    try{
+      const navigation=window.personalStudioNavigation;
+      if(navigation&&typeof navigation.showHome==='function'){
+        navigation.showHome(false);
+        window.scrollTo(0,0);
+        return;
+      }
+      const home=document.getElementById('homeScreen');
+      if(!home)return;
+      home.hidden=false;
+      document.querySelectorAll('.tab-page').forEach(page=>{page.hidden=true;});
+      document.body.classList.remove('editing-stage','setup-stage');
+      document.body.classList.add('dashboard-stage');
+      window.scrollTo(0,0);
+    }catch(error){
+      console.error('Vision Craft Studio startup dashboard recovery failed',error);
+    }
+  }
+  if(document.readyState==='complete'){
+    window.setTimeout(restoreDashboardAtLaunch,0);
+  }else{
+    window.addEventListener('load',()=>window.setTimeout(restoreDashboardAtLaunch,0),{once:true});
+  }
+})();
+</script>
 </body></html>
