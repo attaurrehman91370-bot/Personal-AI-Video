@@ -183,16 +183,18 @@ jobs:
           import re
           from pathlib import Path
           html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
-          expected = ["edit", "audio-studio", "split", "keyframe", "audio", "text", "overlay", "effects", "filter", "adjust", "ratio", "speed"]
+          expected = ["edit", "audio-studio", "split", "audio", "text", "overlay", "effects", "filter", "adjust", "ratio", "speed"]
           match = re.search(r'<div class="editor-tools"[^>]*>(.*?)</div>', html, re.S)
           if not match:
               raise SystemExit("Editor toolbar is missing.")
           actual = re.findall(r'data-tool="([^"]+)"', match.group(1))
           if actual != expected:
               raise SystemExit(f"Editor toolbar order mismatch: {actual}")
+          if 'data-tool="keyframe"' in match.group(1):
+              raise SystemExit("Keyframe must stay inside the Edit submenu, not as a top-level toolbar tool.")
           required = [
               'id="homeProjectGrid"', "root.id='masterSixTrackTimeline'",
-              "function renderMasterSixTrackTimeline", "keyframe-sheet-open",
+              "function renderMasterSixTrackTimeline", "keyframe-sheet-open", 'data-edit-open="keyframes"',
               "closeEditorButton", "masterPlayheadControls",
               "PersonalAIVideoStudio',2"
           ]
