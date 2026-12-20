@@ -31,7 +31,11 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" != "push" ]; then
-            echo "app_changed=false" >> "$GITHUB_OUTPUT"
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "${{ inputs.publish_release }}" = "true" ]; then
+              echo "app_changed=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "app_changed=false" >> "$GITHUB_OUTPUT"
+            fi
             exit 0
           fi
           changed_files="$(git diff --name-only "$GIT_BEFORE" "$GITHUB_SHA")"
