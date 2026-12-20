@@ -1335,8 +1335,15 @@ try{
  // Keep the keyframe dock inside the Editing Tools section so controls stay grouped.
  let activeEditorPage='home';
  let activeEditTool='edit';
+ function syncEditActionVisibility(){
+  const hasClip=scenePlan.length>0&&!!selectedEditScene();
+  editToolSubmenu?.querySelectorAll('[data-edit-open]').forEach(button=>{button.hidden=!hasClip;});
+  const menu=editToolSubmenu?.querySelector('[data-edit-menu]');
+  if(menu){let empty=menu.querySelector('[data-no-edit-clip]');if(!hasClip&&!empty){empty=document.createElement('p');empty.dataset.noEditClip='true';empty.textContent='Import media and select a clip to show clip actions.';menu.append(empty);}if(empty)empty.hidden=hasClip;}
+ }
  function showEditToolPanel(tool){
   activeEditTool=tool;
+  syncEditActionVisibility();
   pages.edit.querySelectorAll(':scope > section.panel').forEach(section=>{section.hidden=false;});
   const keyframePanel=pages.edit.querySelector('section[aria-labelledby="keyframe-heading"]');
   if(tool==='keyframes'&&keyframePanel){document.body.classList.add('keyframe-sheet-open');keyframePanel.setAttribute('role','dialog');keyframePanel.setAttribute('aria-modal','true');keyframePanel.setAttribute('aria-label','Accessible numeric keyframe controls');}
@@ -1423,8 +1430,8 @@ try{
     <button type="button" id="audioSilenceApply">Remove silence and create copy</button>
    </div>
    <p class="help">Select an imported extra audio track below before using Split or Delete. Split uses the preview position of that track.</p>
-   <div class="edit-tool-row" role="group" aria-label="Choose audio processing source"><button type="button" id="audioUseVoiceover">Process main voiceover</button><button type="button" id="audioUseMusic">Process background music</button><button type="button" id="audioUseExtraTrack">Process selected extra track</button></div>
-   <div class="controls">
+   <div class="edit-tool-row" id="audioProcessingSourceGroup" role="group" aria-label="Choose audio processing source"><button type="button" id="audioUseVoiceover">Process main voiceover</button><button type="button" id="audioUseMusic">Process background music</button><button type="button" id="audioUseExtraTrack">Process selected extra track</button></div><p id="audioNoSourceHint" class="help" hidden>Audio processing controls appear after you add audio.</p>
+   <div class="controls" id="audioProcessingControls">
     <div><label for="audioNoiseReduction">Background noise reduction</label><input id="audioNoiseReduction" type="range" min="0" max="40" step="1" value="12" aria-label="Background noise reduction intensity"><div class="edit-tool-row"><button type="button" id="audioNoiseDown" aria-label="Reduce noise reduction by one step">−</button><strong id="audioNoiseValue" aria-live="polite">12%</strong><button type="button" id="audioNoiseUp" aria-label="Increase noise reduction by one step">+</button></div></div>
     <div><label for="audioVoicePresence">Voice clarity</label><input id="audioVoicePresence" type="range" min="0" max="100" step="5" value="35" aria-label="Voice clarity adjustment"><div class="edit-tool-row"><button type="button" id="audioVoiceDown" aria-label="Decrease voice clarity by one step">−5</button><strong id="audioVoiceValue" aria-live="polite">35%</strong><button type="button" id="audioVoiceUp" aria-label="Increase voice clarity by one step">+5</button></div></div>
    </div>
@@ -1753,6 +1760,22 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
 let files=[], urls=[], galleryUrls=[], videoGalleryUrls=[], videoFiles=[], currentVideoIndex=0, activePreviewType='image', previewVideoElement=null, videoPreviewUrl=null, nativePreviewActive=false, nativePreviewPlaying=false, nativeTimelineTimer=null, audioFile=null, musicFile=null, sfxTracks=[], current=0, keyframes=[], kfIndex=-1;
 let selectedAudioTrackIndex=-1, audioEnhanceEnabled=false, silenceSensitivity=35, silenceMinimumDuration=0.5, silenceSpeechPadding=0.15;
 let selectedAudioSource='sfx';
+function syncAudioActionVisibility(){
+ const hasVoice=!!audioFile||!!pendingAudioName,hasMusic=!!musicFile||!!pendingMusicName,hasExtra=sfxTracks.length>0;
+ const selectedExtra=selectedAudioTrackIndex>=0&&!!sfxTracks[selectedAudioTrackIndex];
+ const split=$('audioSplitSelected'),remove=$('audioDeleteSelected');
+ if(split)split.hidden=!selectedExtra;
+ if(remove)remove.hidden=!selectedExtra;
+ const voice=$('audioUseVoiceover'),music=$('audioUseMusic'),extra=$('audioUseExtraTrack');
+ if(voice)voice.hidden=!hasVoice;
+ if(music)music.hidden=!hasMusic;
+ if(extra)extra.hidden=!hasExtra;
+ const sourceGroup=$('audioProcessingSourceGroup');if(sourceGroup)sourceGroup.hidden=!(hasVoice||hasMusic||hasExtra);
+ const processTools=$('audioProcessingControls');if(processTools)processTools.hidden=!(hasVoice||hasMusic||hasExtra);
+ const status=$('audioNoSourceHint');if(status)status.hidden=!!(hasVoice||hasMusic||hasExtra);
+}
+document.addEventListener('change',event=>{if(['audio','musicFile'].includes(event.target?.id))Promise.resolve().then(syncAudioActionVisibility);},true);
+
 let replacementBackgroundImage=null, replacementBackgroundUrl=null, replacementBackgroundFileName=null;
 const chromaPreviewCache=new Map();let chromaPreviewSignature='';
 
@@ -2255,7 +2278,7 @@ function renderSfxTracks(){
  sfxTracks.forEach((track,i)=>{
   const row=document.createElement('div');row.className='kf';
   row.setAttribute('aria-label',`Audio track ${i+1}`);
-  const selectTrack=document.createElement('button');selectTrack.type='button';selectTrack.textContent=selectedAudioTrackIndex===i?'Selected audio track':'Select audio track';selectTrack.setAttribute('aria-pressed',String(selectedAudioTrackIndex===i));selectTrack.addEventListener('click',()=>{selectedAudioSource='sfx';selectedAudioTrackIndex=i;renderSfxTracks();announce('audioProcessingStatus',`Selected audio track ${i+1}: ${track.file.name}.`)});row.append(selectTrack);
+  const selectTrack=document.createElement('button');selectTrack.type='button';selectTrack.textContent=selectedAudioTrackIndex===i?'Selected audio track':'Select audio track';selectTrack.setAttribute('aria-pressed',String(selectedAudioTrackIndex===i));selectTrack.addEventListener('click',()=>{selectedAudioSource='sfx';selectedAudioTrackIndex=i;renderSfxTracks();syncAudioActionVisibility();announce('audioProcessingStatus',`Selected audio track ${i+1}: ${track.file.name}.`)});row.append(selectTrack);
 
   const title=document.createElement('strong');title.textContent=`${track.kind==='voice'?'Extra voiceover':track.kind==='music'?'Extra music':'Sound effect'} ${i+1}: ${track.file.name}`;row.append(title);const kindLabel=document.createElement('label');kindLabel.textContent='Track type';const kind=document.createElement('select');kind.setAttribute('aria-label',`Audio track ${i+1} type`);[['effect','Sound effect'],['voice','Voiceover'],['music','Background music']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;kind.append(o)});kind.value=track.kind||'effect';kind.addEventListener('change',()=>{track.kind=kind.value;scheduleAutosave();renderAudioTrackOverview();announce('audioStudioStatus',`Audio track ${i+1} type changed to ${kind.selectedOptions[0].text}.`)});kindLabel.append(kind);row.append(kindLabel);const wave=document.createElement('canvas');wave.width=600;wave.height=56;wave.style.cssText='width:100%;height:56px;background:#111827;border-radius:6px;margin:8px 0;touch-action:pan-y';wave.setAttribute('role','slider');wave.tabIndex=0;wave.setAttribute('aria-label',`Seek audio preview for track ${i+1}`);wave.setAttribute('aria-valuemin','0');wave.setAttribute('aria-valuemax','0');wave.setAttribute('aria-valuenow','0');row.append(wave);
   const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=track.url;setupSfxPreviewGraph(audio,track);audio.setAttribute('aria-label',`Preview audio track ${i+1}`);row.append(audio);
@@ -2313,6 +2336,7 @@ function getAudioProcessingSource(){
 }
 function bindAudioStudioTools(){
  bindAudioAdvancedControls();
+ syncAudioActionVisibility();
  $('audioUseVoiceover')?.addEventListener('click',()=>{selectedAudioSource='voice';announce('audioProcessingStatus',audioFile?'Main voiceover selected for processing.':'Import a voiceover first.')});
  $('audioUseMusic')?.addEventListener('click',()=>{selectedAudioSource='music';announce('audioProcessingStatus',musicFile?'Background music selected for processing.':'Import background music first.')});
  $('audioUseExtraTrack')?.addEventListener('click',()=>{selectedAudioSource='sfx';announce('audioProcessingStatus',sfxTracks[selectedAudioTrackIndex]?'Selected extra audio track ready for processing.':'Select an extra audio track first.')});
@@ -2443,7 +2467,7 @@ $('audioSilencePreview')?.addEventListener('click',async()=>{try{const b=await d
 $('audioSilenceApply')?.addEventListener('click',async()=>{try{const track=getAudioProcessingSource();if(!track)throw new Error('Select or import an audio track first.');const b=await decodeSelectedAudio(),ranges=findSilenceRanges(b);if(!ranges.length)throw new Error('No qualifying silence was found. Original audio was not changed.');const channels=makeSilenceTrimCopy(b,ranges),blob=encodeAudioWav(channels,b.sampleRate),file=new File([blob],track.file.name.replace(/\.[^.]+$/,'')+'-silence-removed.wav',{type:'audio/wav'}),url=URL.createObjectURL(file);sfxTracks.push({file,url,kind:track.kind||'voice',start:Number(track.start)||0,duration:channels[0].length/b.sampleRate,volume:Number(track.volume??100),trimIn:0,fadeIn:Number(track.fadeIn)||0,fadeOut:Number(track.fadeOut)||0,speed:1,pitch:0,eqLow:0,eqMid:0,eqHigh:0,loop:false});selectedAudioSource='sfx';selectedAudioTrackIndex=sfxTracks.length-1;renderSfxTracks();renderAudioTrackOverview();scheduleAutosave();announce('audioProcessingStatus',ranges.length+' silent section(s) removed. New WAV copy created. Original remains unchanged.');}catch(e){announce('audioProcessingStatus','Silence removal not applied: '+e.message)}});
 $('audioSilenceRemover')?.addEventListener('click',()=>$('audioSilencePreview')?.click());
  $('audioSplitSelected')?.addEventListener('click',()=>{const i=selectedAudioTrackIndex,t=sfxTracks[i];if(!t){announce('audioProcessingStatus','Select an extra audio track first.');return}const audio=$('sfxList')?.children[i]?.querySelector('audio');if(!audio||!Number.isFinite(audio.currentTime)||audio.currentTime<=Number(t.trimIn||0)+0.05){announce('audioProcessingStatus','Play or seek the selected audio preview to a position after its source start, then split.');return}const cut=audio.currentTime,firstDuration=cut-Number(t.trimIn||0),remaining=Number.isFinite(audio.duration)?Math.max(0,audio.duration-cut):0;if(firstDuration<=0.05||remaining<=0.05){announce('audioProcessingStatus','The playhead must be inside the selected audio clip.');return}if(sfxTracks.length>=32){announce('audioProcessingStatus','The 32-track limit has been reached.');return}recordTimelineEdit();const second={...t,start:Number(t.start||0)+firstDuration,trimIn:cut,duration:remaining, url:t.url};t.duration=firstDuration;sfxTracks.splice(i+1,0,second);selectedAudioTrackIndex=i+1;renderSfxTracks();renderAudioTrackOverview();scheduleAutosave();announce('audioProcessingStatus',`Audio split into two clips. The right-side clip is selected.`)});
- $('audioDeleteSelected')?.addEventListener('click',()=>{if(selectedAudioTrackIndex<0||!sfxTracks[selectedAudioTrackIndex]){announce('audioProcessingStatus','Select an audio clip first.');return}const removed=sfxTracks[selectedAudioTrackIndex],cutDuration=Math.max(0,Number(removed.duration)||Number(removed._waveDuration)||0),cutStart=Math.max(0,Number(removed.start)||0);sfxTracks.splice(selectedAudioTrackIndex,1);if(cutDuration>0)sfxTracks.forEach(t=>{if(Number(t.start)>=cutStart+cutDuration-.001)t.start=Math.max(cutStart,Number(t.start)-cutDuration);else if(Number(t.start)>cutStart)t.start=cutStart});if(removed.url&&!sfxTracks.some(t=>t.url===removed.url))URL.revokeObjectURL(removed.url);selectedAudioTrackIndex=Math.min(selectedAudioTrackIndex,sfxTracks.length-1);renderSfxTracks();renderAudioTrackOverview();scheduleAutosave();announce('audioProcessingStatus','Selected audio segment deleted. Later audio clips moved left to close the gap.')});
+ $('audioDeleteSelected')?.addEventListener('click',()=>{if(selectedAudioTrackIndex<0||!sfxTracks[selectedAudioTrackIndex]){announce('audioProcessingStatus','Select an audio clip first.');return}const removed=sfxTracks[selectedAudioTrackIndex],cutDuration=Math.max(0,Number(removed.duration)||Number(removed._waveDuration)||0),cutStart=Math.max(0,Number(removed.start)||0);sfxTracks.splice(selectedAudioTrackIndex,1);if(cutDuration>0)sfxTracks.forEach(t=>{if(Number(t.start)>=cutStart+cutDuration-.001)t.start=Math.max(cutStart,Number(t.start)-cutDuration);else if(Number(t.start)>cutStart)t.start=cutStart});if(removed.url&&!sfxTracks.some(t=>t.url===removed.url))URL.revokeObjectURL(removed.url);selectedAudioTrackIndex=Math.min(selectedAudioTrackIndex,sfxTracks.length-1);renderSfxTracks();syncAudioActionVisibility();renderAudioTrackOverview();scheduleAutosave();announce('audioProcessingStatus','Selected audio segment deleted. Later audio clips moved left to close the gap.')});
 }
 
 bindAudioStudioTools();
