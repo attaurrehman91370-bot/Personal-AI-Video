@@ -858,6 +858,79 @@ body.editing-stage .bottom-nav{display:none!important}
 @media(max-width:390px){body.editing-stage #page-edit #preview{height:min(36dvh,420px)!important;max-height:36dvh!important;min-height:190px!important}body.editing-stage #page-edit>.editor-timeline-panel{min-height:150px!important}body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button{flex-basis:68px!important;min-width:68px!important}}
 @media(max-height:700px){body.editing-stage #page-edit #preview{height:34dvh!important;max-height:34dvh!important;min-height:170px!important}body.editing-stage #page-edit>.editor-timeline-panel{min-height:145px!important}}
 </style>
+
+<style id="vision-craft-ui-reference-v1">
+/* Dashboard rebuilt from the user-approved UI reference archive. */
+body.dashboard-stage{background:#000!important;color:#fff!important;padding:0!important;overflow:hidden!important}
+body.dashboard-stage>.app-header{display:none!important}
+body.dashboard-stage>main{height:calc(100dvh - 66px - env(safe-area-inset-bottom))!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;padding:0 14px 18px!important;margin:0!important;background:#000!important}
+body.dashboard-stage #pageStatus{display:none!important}
+body.dashboard-stage #homeScreen{display:flex!important;flex-direction:column!important;gap:18px!important;min-height:100%!important;padding:0 0 12px!important;margin:0!important;background:#000!important}
+body.dashboard-stage #homeScreen>.home-top-space{height:15vh!important;min-height:76px!important;flex:0 0 auto!important}
+body.dashboard-stage #homeScreen>.home-hero{display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;padding:0!important;margin:0 auto!important;width:100%!important;background:transparent!important;border:0!important;border-radius:0!important}
+body.dashboard-stage #homeScreen .home-new-project{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:min(86%,360px)!important;min-height:68px!important;padding:12px 20px!important;background:#fff!important;color:#000!important;border:1px solid #fff!important;border-radius:15px!important;font-size:1.16rem!important;font-weight:800!important}
+body.dashboard-stage #homeScreen .home-new-project span{font-size:1.8rem!important;line-height:1!important;margin:0!important}
+body.dashboard-stage #homeScreen .home-hero>p{display:none!important}
+body.dashboard-stage #homeScreen .home-projects{margin:8px 0 0!important;padding:0!important;background:transparent!important}
+body.dashboard-stage #homeScreen .home-section-head{display:flex!important;align-items:center!important;justify-content:space-between!important;margin:0 0 12px!important}
+body.dashboard-stage #homeScreen .home-section-head h3{font-size:1.12rem!important;color:#fff!important}
+body.dashboard-stage #homeScreen #selectAllProjects{background:#fff!important;color:#000!important;border:1px solid #fff!important;border-radius:9px!important}
+body.dashboard-stage #homeScreen .recent-project-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;max-height:none!important;overflow:visible!important;padding:0 0 12px!important}
+body.dashboard-stage #homeScreen .recent-project-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;min-width:0!important;padding:7px!important;background:#111!important;border:1px solid #333!important;border-radius:10px!important}
+body.dashboard-stage #homeScreen .recent-project-select{align-self:flex-end!important;order:0!important}
+body.dashboard-stage #homeScreen .recent-project-thumb{width:100%!important;aspect-ratio:4/5!important;overflow:hidden!important;border-radius:7px!important;background:#222!important}
+body.dashboard-stage #homeScreen .recent-project-thumb img{width:100%!important;height:100%!important;object-fit:cover!important}
+body.dashboard-stage #homeScreen .recent-project-open{order:1!important;min-height:0!important;padding:2px!important}
+body.dashboard-stage #homeScreen .recent-project-title{font-size:.75rem!important;white-space:normal!important}
+body.dashboard-stage #homeScreen .recent-project-date{font-size:.66rem!important}
+body.dashboard-stage #homeScreen .recent-project-delete{width:100%!important;min-height:36px!important}
+body.dashboard-stage #homeScreen .home-empty-projects{display:none!important}
+body.dashboard-stage #homeScreen #selectAllProjects[hidden]{display:none!important}
+body.dashboard-stage #homeScreen .recent-project-bottom-bar{bottom:calc(72px + env(safe-area-inset-bottom))!important}
+body.dashboard-stage .bottom-nav{height:auto!important;min-height:64px!important;display:flex!important;justify-content:space-around!important;align-items:center!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom))!important;background:#080808!important;border-top:1px solid #252525!important}
+body.dashboard-stage .bottom-nav .home-bottom-nav{display:flex!important;align-items:center!important;justify-content:center!important;flex:1 1 0!important;min-width:0!important;min-height:50px!important;font-size:.88rem!important;color:#888!important}
+body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]{color:#fff!important;font-weight:800!important}
+body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{width:5px;height:5px;background:#fff}
+
+/* Unified editor: preview, playback, lowered six-track timeline, then fixed tool strip. */
+body.editing-stage>.app-header{height:56px!important;min-height:56px!important;max-height:56px!important;padding:4px 10px!important}
+body.editing-stage #editorTopActions{display:grid!important;grid-template-columns:48px minmax(0,1fr) auto!important;align-items:center!important;gap:8px!important;width:100%!important}
+body.editing-stage #closeEditorButton{grid-column:1!important;grid-row:1!important;justify-self:start!important;font-size:0!important}
+body.editing-stage #closeEditorButton::before{content:"←";font-size:27px!important}
+body.editing-stage #openExportSettings{grid-column:2!important;grid-row:1!important;justify-self:center!important;width:auto!important;min-width:142px!important}
+body.editing-stage #topExportButton{grid-column:3!important;grid-row:1!important;width:auto!important;min-width:76px!important;height:42px!important;min-height:42px!important;border-radius:10px!important;font-size:14px!important}
+body.editing-stage #editorAddMedia,body.editing-stage #topAspectRatio,body.editing-stage .ratio-top-label{display:none!important}
+body.editing-stage>main{height:calc(100dvh - 56px)!important;padding:0 0 calc(78px + env(safe-area-inset-bottom))!important}
+body.editing-stage>main>.tab-page#page-edit{gap:0!important;padding:0 10px 10px!important}
+body.editing-stage #page-edit>.editor-preview-panel{order:1!important;padding:4px 0 0!important}
+body.editing-stage #page-edit .editor-preview-panel>h2,
+body.editing-stage #page-edit .editor-workspace-head,
+body.editing-stage #page-edit #sceneAnnouncement,
+body.editing-stage #page-edit .pro-action-dock,
+body.editing-stage #page-edit #previousImage,
+body.editing-stage #page-edit #nextImage{display:none!important}
+body.editing-stage #page-edit #preview{height:min(34dvh,310px)!important;max-height:34dvh!important;min-height:140px!important;width:auto!important;margin:0 auto!important;aspect-ratio:9/16!important}
+body.editing-stage #page-edit .preview-play-row{padding:5px 0!important}
+body.editing-stage #page-edit #videoPlayToggle{min-width:54px!important;width:54px!important;height:44px!important;min-height:44px!important;border-radius:50%!important;font-size:0!important}
+body.editing-stage #page-edit #videoPlayToggle::after{content:"▶";font-size:19px!important}
+body.editing-stage #page-edit #previewTimeline{margin:0!important;padding:4px 8px!important;background:#090909!important;border:0!important}
+body.editing-stage #page-edit #previewTimelineSeek{display:none!important}
+body.editing-stage #page-edit>.editor-timeline-panel{order:2!important;flex:0 0 auto!important;margin:12px 0 0!important;padding:7px 0!important;max-height:31dvh!important;min-height:150px!important;background:#000!important;border:0!important}
+body.editing-stage #page-edit .editor-timeline-panel>h2,
+body.editing-stage #page-edit .editor-timeline-panel>p.help{display:none!important}
+body.editing-stage #page-edit #masterSixTrackTimeline{margin:0!important;padding:4px 0!important;max-height:29dvh!important;min-height:140px!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-scroll{max-height:28dvh!important;overflow:auto!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-row{min-height:37px!important}
+body.editing-stage main>section[aria-label="Editing tool categories"]{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1300!important;height:78px!important;min-height:78px!important;padding:4px 8px calc(4px + env(safe-area-inset-bottom))!important;background:#090909!important;border:0!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools{display:flex!important;flex-wrap:nowrap!important;gap:9px!important;height:68px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:2px 0 5px!important;margin:0!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button{display:flex!important;flex:0 0 70px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:70px!important;min-width:70px!important;max-width:70px!important;height:60px!important;min-height:60px!important;padding:4px 2px!important;border:0!important;border-radius:8px!important;background:#191919!important;color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button .tool-icon{font-size:18px!important;color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button .tool-label{font-size:10px!important;color:#fff!important;white-space:nowrap!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true]{background:#fff!important;color:#000!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-icon,
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-label{color:#000!important}
+@media(max-height:700px){body.editing-stage #page-edit #preview{height:29dvh!important;max-height:29dvh!important}body.editing-stage #page-edit>.editor-timeline-panel{max-height:34dvh!important}}
+</style>
 </head>
 <body>
 
@@ -1525,7 +1598,7 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
  function syncRecentProjectSelection(){
   const selectAll=home.querySelector('#selectAllProjects'),bottom=home.querySelector('#recentProjectsBottomBar'),checks=[...home.querySelectorAll('.recent-project-select')];
   const allSelected=checks.length>0&&checks.every(check=>check.checked);
-  if(selectAll){selectAll.textContent=allSelected?'Deselect All':'Select All';selectAll.setAttribute('aria-pressed',String(allSelected));}
+  if(selectAll){selectAll.hidden=checks.length===0;selectAll.textContent=allSelected?'Deselect All':'Select All';selectAll.setAttribute('aria-pressed',String(allSelected));}
   if(bottom)bottom.hidden=selectedRecentProjectIds.size===0;
  }
  home.querySelector('#selectAllProjects').addEventListener('click',()=>{
@@ -1579,7 +1652,7 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
  const editorGroups=sectionGroups.filter(g=>!['media','export','more','timeline'].includes(g.id));
  editorGroups.forEach((g)=>{const b=document.createElement('button');b.type='button';b.id='tab-'+g.id;b.setAttribute('aria-controls',g.id==='timeline'?'page-edit':'page-'+g.id);b.tabIndex=0;b.textContent=g.label;b.addEventListener('click',()=>{if(g.id==='timeline'){activate('edit',true,'timeline');document.getElementById('timeline-heading')?.scrollIntoView({behavior:'auto',block:'start'});return;}activate(g.id,true);});b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const step=e.key==='ArrowRight'?1:-1;const next=(editorGroups.indexOf(g)+step+editorGroups.length)%editorGroups.length;buttons[next].focus({preventScroll:true});if(editorGroups[next].id==='timeline'){activate('edit',false,'timeline');document.getElementById('timeline-heading')?.scrollIntoView({behavior:'auto',block:'start'});}else activate(editorGroups[next].id,false)}});nav.appendChild(b);buttons.push(b)});
  const homeNavButtons=[];
- [['projects','Projects'],['recent','Recent'],['settings','Settings']].forEach(([key,label])=>{const b=document.createElement('button');b.type='button';b.className='home-bottom-nav';b.dataset.homeNav=key;b.textContent=label==='settings'?'Settings':label;b.setAttribute('aria-label',(label==='settings'?'Settings':label)+' tab');b.setAttribute('aria-current',key==='projects'?'page':'false');b.addEventListener('click',()=>{if(key==='settings'){activate('more',true);refreshNativeCacheUsage();return;}showHome(true);if(key==='recent'){document.getElementById('home-projects-title')?.scrollIntoView({behavior:'auto',block:'start'});announce('pageStatus','Recent projects and drafts.');}});nav.appendChild(b);homeNavButtons.push(b)});
+ [['projects','Edit'],['recent','Recent'],['settings','Settings']].forEach(([key,label])=>{const b=document.createElement('button');b.type='button';b.className='home-bottom-nav';b.dataset.homeNav=key;b.textContent=label==='settings'?'Settings':label;b.setAttribute('aria-label',(label==='settings'?'Settings':label)+' tab');b.setAttribute('aria-current',key==='projects'?'page':'false');b.addEventListener('click',()=>{if(key==='settings'){activate('more',true);refreshNativeCacheUsage();return;}showHome(true);if(key==='recent'){document.getElementById('home-projects-title')?.scrollIntoView({behavior:'auto',block:'start'});announce('pageStatus','Recent projects and drafts.');}});nav.appendChild(b);homeNavButtons.push(b)});
  home.querySelectorAll('[data-home-nav="recent"]').forEach(b=>b.addEventListener('click',()=>{showHome(true);announce('pageStatus','Recent projects and drafts.');}));
  const hint=document.createElement('p');hint.className='nav-hint';hint.textContent='Editing tools. Choose a workspace from the navigation.';
  document.body.appendChild(hint);document.body.appendChild(nav);
@@ -3740,6 +3813,26 @@ body.reduce-interface-motion *,body.reduce-interface-motion *:before,body.reduce
  if(!intro)return;
  const finish=()=>{intro.classList.add('vcs-launch-done');window.setTimeout(()=>intro.remove(),220);};
  window.setTimeout(finish,1000);
+})();
+</script>
+
+<script id="vision-craft-ui-reference-v1-runtime">
+(function(){
+ const home=document.getElementById('homeScreen');
+ const nav=document.querySelector('.bottom-nav');
+ if(!home||!nav)return;
+ const projectsButton=nav.querySelector('[data-home-nav="projects"]');
+ if(projectsButton)projectsButton.textContent='Edit';
+ const recentButton=nav.querySelector('[data-home-nav="recent"]');
+ if(recentButton)recentButton.addEventListener('click',()=>{requestAnimationFrame(()=>{projectsButton?.removeAttribute('aria-current');recentButton.setAttribute('aria-current','page');});});
+ const observer=new MutationObserver(()=>{
+  const selectAll=home.querySelector('#selectAllProjects');
+  const count=home.querySelectorAll('.recent-project-card').length;
+  if(selectAll)selectAll.hidden=count===0;
+  const deleteBar=home.querySelector('#recentProjectsBottomBar');
+  if(deleteBar&&count===0)deleteBar.hidden=true;
+ });
+ observer.observe(home,{childList:true,subtree:true});
 })();
 </script>
 </body></html>
