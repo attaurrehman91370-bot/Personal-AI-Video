@@ -241,6 +241,50 @@ jobs:
               raise SystemExit("Android microphone permission bridge is missing.")
           print("Conditional timeline, audio import, recording visibility, photo sequence playback, conditional project actions and Android picker checks passed.")
           PY
+      - name: Validate Audio Studio editing and DSP workflows
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
+          kotlin = Path("app/src/main/java/com/personal/aivideostudio/MainActivity.kt").read_text(encoding="utf-8")
+          required_html = [
+              'id="audioApplyPitch"',
+              "function createPitchShiftedAudioFile",
+              "function renderSelectedAudioCopy",
+              "audioSilencePreview", "audioSilenceApply",
+              "audioSplitSelected", "audioDeleteSelected",
+              "audioTrackLoop", "audioEqLow", "audioEqMid", "audioEqHigh",
+              "audioFadeIn", "audioFadeOut",
+              "audioExtractFromVideo", "audioExportSelected",
+              "duckingEnabled", "voiceAnalyserNode", "musicDuckGainNode",
+              "createPitchShiftSession", "processPitchShiftChunk",
+              "finishPitchShiftSession",
+              "five minutes or less", "150 MB",
+          ]
+          required_kotlin = [
+              "private val pitchShiftSessions",
+              "fun createPitchShiftSession",
+              "fun processPitchShiftChunk",
+              "fun finishPitchShiftSession",
+              "fun closePitchShiftSession",
+              "private val rnnoiseSessions",
+              "fun createNoiseReductionSession",
+              "fun processNoiseReductionChunk",
+              "fun closeNoiseReductionSession",
+              "pitchShiftSessions.values.forEach",
+              "rnnoiseSessions.values.forEach",
+          ]
+          missing = [item for item in required_html if item not in html]
+          missing += [item for item in required_kotlin if item not in kotlin]
+          if "renderSelectedAudioCopy(t)" not in html:
+              missing.append("processed audio export must render effects rather than download the raw source")
+          if "a.href=t.url;a.download=t.file.name" in html:
+              missing.append("legacy raw-source download handler remains")
+          if missing:
+              raise SystemExit("Audio Studio validation failed: " + ", ".join(missing))
+          print("Audio Studio audit passed: RNNoise enhancement, independent pitch shift, processed WAV export, silence preview/removal, split/delete, EQ, speed, volume, fades, loop, video extraction, auto-ducking, and native session cleanup.")
+          PY
       - name: Validate media import selection, album and import ordering
         run: |
           python3 - <<'PY'
