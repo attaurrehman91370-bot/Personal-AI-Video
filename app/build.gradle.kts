@@ -1,7 +1,7 @@
-plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
+plugins { id("com.android.application") }
 android {
  namespace="com.personal.aivideostudio"
- compileSdk=35
+ compileSdk=37
  defaultConfig { applicationId="com.personal.aivideostudio"; minSdk=23; targetSdk=35; versionCode=providers.gradleProperty("APP_VERSION_CODE").get().toInt(); versionName=providers.gradleProperty("APP_VERSION_NAME").get() }
  val stableStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
  val stableStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
@@ -33,7 +33,7 @@ android {
   }
  }
  compileOptions { sourceCompatibility=JavaVersion.VERSION_17; targetCompatibility=JavaVersion.VERSION_17 }
- kotlinOptions { jvmTarget="17" }
+ kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 }
 dependencies {
  implementation("androidx.webkit:webkit:1.12.1")
