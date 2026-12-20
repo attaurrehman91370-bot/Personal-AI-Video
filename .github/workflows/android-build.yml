@@ -557,13 +557,7 @@ jobs:
             adb shell am force-stop com.personal.aivideostudio
             adb shell am start -n com.personal.aivideostudio/.MainActivity
             dashboard_ready=false
-            for attempt in $(seq 1 30); do
-              if adb logcat -d -s VCS_DASHBOARD:V | grep -q 'Dashboard DOM status:.*newProject.*true'; then
-                dashboard_ready=true
-                break
-              fi
-              sleep 2
-            done
+            for attempt in $(seq 1 30); do if adb logcat -d -s VCS_DASHBOARD:V | grep -q 'Dashboard DOM status:.*newProject.*true'; then dashboard_ready=true; break; fi; sleep 2; done
             adb shell uiautomator dump /sdcard/vcs-launch-window.xml || true
             adb pull /sdcard/vcs-launch-window.xml vcs-launch-window.xml || true
             adb shell screencap -p /sdcard/vcs-launch-screen.png
@@ -617,13 +611,7 @@ jobs:
             adb shell am force-stop com.personal.aivideostudio
             adb shell am start -n com.personal.aivideostudio/.MainActivity
             dashboard_ready=false
-            for attempt in $(seq 1 30); do
-              if adb logcat -d -s VCS_DASHBOARD:V | grep -q 'Dashboard DOM status:.*newProject.*true'; then
-                dashboard_ready=true
-                break
-              fi
-              sleep 2
-            done
+            for attempt in $(seq 1 30); do if adb logcat -d -s VCS_DASHBOARD:V | grep -q 'Dashboard DOM status:.*newProject.*true'; then dashboard_ready=true; break; fi; sleep 2; done
             adb shell uiautomator dump /sdcard/vcs-launch-window.xml || true
             adb pull /sdcard/vcs-launch-window.xml vcs-launch-window.xml || true
             adb shell screencap -p /sdcard/vcs-launch-screen.png
