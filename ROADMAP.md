@@ -218,3 +218,16 @@ Do not label a feature complete until it is implemented, built, and tested. A su
 - [~] Signed installable APK/AAB publishing now requires a manual workflow dispatch with `publish_release=true`. Ordinary validation runs no longer assemble or publish APKs. Package ID and stable signing configuration remain unchanged.
 - [ ] Complete JavaScript syntax, Edit contract, lint, unit-test and Kotlin compilation CI checks.
 - [ ] Physical-device TalkBack, preview and export playback validation remain pending.
+
+
+## UI Reference Archive rebuild (started 20 December 2026)
+- [x] Read Library archive `Vision_Craft_Studio_UI_Reference_v2.zip` and inspect all four screenshots plus the requirements notes.
+- [x] Create isolated branch `ui-reference-rebuild-v1`; preserve existing main branch and published APKs.
+- [x] First implementation pass: simplify dashboard to New Project, Recent Projects and Edit/Recent/Settings navigation; hide Select All and Delete All controls when there are no saved projects; show saved projects in a three-column gallery.
+- [x] First Editor presentation pass: correct top-bar order to Back, resolution/FPS and Export; remove permanent Quick Edit and Previous/Next image controls; keep preview above the lower timeline and fixed horizontal icon+label tool strip.
+- [ ] Verify the branch build with Android CI and resolve any failures.
+- [ ] Inspect the actual six-track timeline implementation and connect/complete its visible six lanes if missing.
+- [ ] Compare dashboard and editor screenshots on a physical Android device; visual/device verification is pending.
+- [ ] Continue tool-by-tool only after the shell layout is accepted.
+
+The UI archive remains the visual acceptance reference. Automated build success alone does not mark the visual work complete.
