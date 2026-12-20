@@ -1,7 +1,7 @@
 plugins { id("com.android.application") }
 android {
  namespace="com.personal.aivideostudio"
- compileSdk=37
+ compileSdk { version = release(37) { minorApiLevel = 0 } }
  defaultConfig { applicationId="com.personal.aivideostudio"; minSdk=23; targetSdk=35; versionCode=providers.gradleProperty("APP_VERSION_CODE").get().toInt(); versionName=providers.gradleProperty("APP_VERSION_NAME").get() }
  val stableStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
  val stableStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
