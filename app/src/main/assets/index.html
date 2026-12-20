@@ -931,7 +931,27 @@ body.editing-stage main>section[aria-label="Editing tool categories"] .editor-to
 body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-label{color:#000!important}
 @media(max-height:700px){body.editing-stage #page-edit #preview{height:29dvh!important;max-height:29dvh!important}body.editing-stage #page-edit>.editor-timeline-panel{max-height:34dvh!important}}
 </style>
-</head>
+<style id="vision-craft-ui-reference-selector-fix">
+/* Select the actual editor DOM: its preview and timeline are sections inside the active workspace. */
+body.editing-stage #preview-heading{display:none!important}
+body.editing-stage #preview{height:min(34dvh,310px)!important;max-height:34dvh!important;min-height:140px!important;width:auto!important;margin:0 auto!important;aspect-ratio:9/16!important}
+body.editing-stage .preview-play-row{padding:5px 0!important}
+body.editing-stage #videoPlayToggle{min-width:54px!important;width:54px!important;height:44px!important;min-height:44px!important;border-radius:50%!important;font-size:0!important}
+body.editing-stage #videoPlayToggle::after{content:"▶";font-size:19px!important}
+body.editing-stage #previewTimeline{margin:0!important;padding:4px 8px!important;background:#090909!important;border:0!important}
+body.editing-stage #previewTimelineSeek{display:none!important}
+body.editing-stage .pro-action-dock,body.editing-stage #sceneAnnouncement,body.editing-stage #previousImage,body.editing-stage #nextImage{display:none!important}
+body.editing-stage #timeline-heading{display:none!important}
+body.editing-stage section[aria-labelledby="timeline-heading"]{margin-top:12px!important;padding:7px 0!important;max-height:31dvh!important;min-height:145px!important;overflow:auto!important;background:#000!important;border:0!important}
+body.editing-stage #sceneTimeline{margin:0!important;padding:4px 0!important;max-height:29dvh!important;min-height:130px!important;overflow:auto!important}
+body.editing-stage main>section[aria-label="Editing tool categories"]{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1300!important;height:78px!important;min-height:78px!important;padding:4px 8px calc(4px + env(safe-area-inset-bottom))!important;background:#090909!important;border:0!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools{display:flex!important;flex-wrap:nowrap!important;gap:9px!important;height:68px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:2px 0 5px!important;margin:0!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button{display:flex!important;flex:0 0 70px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:70px!important;min-width:70px!important;max-width:70px!important;height:60px!important;min-height:60px!important;padding:4px 2px!important;border:0!important;border-radius:8px!important;background:#191919!important;color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button .tool-icon{font-size:18px!important;color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button .tool-label{font-size:10px!important;color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true]{background:#fff!important;color:#000!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-icon,body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-label{color:#000!important}
+</style></head>
 <body>
 
 <div id="vcsLaunchIntro" role="status" aria-label="Vision Craft Studio is opening" aria-live="polite">
