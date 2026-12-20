@@ -3653,7 +3653,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  panel.dataset.sheetHeaderReady='true';
  panel.addEventListener('keydown',event=>{
   if(!document.body.classList.contains('keyframe-sheet-open'))return;
-  if(event.key==='Escape'){event.preventDefault();document.body.classList.remove('keyframe-sheet-open');panel.removeAttribute('aria-modal');panel.removeAttribute('role');document.querySelector('[data-tool="keyframe"]')?.focus({preventScroll:true});return;}
+  if(event.key==='Escape'){event.preventDefault();document.body.classList.remove('keyframe-sheet-open');panel.removeAttribute('aria-modal');panel.removeAttribute('role');document.querySelector('main>section[aria-label="Editing tool categories"] .editor-tools [data-tool="edit"]')?.focus({preventScroll:true});return;}
   if(event.key!=='Tab')return;
   const focusable=[...panel.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])')].filter(el=>!el.closest('.keyframe-stepper-source'));
   if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];
