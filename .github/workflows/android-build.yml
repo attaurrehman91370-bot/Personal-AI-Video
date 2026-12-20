@@ -311,6 +311,21 @@ jobs:
               'setBackgroundColor(Color.WHITE)',
               'frame.setOnClickListener { toggleSelection(item) }',
               'updateSelectionControls()',
+              'Search by name or date',
+              'item.name.contains(query, true)',
+              'date.contains(query, true)',
+              'newestFirst = true',
+              'searched.sortedByDescending { it.dateAdded }',
+              'searched.sortedBy { it.dateAdded }',
+              'private fun showAlbumsGrid()',
+              'numColumns = 2',
+              'shape = GradientDrawable.OVAL',
+              'selectedCountText.text = total.toString() + " selected"',
+              'countButton.text = "Import " + total',
+              'countButton.contentDescription = "Import " + total',
+              'MediaStore.Video.Media.DURATION',
+              'formatDuration(item.durationMs)',
+              'loadingProgress.visibility = View.GONE',
           ]
           missing = [item for item in required if item not in source]
           if missing:
@@ -408,7 +423,8 @@ jobs:
           required_html = [
               "app-update-heading", "checkAppUpdates", "releases/latest",
               "Vision-Craft-Studio.apk", "Download and Install Update",
-              "window.__appUpdateStatus", "getAppVersionCode"
+              "window.__appUpdateStatus", "getAppVersionCode",
+              "await writeAutosave()", "Saving a recovery copy of the current project before updating"
           ]
           required_kotlin = [
               "fun getAppVersionCode()", "fun getAppVersionName()",
@@ -416,7 +432,10 @@ jobs:
               "DownloadManager.ACTION_DOWNLOAD_COMPLETE",
               "ACTION_MANAGE_UNKNOWN_APP_SOURCES",
               "application/vnd.android.package-archive",
-              "Personal-AI-Video/releases/download/"
+              "Personal-AI-Video/releases/download/",
+              'getSharedPreferences("vision_craft_update_state", MODE_PRIVATE)',
+              "persistUpdateDownloadId", "handleUpdateDownloadStatus",
+              "DownloadManager.STATUS_PAUSED", "postDelayed"
           ]
           missing = [x for x in required_html if x not in html]
           missing += [x for x in required_kotlin if x not in kotlin]
@@ -428,7 +447,7 @@ jobs:
               missing.append("release APK and version metadata assets")
           if missing:
               raise SystemExit("App update integration is incomplete: " + ", ".join(missing))
-          print("App update integration passed: GitHub release check, version comparison, trusted APK download, Android installer handoff and CI-gated release publishing.")
+          print("App update integration passed: GitHub release check, pre-update recovery backup, persistent/resumable DownloadManager state, trusted APK download, Android installer handoff and CI-gated release publishing.")
           PY
       - name: Validate Edit tools, animation allocation and update release gate
         run: |
