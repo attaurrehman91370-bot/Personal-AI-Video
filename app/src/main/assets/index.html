@@ -1714,7 +1714,7 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
    <div class="import-topbar"><button type="button" id="closeMediaImport" aria-label="Back to dashboard">←</button><div><h2>Choose media</h2><p>Photos and videos</p></div><button type="button" id="openMediaPicker" class="import-add">＋ Add</button></div>
    <div class="import-album-row"><label for="mediaAlbum">Album</label><select id="mediaAlbum" aria-label="Media album"><option value="all">All media</option><option value="photos">Photos</option><option value="videos">Videos</option></select></div>
    <div class="import-filter" role="group" aria-label="Filter media"><button type="button" data-media-filter="all" aria-pressed="true">All</button><button type="button" data-media-filter="videos" aria-pressed="false">Videos</button><button type="button" data-media-filter="photos" aria-pressed="false">Photos</button></div>
-   <div class="import-selection-summary"><span id="importSelectedCount" aria-live="polite">No media selected</span><span>Choose multiple items</span></div>`;
+   <div class="import-selection-summary"><span id="importSelectedCount" aria-live="polite">0 selected</span><span>Choose multiple items</span></div>`;
   importMediaSection.prepend(importUI);
   const originalLabel=importMediaSection.querySelector('label[for="images"]');if(originalLabel)originalLabel.classList.add('visually-hidden');
   const imageInput=document.getElementById('images');if(imageInput){imageInput.classList.add('visually-hidden');imageInput.setAttribute('aria-label','Choose photos and videos');}
@@ -1733,7 +1733,7 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
   importUI.querySelectorAll('[data-media-filter]').forEach(b=>b.addEventListener('click',()=>{setMediaFilter(b.dataset.mediaFilter);const album=document.getElementById('mediaAlbum');if(album)album.value=b.dataset.mediaFilter;}));
   importUI.querySelector('#mediaAlbum').addEventListener('change',e=>setMediaFilter(e.target.value));
   const mediaStatus=document.getElementById('mediaStatus');
-  if(mediaStatus){const observer=new MutationObserver(()=>{const p=typeof files!=='undefined'?files.length:0;const v=typeof videoFiles!=='undefined'?videoFiles.length:0;const total=p+v;importUI.querySelector('#importSelectedCount').textContent=total?total+' item'+(total===1?'':'s')+' imported':'No media selected';});observer.observe(mediaStatus,{childList:true,subtree:true,characterData:true});}
+  if(mediaStatus){const observer=new MutationObserver(()=>{const p=typeof files!=='undefined'?files.length:0;const v=typeof videoFiles!=='undefined'?videoFiles.length:0;const total=p+v;importUI.querySelector('#importSelectedCount').textContent=total+' selected';});observer.observe(mediaStatus,{childList:true,subtree:true,characterData:true});}
   setMediaFilter('all');
  }
 
