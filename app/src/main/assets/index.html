@@ -1222,6 +1222,7 @@ try{
  const editToolbar=document.createElement('section');editToolbar.className='panel wide';editToolbar.setAttribute('aria-label','Editing tool categories');
  editToolbar.innerHTML=`<div class="editor-tools" role="toolbar" aria-label="Editor tools. Swipe horizontally to explore all tools.">
   <button type="button" data-tool="edit" aria-pressed="true" aria-label="Edit tools"><span class="tool-icon" aria-hidden="true">✂</span><span class="tool-label">Edit</span></button>
+  <button type="button" data-tool="audio-studio" aria-pressed="false" aria-label="Open Audio Studio"><span class="tool-icon" aria-hidden="true">♫</span><span class="tool-label">Audio Studio</span></button>
   <button type="button" data-tool="split" aria-pressed="false" aria-label="Split clip at playhead"><span class="tool-icon" aria-hidden="true">⌁</span><span class="tool-label">Split</span></button>
   <button type="button" data-tool="keyframe" aria-pressed="false" aria-label="Open keyframe controls"><span class="tool-icon" aria-hidden="true">◇</span><span class="tool-label">Keyframe</span></button>
   <button type="button" data-tool="audio" aria-pressed="false"><span class="tool-icon" aria-hidden="true">♫</span><span class="tool-label">Audio</span></button>
@@ -1296,6 +1297,7 @@ try{
  editToolbar.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{
   const tool=btn.dataset.tool;editToolbar.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',x===btn?'true':'false'));
   if(tool==='edit'){activate('edit',false);showEditToolPanel('edit-menu');syncEditToolValues();announce('editorToolStatus','Edit tools opened.');return;}
+  if(tool==='audio-studio'){activate('audio',true);document.getElementById('audio-page-heading')?.scrollIntoView({behavior:'auto',block:'start'});document.getElementById('audioStudioHeading')?.focus?.({preventScroll:true});announce('editorToolStatus','Audio Studio opened. Music, voiceover, sound effects and audio processing controls are available.');return;}
   if(tool==='keyframe'){activate('edit',false);showEditToolPanel('keyframes');document.getElementById('keyframe-heading')?.scrollIntoView({behavior:'auto',block:'start'});document.getElementById('addKeyframe')?.focus({preventScroll:true});announce('editorToolStatus','Accessible keyframe controls opened.');return;}
   if(tool==='split'){document.getElementById('splitScene')?.click();announce('editorToolStatus','Split command sent to the current timeline scene.');return;}
   if(tool==='ratio'){activate('export',true);document.getElementById('aspectRatio')?.focus({preventScroll:true});announce('editorToolStatus','Aspect ratio controls opened.');return;}
@@ -1316,6 +1318,30 @@ try{
  const audioStudio=main.querySelector('#audioStudioHeading');
  if(audioStudio){const block=audioStudio.closest('.kf');const panel=document.createElement('section');panel.className='panel wide';panel.setAttribute('aria-labelledby','audio-page-heading');
   const h=document.createElement('h2');h.id='audio-page-heading';h.textContent='Audio Studio';panel.appendChild(h);
+  const studioTools=document.createElement('section');studioTools.className='kf';studioTools.setAttribute('aria-label','Audio Studio tools');
+  studioTools.innerHTML=`
+   <h3>Audio editing tools</h3>
+   <div class="edit-tool-row" role="toolbar" aria-label="Audio editing actions">
+    <button type="button" id="audioSplitSelected">Split audio</button>
+    <button type="button" id="audioDeleteSelected">Delete audio</button>
+    <button type="button" id="audioEnhanceToggle" aria-pressed="false">Audio Enhance: Off</button>
+    <button type="button" id="audioSilenceRemover">Silence Remover</button>
+   </div>
+   <p class="help">Select an imported extra audio track below before using Split or Delete. Split uses the preview position of that track.</p>
+   <div class="controls">
+    <div><label for="audioNoiseReduction">Background noise reduction</label><input id="audioNoiseReduction" type="range" min="0" max="40" step="1" value="12" aria-label="Background noise reduction intensity"><div class="edit-tool-row"><button type="button" id="audioNoiseDown" aria-label="Reduce noise reduction by one step">−</button><strong id="audioNoiseValue" aria-live="polite">12%</strong><button type="button" id="audioNoiseUp" aria-label="Increase noise reduction by one step">+</button></div></div>
+    <div><label for="audioVoicePresence">Voice clarity</label><input id="audioVoicePresence" type="range" min="0" max="100" step="5" value="35" aria-label="Voice clarity adjustment"><div class="edit-tool-row"><button type="button" id="audioVoiceDown" aria-label="Decrease voice clarity by one step">−5</button><strong id="audioVoiceValue" aria-live="polite">35%</strong><button type="button" id="audioVoiceUp" aria-label="Increase voice clarity by one step">+5</button></div></div>
+   </div>
+   <p class="help">Enhancement is designed to stay conservative. Keep natural voice tone and intentional echo; avoid aggressive gating, pumping and loudness boosts. Compare with the original before applying.</p>
+   <div class="edit-tool-row" role="group" aria-label="Silence remover settings">
+    <label>Detection sensitivity <button type="button" id="silenceSensitivityDown" aria-label="Lower silence detection sensitivity">−</button> <strong id="silenceSensitivityValue" aria-live="polite">35%</strong> <button type="button" id="silenceSensitivityUp" aria-label="Raise silence detection sensitivity">+</button></label>
+    <label>Minimum silence <button type="button" id="silenceDurationDown" aria-label="Decrease minimum silence duration">−</button> <strong id="silenceDurationValue" aria-live="polite">0.5 seconds</strong> <button type="button" id="silenceDurationUp" aria-label="Increase minimum silence duration">+</button></label>
+    <label>Keep speech padding <button type="button" id="silencePaddingDown" aria-label="Decrease speech padding">−</button> <strong id="silencePaddingValue" aria-live="polite">0.15 seconds</strong> <button type="button" id="silencePaddingUp" aria-label="Increase speech padding">+</button></label>
+   </div>
+   <p id="audioProcessingStatus" class="status" role="status" aria-live="polite">Choose an audio track to begin. Original audio remains unchanged until an edit is applied.</p>
+  `;
+  panel.appendChild(studioTools);
+
   const recordRow=document.getElementById('recordVoiceover')?.parentElement;
   const recordStatus=document.getElementById('voiceRecordingStatus');
   if(recordRow)voicePanel.appendChild(recordRow);
@@ -1614,6 +1640,7 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
 })();
 }catch(error){window.__showNavigationSetupError(error&&error.message||error);}
 let files=[], urls=[], galleryUrls=[], videoGalleryUrls=[], videoFiles=[], currentVideoIndex=0, activePreviewType='image', previewVideoElement=null, videoPreviewUrl=null, nativePreviewActive=false, nativePreviewPlaying=false, nativeTimelineTimer=null, audioFile=null, musicFile=null, sfxTracks=[], current=0, keyframes=[], kfIndex=-1;
+let selectedAudioTrackIndex=-1, audioEnhanceEnabled=false, silenceSensitivity=35, silenceMinimumDuration=0.5, silenceSpeechPadding=0.15;
 let replacementBackgroundImage=null, replacementBackgroundUrl=null, replacementBackgroundFileName=null;
 const chromaPreviewCache=new Map();let chromaPreviewSignature='';
 
@@ -2115,6 +2142,9 @@ function renderSfxTracks(){
  const host=$('sfxList');host.innerHTML='';
  sfxTracks.forEach((track,i)=>{
   const row=document.createElement('div');row.className='kf';
+  row.setAttribute('aria-label',`Audio track ${i+1}`);
+  const selectTrack=document.createElement('button');selectTrack.type='button';selectTrack.textContent=selectedAudioTrackIndex===i?'Selected audio track':'Select audio track';selectTrack.setAttribute('aria-pressed',String(selectedAudioTrackIndex===i));selectTrack.addEventListener('click',()=>{selectedAudioTrackIndex=i;renderSfxTracks();announce('audioProcessingStatus',`Selected audio track ${i+1}: ${track.file.name}.`)});row.append(selectTrack);
+
   const title=document.createElement('strong');title.textContent=`${track.kind==='voice'?'Extra voiceover':track.kind==='music'?'Extra music':'Sound effect'} ${i+1}: ${track.file.name}`;row.append(title);const kindLabel=document.createElement('label');kindLabel.textContent='Track type';const kind=document.createElement('select');kind.setAttribute('aria-label',`Audio track ${i+1} type`);[['effect','Sound effect'],['voice','Voiceover'],['music','Background music']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;kind.append(o)});kind.value=track.kind||'effect';kind.addEventListener('change',()=>{track.kind=kind.value;scheduleAutosave();renderAudioTrackOverview();announce('audioStudioStatus',`Audio track ${i+1} type changed to ${kind.selectedOptions[0].text}.`)});kindLabel.append(kind);row.append(kindLabel);const wave=document.createElement('canvas');wave.width=600;wave.height=56;wave.style.cssText='width:100%;height:56px;background:#111827;border-radius:6px;margin:8px 0;touch-action:pan-y';wave.setAttribute('role','slider');wave.tabIndex=0;wave.setAttribute('aria-label',`Seek audio preview for track ${i+1}`);wave.setAttribute('aria-valuemin','0');wave.setAttribute('aria-valuemax','0');wave.setAttribute('aria-valuenow','0');row.append(wave);
   const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=track.url;audio.setAttribute('aria-label',`Preview audio track ${i+1}`);row.append(audio);
   const seekTrack=(time,notify=false)=>{if(!Number.isFinite(audio.duration)||audio.duration<=0){announce('audioStudioStatus',`Track ${i+1} preview duration is not loaded yet.`);return}audio.currentTime=Math.max(0,Math.min(audio.duration,Number(time)||0));wave.setAttribute('aria-valuenow',String(audio.currentTime));wave.setAttribute('aria-valuemax',String(audio.duration));wave.setAttribute('aria-valuetext',audio.currentTime.toFixed(2)+' seconds of '+audio.duration.toFixed(2)+' seconds');if(notify)announce('audioStudioStatus',`Track ${i+1} preview position ${audio.currentTime.toFixed(2)} seconds.`)};
@@ -2133,6 +2163,21 @@ function renderSfxTracks(){
 }
 ['voiceStartTime','voiceDuration','voiceTrimIn','voiceFadeIn','voiceFadeOut','musicStartTime','musicDuration','musicTrimIn','musicFadeIn','musicFadeOut'].forEach(id=>$(id)?.addEventListener('change',()=>{const el=$(id);el.value=Math.max(0,Number(el.value)||0);renderAudioTrackOverview();scheduleAutosave();}));
 $('musicFile')?.addEventListener('change',e=>{const f=e.target.files?.[0]||null;if(musicFile&&$('musicPlayer').src)URL.revokeObjectURL($('musicPlayer').src);musicFile=f;if(f){$('musicPlayer').src=URL.createObjectURL(f);$('musicPlayer').hidden=false;announce('audioStudioStatus',`Background music selected: ${f.name}.`)}else{$('musicPlayer').removeAttribute('src');$('musicPlayer').hidden=true;announce('audioStudioStatus','Background music cleared.')}updateRestoreStatus();renderAudioTrackOverview();scheduleAutosave()});
+
+function bindAudioStudioTools(){
+ const rangePairs=[['audioNoiseReduction','audioNoiseValue',1],['audioVoicePresence','audioVoiceValue',5]];
+ rangePairs.forEach(([id,valueId,step])=>{const input=$(id),value=$(valueId);if(!input||input.dataset.bound)return;input.dataset.bound='1';const sync=()=>{value.textContent=input.value+'%'};input.addEventListener('input',sync);sync();});
+ const adjust=(id,delta,min,max,step,valueId,unit='%')=>{const el=$(id);if(!el)return;el.value=String(Math.max(min,Math.min(max,Number(el.value)+delta)));$(valueId).textContent=el.value+unit;el.dispatchEvent(new Event('input',{bubbles:true}));};
+ [['audioNoiseDown','audioNoiseReduction',-1,0,40,1,'audioNoiseValue','%'],['audioNoiseUp','audioNoiseReduction',1,0,40,1,'audioNoiseValue','%'],['audioVoiceDown','audioVoicePresence',-5,0,100,5,'audioVoiceValue','%'],['audioVoiceUp','audioVoicePresence',5,0,100,5,'audioVoiceValue','%']].forEach(([button,id,d,min,max,step,v,u])=>$(button)?.addEventListener('click',()=>adjust(id,d,min,max,step,v,u)));
+ const silenceSync=()=>{$('silenceSensitivityValue').textContent=silenceSensitivity+'%';$('silenceDurationValue').textContent=silenceMinimumDuration.toFixed(1)+' seconds';$('silencePaddingValue').textContent=silenceSpeechPadding.toFixed(2)+' seconds'};
+ [['silenceSensitivityDown',-5,0,100,'sensitivity'],['silenceSensitivityUp',5,0,100,'sensitivity'],['silenceDurationDown',-0.1,0.1,5,'duration'],['silenceDurationUp',0.1,0.1,5,'duration'],['silencePaddingDown',-0.05,0,1,'padding'],['silencePaddingUp',0.05,0,1,'padding']].forEach(([id,delta,min,max,kind])=>$(id)?.addEventListener('click',()=>{if(kind==='sensitivity')silenceSensitivity=Math.max(min,Math.min(max,silenceSensitivity+delta));if(kind==='duration')silenceMinimumDuration=Math.max(min,Math.min(max,Math.round((silenceMinimumDuration+delta)*10)/10));if(kind==='padding')silenceSpeechPadding=Math.max(min,Math.min(max,Math.round((silenceSpeechPadding+delta)*100)/100));silenceSync()}));silenceSync();
+ $('audioEnhanceToggle')?.addEventListener('click',e=>{audioEnhanceEnabled=!audioEnhanceEnabled;e.currentTarget.textContent='Audio Enhance: '+(audioEnhanceEnabled?'On':'Off');e.currentTarget.setAttribute('aria-pressed',String(audioEnhanceEnabled));announce('audioProcessingStatus',audioEnhanceEnabled?'Conservative enhancement settings enabled. Preview processing integration is being added; source audio is unchanged.':'Audio enhancement disabled. Original audio remains unchanged.')});
+ $('audioSilenceRemover')?.addEventListener('click',()=>announce('audioProcessingStatus','Silence Remover settings are ready. Select a supported audio clip; silence detection and non-destructive trimming are the next processing step.'));
+ $('audioSplitSelected')?.addEventListener('click',()=>{const i=selectedAudioTrackIndex,t=sfxTracks[i];if(!t){announce('audioProcessingStatus','Select an extra audio track first.');return}const audio=$('sfxList')?.children[i]?.querySelector('audio');if(!audio||!Number.isFinite(audio.currentTime)||audio.currentTime<=Number(t.trimIn||0)+0.05){announce('audioProcessingStatus','Play or seek the selected audio preview to a position after its source start, then split.');return}const cut=audio.currentTime,firstDuration=cut-Number(t.trimIn||0),remaining=Number.isFinite(audio.duration)?Math.max(0,audio.duration-cut):0;if(firstDuration<=0.05||remaining<=0.05){announce('audioProcessingStatus','The playhead must be inside the selected audio clip.');return}if(sfxTracks.length>=32){announce('audioProcessingStatus','The 32-track limit has been reached.');return}recordTimelineEdit();const second={...t,start:Number(t.start||0)+firstDuration,trimIn:cut,duration:remaining, url:t.url};t.duration=firstDuration;sfxTracks.splice(i+1,0,second);selectedAudioTrackIndex=i+1;renderSfxTracks();renderAudioTrackOverview();scheduleAutosave();announce('audioProcessingStatus',`Audio split into two clips. The right-side clip is selected.`)});
+ $('audioDeleteSelected')?.addEventListener('click',()=>{if(selectedAudioTrackIndex<0||!sfxTracks[selectedAudioTrackIndex]){announce('audioProcessingStatus','Select an extra audio track first.');return}const removed=sfxTracks.splice(selectedAudioTrackIndex,1)[0];if(removed.url&&!sfxTracks.some(t=>t.url===removed.url))URL.revokeObjectURL(removed.url);selectedAudioTrackIndex=Math.min(selectedAudioTrackIndex,sfxTracks.length-1);renderSfxTracks();renderAudioTrackOverview();scheduleAutosave();announce('audioProcessingStatus','Selected audio clip deleted. Other audio tracks were preserved.')});
+}
+
+bindAudioStudioTools();
 $('sfxFiles')?.addEventListener('change',e=>{const added=Array.from(e.target.files||[]);if(sfxTracks.length+added.length>32){announce('audioStudioStatus','A maximum of 32 sound-effect tracks can be added. Remove a track before adding more.');e.target.value='';return;}added.forEach(file=>{const saved=pendingSfxNames.find(x=>x.name===file.name);sfxTracks.push({file,url:URL.createObjectURL(file),kind:saved?.kind||'effect',start:Number(saved?.start)||0,duration:Math.max(0,Number(saved?.duration)||0),volume:saved?.volume===undefined?100:Number(saved.volume),trimIn:Math.max(0,Number(saved?.trimIn)||0),fadeIn:Math.max(0,Number(saved?.fadeIn)||0),fadeOut:Math.max(0,Number(saved?.fadeOut)||0)});pendingSfxNames=pendingSfxNames.filter(x=>x.name!==file.name)});renderSfxTracks();announce('audioStudioStatus',`${added.length} sound effect(s) added. ${sfxTracks.length} total. Set each start time and volume.`);updateRestoreStatus();e.target.value=''});
 
 $('subtitleStyle')?.addEventListener('change',()=>announce('subtitleStatus',`Subtitle appearance changed to ${$('subtitleStyle').selectedOptions[0].text}.`));
