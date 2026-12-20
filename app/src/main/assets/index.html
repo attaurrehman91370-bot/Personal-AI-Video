@@ -3892,8 +3892,7 @@ body.reduce-interface-motion *,body.reduce-interface-motion *:before,body.reduce
  if(!home||!nav)return;
  const projectsButton=nav.querySelector('[data-home-nav="projects"]');
  if(projectsButton)projectsButton.textContent='Edit';
- const recentButton=nav.querySelector('[data-home-nav="recent"]');
- if(recentButton)recentButton.addEventListener('click',()=>{requestAnimationFrame(()=>{projectsButton?.removeAttribute('aria-current');recentButton.setAttribute('aria-current','page');});});
+ /* The main navigation controller owns Recent tab selection and ARIA state. */
  const observer=new MutationObserver(()=>{
   const selectAll=home.querySelector('#selectAllProjects');
   const count=home.querySelectorAll('.recent-project-card').length;
