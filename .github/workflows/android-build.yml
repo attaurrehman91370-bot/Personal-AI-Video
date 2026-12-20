@@ -554,7 +554,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -wipe-data -accel off
           script: |
-            set -euo pipefail
+            set -eu
             adb wait-for-device
             boot_completed=false
             for attempt in $(seq 1 90); do
