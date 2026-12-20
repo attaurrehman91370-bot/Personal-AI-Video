@@ -1345,7 +1345,7 @@ try{
    <div class="controls" id="audioAdvancedControls">
     <div><label for="audioTrackVolume">Track volume</label><input id="audioTrackVolume" type="range" min="0" max="200" step="5" value="100"><div class="edit-tool-row"><button type="button" id="audioTrackVolumeDown" aria-label="Decrease track volume">−</button><strong id="audioTrackVolumeValue" aria-live="polite">100%</strong><button type="button" id="audioTrackVolumeUp" aria-label="Increase track volume">+</button></div></div>
     <div><label for="audioTrackSpeed">Playback speed</label><input id="audioTrackSpeed" type="range" min="0.5" max="2" step="0.05" value="1"><div class="edit-tool-row"><button type="button" id="audioTrackSpeedDown" aria-label="Decrease audio speed">−</button><strong id="audioTrackSpeedValue" aria-live="polite">1.00×</strong><button type="button" id="audioTrackSpeedUp" aria-label="Increase audio speed">+</button></div></div>
-    <div><label for="audioTrackPitch">Pitch shift (semitones, changes playback time)</label><input id="audioTrackPitch" type="range" min="-6" max="6" step="1" value="0"><div class="edit-tool-row"><button type="button" id="audioTrackPitchDown" aria-label="Lower pitch">−</button><strong id="audioTrackPitchValue" aria-live="polite">0 semitones</strong><button type="button" id="audioTrackPitchUp" aria-label="Raise pitch">+</button></div></div>
+    <div><label for="audioTrackPitch">Pitch shift (semitones, apply to a new copy while preserving duration)</label><input id="audioTrackPitch" type="range" min="-6" max="6" step="1" value="0"><div class="edit-tool-row"><button type="button" id="audioTrackPitchDown" aria-label="Lower pitch">−</button><strong id="audioTrackPitchValue" aria-live="polite">0 semitones</strong><button type="button" id="audioTrackPitchUp" aria-label="Raise pitch">+</button></div></div>
     <div><label for="audioEqLow">Equalizer · Low</label><input id="audioEqLow" type="range" min="-9" max="9" step="1" value="0"><div class="edit-tool-row"><button type="button" id="audioEqLowDown" aria-label="Reduce low frequencies">−</button><strong id="audioEqLowValue" aria-live="polite">0 dB</strong><button type="button" id="audioEqLowUp" aria-label="Increase low frequencies">+</button></div></div>
     <div><label for="audioEqMid">Equalizer · Mid</label><input id="audioEqMid" type="range" min="-9" max="9" step="1" value="0"><div class="edit-tool-row"><button type="button" id="audioEqMidDown" aria-label="Reduce mid frequencies">−</button><strong id="audioEqMidValue" aria-live="polite">0 dB</strong><button type="button" id="audioEqMidUp" aria-label="Increase mid frequencies">+</button></div></div>
     <div><label for="audioEqHigh">Equalizer · High</label><input id="audioEqHigh" type="range" min="-9" max="9" step="1" value="0"><div class="edit-tool-row"><button type="button" id="audioEqHighDown" aria-label="Reduce high frequencies">−</button><strong id="audioEqHighValue" aria-live="polite">0 dB</strong><button type="button" id="audioEqHighUp" aria-label="Increase high frequencies">+</button></div></div>
@@ -1354,7 +1354,7 @@ try{
    </div>
    <label><input type="checkbox" id="audioTrackLoop"> Loop selected audio track</label>
    <p class="help">Pitch adjustment currently changes playback pitch and duration together. Speed, EQ, volume and fades are available for preview and export mixing.</p>
-   <div class="edit-tool-row"><button type="button" id="audioExtractFromVideo">Extract audio from selected video</button><button type="button" id="audioExportSelected">Save selected audio copy</button></div>
+   <div class="edit-tool-row"><button type="button" id="audioApplyPitch">Apply pitch shift to new copy</button><button type="button" id="audioExtractFromVideo">Extract audio from selected video</button><button type="button" id="audioExportSelected">Save processed audio copy</button></div>
    <p id="audioProcessingStatus" class="status" role="status" aria-live="polite">Choose an audio track to begin. Original audio remains unchanged until an edit is applied.</p>
   `;
   panel.appendChild(studioTools);
@@ -2207,7 +2207,8 @@ function bindAudioAdvancedControls(){
  const ids=[['audioTrackVolume','volume',5,0,200],['audioTrackSpeed','speed',.05,.5,2],['audioTrackPitch','pitch',1,-6,6],['audioEqLow','eqLow',1,-9,9],['audioEqMid','eqMid',1,-9,9],['audioEqHigh','eqHigh',1,-9,9],['audioFadeIn','fadeIn',.1,0,10],['audioFadeOut','fadeOut',.1,0,10]];
  ids.forEach(([id,key,step,min,max])=>{const input=$(id);if(!input||input.dataset.bound)return;input.dataset.bound='1';const update=()=>{const t=sfxTracks[selectedAudioTrackIndex];if(!t)return;t[key]=Math.max(min,Math.min(max,Number(input.value)||0));syncAudioAdvancedControls();const audio=$('sfxList')?.children[selectedAudioTrackIndex]?.querySelector('audio');if(audio){const g=audio._vcsAudioGraph;if(g){if(key==='volume')g.gain.gain.setTargetAtTime(t.volume/100,g.ctx.currentTime,.02);if(key==='eqLow')g.low.gain.value=t.eqLow;if(key==='eqMid')g.mid.gain.value=t.eqMid;if(key==='eqHigh')g.high.gain.value=t.eqHigh;}if(key==='speed'||key==='pitch')audio.playbackRate=Math.max(.5,Math.min(2,Number(t.speed)||1))*Math.pow(2,Math.max(-6,Math.min(6,Number(t.pitch)||0))/12);}scheduleAutosave();renderAudioTrackOverview();};input.addEventListener('input',update);for(const [suffix,direction] of [['Down',-1],['Up',1]])$(id+suffix)?.addEventListener('click',()=>{const t=sfxTracks[selectedAudioTrackIndex];if(!t)return;input.value=String(Math.max(min,Math.min(max,Number(input.value)+step*direction)));input.dispatchEvent(new Event('input',{bubbles:true}))});});
  $('audioTrackLoop')?.addEventListener('change',e=>{const t=sfxTracks[selectedAudioTrackIndex];if(!t)return;t.loop=e.target.checked;const audio=$('sfxList')?.children[selectedAudioTrackIndex]?.querySelector('audio');if(audio)audio.loop=t.loop;scheduleAutosave();});
- $('audioExportSelected')?.addEventListener('click',()=>{const t=sfxTracks[selectedAudioTrackIndex];if(!t){announce('audioProcessingStatus','Select an audio track first.');return}const a=document.createElement('a');a.href=t.url;a.download=t.file.name;a.click();announce('audioProcessingStatus','Selected audio file sent to Android save flow.')});
+ $('audioApplyPitch')?.addEventListener('click',async e=>{const track=sfxTracks[selectedAudioTrackIndex];if(!track){announce('audioProcessingStatus','Select an extra audio track first.');return}const semitones=Number($('audioTrackPitch')?.value)||0;if(!semitones){announce('audioProcessingStatus','Choose a non-zero pitch shift first.');return}if(sfxTracks.length>=32){announce('audioProcessingStatus','The 32-track limit has been reached. Remove a track before creating a copy.');return}const button=e.currentTarget;button.disabled=true;button.textContent='Applying pitch…';try{const decoded=await decodeSelectedAudio(),file=await createPitchShiftedAudioFile(track,decoded,semitones),url=URL.createObjectURL(file);sfxTracks.push({file,url,kind:track.kind||'effect',start:Number(track.start)||0,duration:decoded.duration,volume:Number(track.volume??100),trimIn:0,fadeIn:Number(track.fadeIn)||0,fadeOut:Number(track.fadeOut)||0,speed:Number(track.speed)||1,pitch:0,eqLow:Number(track.eqLow)||0,eqMid:Number(track.eqMid)||0,eqHigh:Number(track.eqHigh)||0,loop:!!track.loop});selectedAudioSource='sfx';selectedAudioTrackIndex=sfxTracks.length-1;renderSfxTracks();renderAudioTrackOverview();scheduleAutosave();syncAudioAdvancedControls();announce('audioProcessingStatus','Independent pitch shift applied to a new WAV copy. Playback duration is preserved. Original audio remains unchanged.')}catch(error){announce('audioProcessingStatus','Pitch shift failed: '+(error?.message||'unknown error'))}finally{button.disabled=false;button.textContent='Apply pitch shift to new copy'}});
+ $('audioExportSelected')?.addEventListener('click',async e=>{const t=sfxTracks[selectedAudioTrackIndex];if(!t){announce('audioProcessingStatus','Select an extra audio track first.');return}const button=e.currentTarget;button.disabled=true;button.textContent='Rendering audio…';try{const wav=await renderSelectedAudioCopy(t),file=new File([wav],t.file.name.replace(/\\.[^.]+$/,'')+'-processed.wav',{type:'audio/wav'}),url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);announce('audioProcessingStatus','Processed audio copy saved with pitch, speed, volume, EQ and fades applied.')}catch(error){announce('audioProcessingStatus','Audio render failed: '+(error?.message||'unknown error'))}finally{button.disabled=false;button.textContent='Save processed audio copy'}});
  $('audioExtractFromVideo')?.addEventListener('click',async()=>{const video=videoFiles[currentVideoIndex];if(!video){announce('audioProcessingStatus','Select a video clip first.');return}try{const C=window.AudioContext||window.webkitAudioContext,ctx=new C(),buffer=await ctx.decodeAudioData(await video.arrayBuffer());await ctx.close();const channels=[];for(let ch=0;ch<Math.min(2,buffer.numberOfChannels);ch++)channels.push(new Float32Array(buffer.getChannelData(ch)));const wav=encodeAudioWav(channels,buffer.sampleRate),file=new File([wav],video.name.replace(/\.[^.]+$/,'')+'-audio.wav',{type:'audio/wav'}),url=URL.createObjectURL(file);sfxTracks.push({file,url,kind:'music',start:0,duration:buffer.duration,volume:100,trimIn:0});selectedAudioTrackIndex=sfxTracks.length-1;renderSfxTracks();renderAudioTrackOverview();scheduleAutosave();announce('audioProcessingStatus','Audio extracted from video into a new WAV track.');}catch(error){announce('audioProcessingStatus','This video format could not be decoded for audio extraction: '+error.message)}});
  syncAudioAdvancedControls();
 }
@@ -2267,6 +2268,65 @@ function encodeAudioWav(channels,sampleRate){
  const count=channels[0]?.length||0,channelCount=channels.length,buffer=new ArrayBuffer(44+count*channelCount*2),view=new DataView(buffer),write=(o,s)=>{for(let i=0;i<s.length;i++)view.setUint8(o+i,s.charCodeAt(i))};
  write(0,'RIFF');view.setUint32(4,36+count*channelCount*2,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channelCount,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*channelCount*2,true);view.setUint16(32,channelCount*2,true);view.setUint16(34,16,true);write(36,'data');view.setUint32(40,count*channelCount*2,true);
  let p=44;for(let i=0;i<count;i++)for(let ch=0;ch<channelCount;ch++){const x=Math.max(-1,Math.min(1,channels[ch][i]||0));view.setInt16(p,x<0?x*32768:x*32767,true);p+=2}return new Blob([buffer],{type:'audio/wav'});
+}
+
+async function createPitchShiftedAudioFile(track,decoded,semitones){
+ const bridge=window.AndroidMedia;
+ if(!bridge?.createPitchShiftSession||!bridge?.processPitchShiftChunk||!bridge?.finishPitchShiftSession)throw new Error('Independent pitch engine is unavailable in this app build.');
+ if(decoded.duration>300)throw new Error('For device memory safety, apply pitch to audio sections of five minutes or less.');
+ const ratio=Math.pow(2,Math.max(-6,Math.min(6,semitones))/12),rate=48000;
+ const sourceLength=Math.max(1,Math.round(decoded.length*rate/decoded.sampleRate));
+ const left=decoded.getChannelData(0),right=decoded.numberOfChannels>1?decoded.getChannelData(1):left;
+ const session='vcspitch_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),chunks=[];
+ let total=0,started=false;
+ const decode64=value=>{const raw=atob(value),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return bytes};
+ try{
+  if(!bridge.createPitchShiftSession(session,ratio))throw new Error('Native pitch processor could not start.');
+  started=true;
+  const chunkFrames=96000;
+  for(let offset=0;offset<sourceLength;offset+=chunkFrames){
+   const count=Math.min(chunkFrames,sourceLength-offset),pcm=new Uint8Array(count*4),view=new DataView(pcm.buffer);
+   for(let n=0;n<count;n++){
+    const pos=(offset+n)*decoded.sampleRate/rate,base=Math.floor(pos),frac=pos-base;
+    for(let ch=0;ch<2;ch++){
+     const data=ch===0?left:right,a=data[Math.min(data.length-1,base)]||0,b=data[Math.min(data.length-1,base+1)]||0,value=Math.max(-1,Math.min(1,a+(b-a)*frac));
+     view.setInt16((n*2+ch)*2,value<0?value*32768:value*32767,true);
+    }
+   }
+   let binary='';for(let p=0;p<pcm.length;p+=24576)binary+=String.fromCharCode(...pcm.subarray(p,Math.min(pcm.length,p+24576)));
+   const encoded=bridge.processPitchShiftChunk(session,btoa(binary));
+   if(encoded){const bytes=decode64(encoded);chunks.push(bytes);total+=bytes.length;}
+   announce('audioProcessingStatus','Independent pitch processing: '+Math.round(Math.min(1,(offset+count)/sourceLength)*100)+'%.');
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  const tail=bridge.finishPitchShiftSession(session);started=false;
+  if(tail){const bytes=decode64(tail);chunks.push(bytes);total+=bytes.length;}
+ }finally{if(started)bridge.closePitchShiftSession?.(session)}
+ if(!total||total%4!==0)throw new Error('Pitch processor returned incomplete audio data.');
+ const bytes=new Uint8Array(total);let at=0;for(const chunk of chunks){bytes.set(chunk,at);at+=chunk.length}
+ const frames=total/4,view=new DataView(bytes.buffer),outLeft=new Float32Array(frames),outRight=new Float32Array(frames);
+ for(let i=0;i<frames;i++){outLeft[i]=view.getInt16(i*4,true)/32768;outRight[i]=view.getInt16(i*4+2,true)/32768}
+ const wav=encodeAudioWav([outLeft,outRight],rate),base=track.file.name.replace(/\\.[^.]+$/,'');
+ return new File([wav],base+'-pitch-shifted.wav',{type:'audio/wav'});
+}
+async function renderSelectedAudioCopy(track){
+ let decoded=await decodeSelectedAudio();
+ const semitones=Math.max(-6,Math.min(6,Number(track.pitch)||0));
+ if(semitones){const shifted=await createPitchShiftedAudioFile(track,decoded,semitones),C=window.AudioContext||window.webkitAudioContext,ctx=new C();try{decoded=await ctx.decodeAudioData(await shifted.arrayBuffer())}finally{await ctx.close()}}
+ const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)throw new Error('Offline audio rendering is not supported on this device.');
+ const trim=Math.max(0,Math.min(decoded.duration-.01,Number(track.trimIn)||0)),sourceDuration=Math.max(.05,Math.min(Number(track.duration)>0?Number(track.duration):decoded.duration-trim,decoded.duration-trim));
+ const speed=Math.max(.5,Math.min(2,Number(track.speed)||1)),duration=sourceDuration/speed,channels=Math.min(2,decoded.numberOfChannels),frames=Math.max(1,Math.ceil(duration*decoded.sampleRate));
+ const offline=new Offline(channels,frames,decoded.sampleRate),source=offline.createBufferSource(),low=offline.createBiquadFilter(),mid=offline.createBiquadFilter(),high=offline.createBiquadFilter(),compressor=offline.createDynamicsCompressor(),gain=offline.createGain();
+ source.buffer=decoded;source.playbackRate.value=speed;source.loop=!!track.loop;source.loopStart=trim;source.loopEnd=Math.min(decoded.duration,trim+sourceDuration);
+ low.type='lowshelf';low.frequency.value=120;low.gain.value=Number(track.eqLow)||0;mid.type='peaking';mid.frequency.value=1000;mid.Q.value=.8;mid.gain.value=Number(track.eqMid)||0;high.type='highshelf';high.frequency.value=6500;high.gain.value=Number(track.eqHigh)||0;
+ compressor.threshold.value=-20;compressor.knee.value=12;compressor.ratio.value=2;compressor.attack.value=.01;compressor.release.value=.18;
+ source.connect(low);low.connect(mid);mid.connect(high);if(track.kind==='voice'){high.connect(compressor);compressor.connect(gain)}else high.connect(gain);gain.connect(offline.destination);
+ const volume=Math.max(0,Math.min(2,Number(track.volume??100)/100)),fadeIn=Math.min(duration,Math.max(0,Number(track.fadeIn)||0)),fadeOut=Math.min(duration,Math.max(0,Number(track.fadeOut)||0));
+ gain.gain.setValueAtTime(fadeIn>0?0:volume,0);if(fadeIn>0)gain.gain.linearRampToValueAtTime(volume,fadeIn);
+ if(fadeOut>0){const start=Math.max(fadeIn,duration-fadeOut);gain.gain.setValueAtTime(volume,start);gain.gain.linearRampToValueAtTime(0,duration)}
+ if(track.loop){source.start(0,trim);source.stop(duration)}else source.start(0,trim,sourceDuration);
+ const rendered=await offline.startRendering(),data=[];for(let ch=0;ch<channels;ch++)data.push(new Float32Array(rendered.getChannelData(ch)));
+ return encodeAudioWav(data,rendered.sampleRate);
 }
 function findSilenceRanges(buffer){
  const rate=buffer.sampleRate,frame=Math.max(1,Math.round(rate*.02)),thresholdDb=-68+Math.max(0,Math.min(100,silenceSensitivity))*.25,threshold=Math.pow(10,thresholdDb/20),minFrames=Math.ceil(silenceMinimumDuration/.02),pad=Math.round(silenceSpeechPadding*rate),runs=[];let runStart=-1;
