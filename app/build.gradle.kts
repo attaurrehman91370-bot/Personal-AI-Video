@@ -1,4 +1,4 @@
-plugins { id("com.android.application") }
+plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
  namespace="com.personal.aivideostudio"
  compileSdk { version = release(37) { minorApiLevel = 0 } }
