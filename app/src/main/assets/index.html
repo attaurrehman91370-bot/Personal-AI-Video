@@ -1765,6 +1765,7 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
   if(exportStop&&!exportStop.hidden&&!exportStop.disabled){exportStop.click();announce('pageStatus','Video export cancellation requested. Press Back again after it stops to leave Export.');return true;}
   const exportPanel=document.getElementById('exportSettingsPanel');
   if(exportPanel&&!exportPanel.hidden){exportPanel.hidden=true;document.getElementById('openExportSettings')?.focus();announce('pageStatus','Export settings closed.');return true;}
+  if(activeEditorPage==='more'&&document.body.classList.contains('dashboard-stage')){showHome(true);document.querySelector('[data-home-nav="settings"]')?.focus();announce('pageStatus','Settings closed. Returned to the dashboard.');return true;}
   if(activeEditorPage==='edit'&&activeEditTool!=='edit'){const next=activeEditTool==='edit-menu'?'edit':'edit-menu';showEditToolPanel(next);(document.querySelector('[data-edit-open="split"]')||document.querySelector('.editor-tools button'))?.focus();announce('pageStatus',next==='edit'?'Edit submenu closed.':'Returned to the Edit tools.');return true;}
   if(activeEditorPage!=='edit'&&['audio','timeline','export','subtitles','ai','more'].includes(activeEditorPage)){
    activate('edit',false);showEditToolPanel('edit');(document.getElementById('tab-edit')||document.querySelector('.editor-tools button'))?.focus();announce('pageStatus','Returned to the main Edit workspace. Your project is still open.');return true;
