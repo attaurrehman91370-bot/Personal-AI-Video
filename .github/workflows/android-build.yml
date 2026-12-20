@@ -531,6 +531,11 @@ jobs:
       - name: Launch signed APK in Android emulator and verify Home Dashboard
         if: steps.signing.outputs.stable == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub's Ubuntu hosted runners do not expose KVM acceleration.
+          # The emulator runner already passes -accel off; explicitly allow
+          # Android Emulator's software CPU (TCG) backend so it can boot.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           arch: x86_64
