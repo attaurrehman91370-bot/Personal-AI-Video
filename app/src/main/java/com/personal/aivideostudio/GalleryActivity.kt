@@ -206,12 +206,12 @@ class GalleryActivity : Activity() {
             setBackgroundColor(Color.rgb(18, 18, 18))
         }
         countButton = Button(this).apply {
-            text = "Import 0 items"
+            text = "Import 0"
             textSize = 16f
             isAllCaps = false
             setTextColor(Color.BLACK)
             setBackgroundColor(Color.WHITE)
-            contentDescription = "Import 0 selected photos and 0 selected videos"
+            contentDescription = "Import 0"
             minHeight = 56
             setOnClickListener { returnSelection() }
         }
@@ -398,12 +398,9 @@ class GalleryActivity : Activity() {
     }
 
     private fun updateCount() {
-        val chosen = selected.mapNotNull { uri -> allItems.firstOrNull { it.uri == uri } }
-        val photoCount = chosen.count { !it.isVideo }
-        val videoCount = chosen.count { it.isVideo }
-        val total = photoCount + videoCount
-        countButton.text = "Import " + total + (if (total == 1) " item" else " items")
-        countButton.contentDescription = "Import " + total + " selected media items: " + photoCount + " photos and " + videoCount + " videos"
+        val total = selected.size
+        countButton.text = "Import " + total
+        countButton.contentDescription = "Import " + total
         countButton.isEnabled = selected.isNotEmpty()
         countButton.alpha = if (selected.isEmpty()) 0.55f else 1f
     }
