@@ -813,9 +813,7 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun cancelWhisperModelDownload() {
-            synchronized(rnnoiseSessions) { rnnoiseSessions.values.forEach { try { it.close() } catch (_: Throwable) {} }; rnnoiseSessions.clear() }
-        synchronized(pitchShiftSessions) { pitchShiftSessions.values.forEach { try { it.reset() } catch (_: Throwable) {} }; pitchShiftSessions.clear() }
-        WhisperModelManager.cancel()
+            WhisperModelManager.cancel()
         }
 
         @JavascriptInterface
@@ -1315,6 +1313,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        synchronized(rnnoiseSessions) { rnnoiseSessions.values.forEach { try { it.close() } catch (_: Throwable) {} }; rnnoiseSessions.clear() }
+        synchronized(pitchShiftSessions) { pitchShiftSessions.values.forEach { try { it.reset() } catch (_: Throwable) {} }; pitchShiftSessions.clear() }
         WhisperModelManager.cancel()
         whisperTranscriptionTask?.cancel(true)
         whisperExecutor.shutdownNow()
