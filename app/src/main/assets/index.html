@@ -951,6 +951,9 @@ body.editing-stage main>section[aria-label="Editing tool categories"] .editor-to
 body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button .tool-label{font-size:10px!important;color:#fff!important}
 body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true]{background:#fff!important;color:#000!important}
 body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-icon,body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-label{color:#000!important}
+body.dashboard-stage #homeScreen .home-empty-projects:not([hidden]){display:block!important;margin:14px 0!important;padding:18px 12px!important;color:#8e8e93!important;text-align:center!important;font-size:.9rem!important;background:#0c0c0f!important;border-radius:12px!important}
+body.editing-stage #masterSixTrackTimeline .master-track-content{position:relative!important}
+body.editing-stage #masterSixTrackTimeline .master-track-playhead{position:absolute!important;top:24px!important;bottom:4px!important;width:2px!important;z-index:40!important;pointer-events:none!important;background:#fff!important;box-shadow:0 0 2px #fff!important}
 </style></head>
 <body>
 
@@ -1617,8 +1620,9 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
     open.addEventListener('click',()=>{if(longPressTriggered){longPressTriggered=false;return;}activeSavedProjectId=record.id;const input=document.getElementById('projectFile');if(!input)return;const savedFile=new File([JSON.stringify(record.project)],'saved-project.json',{type:'application/json'});const transfer=new DataTransfer();transfer.items.add(savedFile);input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));activate('edit',true,'edit');announce('pageStatus','Project opened. Re-import its original media files if they are not currently linked.');});
     card.append(check,open,remove);grid.append(card);
    });
-   empty.hidden=true;syncRecentProjectSelection();
-  }catch(error){empty.hidden=true;announce('pageStatus','Saved projects could not be loaded: '+(error.message||'storage unavailable'));}
+   if(recentProjectRecords.length===0){empty.textContent='No recent projects yet. Create a new project to get started.';empty.hidden=false;}else{empty.hidden=true;}
+   syncRecentProjectSelection();
+  }catch(error){empty.textContent='Saved projects are temporarily unavailable. Try again.';empty.hidden=false;announce('pageStatus','Saved projects could not be loaded: '+(error.message||'storage unavailable'));}
  }
  function syncRecentProjectSelection(){
   const selectAll=home.querySelector('#selectAllProjects'),bottom=home.querySelector('#recentProjectsBottomBar'),checks=[...home.querySelectorAll('.recent-project-select')];
@@ -1918,7 +1922,7 @@ function renderPreviewTimeline(){
  const nativeDuration=nativePreviewActive&&window.AndroidMedia?Number(window.AndroidMedia.duration?.()||0)/1000:0;
  const total=nativeDuration||(scenePlan.length?scenePlan.reduce((sum,sc)=>sum+Math.max(.1,Number(sc.duration)||5)/(sc.type==='video'?Math.max(.25,Math.min(4,Number(sc.speed)||1)):1),0):(activePreviewType==='video'&&previewVideoElement&&Number.isFinite(previewVideoElement.duration)?previewVideoElement.duration:0));
  const currentTime=activePreviewType==='video'?(nativePreviewActive&&window.AndroidMedia?Number(window.AndroidMedia.currentPosition?.()||0)/1000:(previewVideoElement?.currentTime||0)):(scenePlan.slice(0,selectedTimelineScene).reduce((sum,sc)=>sum+Number(sc.duration||0),0));
- seek.disabled=!(total>0);seek.max='1000';seek.value=String(total>0?Math.round(Math.min(1,currentTime/total)*1000):0);
+ seek.disabled=!(total>0);seek.max='1000';seek.value=String(total>0?Math.round(Math.min(1,currentTime/total)*1000):0);window.updateMasterTimelinePlayhead?.();
  label.textContent=scenePlan.length?scenePlan.length+' timeline clip(s)':'Video playback timeline';
  time.textContent=formatPreviewClock(currentTime)+' / '+formatPreviewClock(total||activeDuration);
  if(scenePlan.length){
@@ -1974,13 +1978,13 @@ function showVideoClip(i){
   const r=$('preview').getBoundingClientRect();window.AndroidMedia.showPlayer(uri,r.left,r.top,r.width,r.height);const previewSpeedScene=scenePlan[selectedTimelineScene]?.type==='video'&&resolveTimelineVideoIndex(scenePlan[selectedTimelineScene])===currentVideoIndex?scenePlan[selectedTimelineScene]:scenePlan.find(s=>s.type==='video'&&resolveTimelineVideoIndex(s)===currentVideoIndex);window.AndroidMedia.setPlaybackSpeed?.(previewSpeedScene?Math.max(.25,Math.min(4,Number(previewSpeedScene.speed)||1)):1);window.AndroidMedia.setPlaybackVolume?.((Number(previewSpeedScene?.audioVolume??100)||0)/100);
   button.disabled=false;button.textContent='▶ Play';button.setAttribute('aria-label','Play video preview');
   renderVideoTimeline();
-  nativeTimelineTimer=setInterval(()=>{if(!nativePreviewActive||!window.AndroidMedia)return;const duration=Number(window.AndroidMedia.duration?.()||0)/1000,position=Number(window.AndroidMedia.currentPosition?.()||0)/1000,seek=$('previewTimelineSeek');if(duration>0&&seek){seek.disabled=false;seek.value=String(Math.round(Math.min(1,position/duration)*1000));$('previewTimelineLabel').textContent='Video playback timeline';$('previewTimelineTime').textContent=formatPreviewClock(position)+' / '+formatPreviewClock(duration)}},250);
+  nativeTimelineTimer=setInterval(()=>{if(!nativePreviewActive||!window.AndroidMedia)return;const duration=Number(window.AndroidMedia.duration?.()||0)/1000,position=Number(window.AndroidMedia.currentPosition?.()||0)/1000,seek=$('previewTimelineSeek');if(duration>0&&seek){seek.disabled=false;seek.value=String(Math.round(Math.min(1,position/duration)*1000));window.updateMasterTimelinePlayhead?.();$('previewTimelineLabel').textContent='Video playback timeline';$('previewTimelineTime').textContent=formatPreviewClock(position)+' / '+formatPreviewClock(duration)}},250);
   announce('sceneAnnouncement','Native video preview loading: '+file.name+'. Use Play to start playback.');return;
  }
  nativePreviewActive=false;window.AndroidMedia?.hidePlayer();
  videoPreviewUrl=URL.createObjectURL(file);
  const v=document.createElement('video');v.src=videoPreviewUrl;v.preload='metadata';v.playsInline=true;v.controls=false;v.style.cssText='width:100%;height:100%;object-fit:contain';v.setAttribute('aria-label','Video preview: '+file.name);
- v.onloadedmetadata=()=>{announce('sceneAnnouncement','Video '+(currentVideoIndex+1)+' of '+videoFiles.length+': '+file.name+'. Duration '+(Number.isFinite(v.duration)?v.duration.toFixed(1)+' seconds':'unknown')+'.');renderPreviewTimeline()};v.ontimeupdate=()=>{const seek=$('previewTimelineSeek');if(seek&&Number.isFinite(v.duration)&&v.duration>0){seek.value=String(Math.round(v.currentTime/v.duration*1000));$('previewTimelineTime').textContent=formatPreviewClock(v.currentTime)+' / '+formatPreviewClock(v.duration)}};
+ v.onloadedmetadata=()=>{announce('sceneAnnouncement','Video '+(currentVideoIndex+1)+' of '+videoFiles.length+': '+file.name+'. Duration '+(Number.isFinite(v.duration)?v.duration.toFixed(1)+' seconds':'unknown')+'.');renderPreviewTimeline()};v.ontimeupdate=()=>{const seek=$('previewTimelineSeek');if(seek&&Number.isFinite(v.duration)&&v.duration>0){seek.value=String(Math.round(v.currentTime/v.duration*1000));window.updateMasterTimelinePlayhead?.();$('previewTimelineTime').textContent=formatPreviewClock(v.currentTime)+' / '+formatPreviewClock(v.duration)}};
  v.onplay=()=>{button.textContent='Ⅱ Pause';button.setAttribute('aria-label','Pause video preview')};v.onpause=()=>{button.textContent='▶ Play';button.setAttribute('aria-label','Play video preview')};v.onended=()=>{button.textContent='▶ Replay'};
  const previewSpeedScene=scenePlan.find(s=>s.type==='video'&&resolveTimelineVideoIndex(s)===currentVideoIndex);v.playbackRate=previewSpeedScene?Math.max(.25,Math.min(4,Number(previewSpeedScene.speed)||1)):1;v.volume=Math.max(0,Math.min(1,Number(previewSpeedScene?.audioVolume??100)/100));
  $('preview').append(v);previewVideoElement=v;button.disabled=false;button.textContent='▶ Play';button.setAttribute('aria-label','Play video preview');
@@ -2958,6 +2962,14 @@ function renderMasterSixTrackTimeline(host){
   row.append(label,lane);content.append(row);
  });
  const seek=$('previewTimelineSeek');
+ if(seek){
+  content.style.position='relative';
+  const playhead=document.createElement('div');playhead.className='master-track-playhead';playhead.setAttribute('aria-hidden','true');
+  content.append(playhead);seek._vcsMasterPlayhead=playhead;seek._vcsMasterPlayheadWidth=width;
+  window.updateMasterTimelinePlayhead=()=>{const line=seek._vcsMasterPlayhead;if(!line)return;const maximum=Math.max(1,Number(seek.max)||1000),value=Math.max(0,Math.min(maximum,Number(seek.value)||0)),timelineWidth=Number(seek._vcsMasterPlayheadWidth)||width;line.style.left=(76+value/maximum*timelineWidth)+'px';};
+  if(!seek._vcsMasterPlayheadBound){seek.addEventListener('input',()=>window.updateMasterTimelinePlayhead?.());seek.addEventListener('change',()=>window.updateMasterTimelinePlayhead?.());seek._vcsMasterPlayheadBound=true;}
+  window.updateMasterTimelinePlayhead();
+ }
  if(seek&&!document.getElementById('masterPlayheadControls')){
   const controls=document.createElement('div');controls.id='masterPlayheadControls';controls.className='master-playhead-controls';controls.setAttribute('role','group');controls.setAttribute('aria-label','Accessible playhead movement');
   [[-1,'Move playhead backward 1 second'],[-.1,'Move playhead backward 0.1 seconds'],[.1,'Move playhead forward 0.1 seconds'],[1,'Move playhead forward 1 second']].forEach(([seconds,label])=>{const button=document.createElement('button');button.type='button';button.textContent=(seconds>0?'+':'')+seconds+'s';button.setAttribute('aria-label',label);button.addEventListener('click',()=>{const current=Number(seek.value)||0,maximum=Number(seek.max)||1000,delta=seconds/total*maximum;seek.value=String(Math.max(0,Math.min(maximum,current+delta)));seek.dispatchEvent(new Event('input',{bubbles:true}));seek.dispatchEvent(new Event('change',{bubbles:true}));announce('timelineSummary',label+'. Playhead '+formatTime((Number(seek.value)/maximum)*total)+'.');window.AndroidMedia?.hapticFeedback?.('tick');});controls.append(button);});
