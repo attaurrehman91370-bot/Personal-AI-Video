@@ -1049,7 +1049,7 @@ body.editing-stage .bottom-nav{display:none!important}
 <button id="moveSceneDown" type="button">Move selected scene down</button>
 <button id="duplicateScene" type="button">Duplicate selected scene</button>
 <button id="deleteScene" type="button">Delete selected scene</button>
-<button id="splitScene" type="button">Split selected scene in half</button>
+<button id="splitScene" type="button">Split selected clip at playhead</button>
 </div>
 <p class="help">Select a scene in the list below. You can reorder, duplicate, delete, split, preview, or change its image using buttons and selectors. No drag gesture is required.</p>
 <div id="timelineSummary" class="status" role="status" aria-live="polite">Upload images and audio to create a timeline.</div>
@@ -1808,9 +1808,9 @@ function showVideoClip(i){
  if(videoPreviewUrl){URL.revokeObjectURL(videoPreviewUrl);videoPreviewUrl=null}
  const file=videoFiles[currentVideoIndex],uri=nativeUriForVideo(file),button=$('videoPlayToggle');
  $('preview').innerHTML='';$('preview').setAttribute('aria-label','Video preview: '+file.name);
- if(uri&&window.AndroidMedia&&!scenePlan.some(s=>s.type==='video'&&resolveTimelineVideoIndex(s)===currentVideoIndex&&(s.flipX||s.flipY||Number(s.rotation)||Number(s.cropScale)!==0&&Number(s.cropScale)!==1||s.animationPreset))){
+ if(uri&&window.AndroidMedia&&!scenePlan.some(s=>s.type==='video'&&resolveTimelineVideoIndex(s)===currentVideoIndex&&(s.flipX||s.flipY||Number(s.rotation)||s.cropScale!=null&&Number(s.cropScale)!==1||s.animationPreset))){
   nativePreviewActive=true;nativePreviewPlaying=false;
-  const r=$('preview').getBoundingClientRect();window.AndroidMedia.showPlayer(uri,r.left,r.top,r.width,r.height);const previewSpeedScene=scenePlan.find(s=>s.type==='video'&&resolveTimelineVideoIndex(s)===currentVideoIndex);window.AndroidMedia.setPlaybackSpeed?.(previewSpeedScene?Math.max(.25,Math.min(4,Number(previewSpeedScene.speed)||1)):1);window.AndroidMedia.setPlaybackVolume?.((Number(previewSpeedScene?.audioVolume??100)||0)/100);
+  const r=$('preview').getBoundingClientRect();window.AndroidMedia.showPlayer(uri,r.left,r.top,r.width,r.height);const previewSpeedScene=scenePlan[selectedTimelineScene]?.type==='video'&&resolveTimelineVideoIndex(scenePlan[selectedTimelineScene])===currentVideoIndex?scenePlan[selectedTimelineScene]:scenePlan.find(s=>s.type==='video'&&resolveTimelineVideoIndex(s)===currentVideoIndex);window.AndroidMedia.setPlaybackSpeed?.(previewSpeedScene?Math.max(.25,Math.min(4,Number(previewSpeedScene.speed)||1)):1);window.AndroidMedia.setPlaybackVolume?.((Number(previewSpeedScene?.audioVolume??100)||0)/100);
   button.disabled=false;button.textContent='▶ Play';button.setAttribute('aria-label','Play video preview');
   renderVideoTimeline();
   nativeTimelineTimer=setInterval(()=>{if(!nativePreviewActive||!window.AndroidMedia)return;const duration=Number(window.AndroidMedia.duration?.()||0)/1000,position=Number(window.AndroidMedia.currentPosition?.()||0)/1000,seek=$('previewTimelineSeek');if(duration>0&&seek){seek.disabled=false;seek.value=String(Math.round(Math.min(1,position/duration)*1000));$('previewTimelineLabel').textContent='Video playback timeline';$('previewTimelineTime').textContent=formatPreviewClock(position)+' / '+formatPreviewClock(duration)}},250);
@@ -2283,7 +2283,7 @@ async function runVideoExportInternal(){
  let width,height;if(pair[0]>=pair[1]){width=long;height=Math.round(long*pair[1]/pair[0])}else{height=long;width=Math.round(long*pair[0]/pair[1])}width=Math.max(2,Math.floor(width/2)*2);height=Math.max(2,Math.floor(height/2)*2);
  const fps=Number($('exportFps')?.value)||30,quality=$('exportQuality')?.value||'high',pixelRate=width*height*fps,baseBitrate=15000000*(width*height/(1920*1080)),bitrate=Math.round(Math.min(18000000,Math.max(3000000,baseBitrate*(fps/30)*(quality==='standard'?.8:quality==='maximum'?1.2:1))));
  // Native Media3 path handles photo/video timelines when no separately imported audio layers are present.
- const visualFx=readVisualEffects(),hasSceneTransform=scenes.some(sc=>sc.flipX||sc.flipY||Number(sc.rotation)||Number(sc.cropScale)!==0&&Number(sc.cropScale)!==1||sc.animationPreset),hasVisualTreatment=hasSceneTransform||visualFx.brightness!==100||visualFx.contrast!==100||visualFx.saturation!==100||visualFx.warmth!==0||visualFx.blur!==0||visualFx.vignette!==0||(($('filterPreset')?.value||'none')!=='none')||!!$('titleText')?.value?.trim()||subtitleCues.length>0||keyframes.length>0||aiCutoutCanvases.size>0||!!replacementBackgroundImage||!!replacementBackgroundFileName||!!$('chromaEnabled')?.checked||!!$('aiObjectMotion')?.checked||($('transition')?.value||'fade')!=='cut'||(scenes.some(scene=>scene.type!=='video')&&($('motion')?.value||'kenburns')!=='static');
+ const visualFx=readVisualEffects(),hasSceneTransform=scenes.some(sc=>sc.flipX||sc.flipY||Number(sc.rotation)||sc.cropScale!=null&&Number(sc.cropScale)!==1||sc.animationPreset),hasVisualTreatment=hasSceneTransform||visualFx.brightness!==100||visualFx.contrast!==100||visualFx.saturation!==100||visualFx.warmth!==0||visualFx.blur!==0||visualFx.vignette!==0||(($('filterPreset')?.value||'none')!=='none')||!!$('titleText')?.value?.trim()||subtitleCues.length>0||keyframes.length>0||aiCutoutCanvases.size>0||!!replacementBackgroundImage||!!replacementBackgroundFileName||!!$('chromaEnabled')?.checked||!!$('aiObjectMotion')?.checked||($('transition')?.value||'fade')!=='cut'||(scenes.some(scene=>scene.type!=='video')&&($('motion')?.value||'kenburns')!=='static');
  if(window.AndroidMedia&&window.AndroidMedia.startNativeExport&&!hasVisualTreatment){
   const nativeClips=scenes.map(scene=>{
    const file=scene.type==='video'?videoFiles[resolveTimelineVideoIndex(scene)]:files[scene.imageIndex];
