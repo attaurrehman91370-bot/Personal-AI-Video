@@ -1349,7 +1349,7 @@ try{
   else if(keyframePanel){document.body.classList.remove('keyframe-sheet-open');keyframePanel.removeAttribute('aria-modal');keyframePanel.removeAttribute('role');}
   if(editToolbar)editToolbar.hidden=false;
   if(editToolSubmenu){
-   editToolSubmenu.hidden=tool==='edit';
+   editToolSubmenu.hidden=tool==='edit'||tool==='keyframes';
    const menu=editToolSubmenu.querySelector('[data-edit-menu]');
    if(menu)menu.hidden=tool!=='edit-menu';
    editToolSubmenu.querySelectorAll('[data-edit-panel]').forEach(panel=>panel.hidden=panel.dataset.editPanel!==tool);
