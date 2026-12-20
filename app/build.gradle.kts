@@ -44,7 +44,7 @@ dependencies {
  implementation("androidx.media3:media3-ui:1.9.4")
  implementation("androidx.media3:media3-transformer:1.9.4")
  implementation("androidx.media3:media3-effect:1.9.4")
- implementation("cn.enaium.rnnoise:rnnoise-kmp:1.0.2")
+ implementation("cn.enaium.rnnoise:rnnoise-kmp:1.0.2-fixed.0.2.0")
  implementation("com.google.mlkit:image-labeling:17.0.9")
  implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4")
  implementation("org.apache.commons:commons-compress:1.27.1")
