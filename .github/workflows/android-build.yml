@@ -377,6 +377,7 @@ jobs:
       - name: Validate Edit tools, animation allocation and update release gate
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
           html = Path("app/src/main/assets/index.html").read_text(encoding="utf-8")
           required = [
