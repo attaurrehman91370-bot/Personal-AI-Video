@@ -645,6 +645,24 @@ class MainActivity : ComponentActivity() {
                 reportAppUpdateStatus("Update link was rejected because it is not a trusted Vision Craft Studio release.")
                 return false
             }
+            if (updateDownloadId >= 0L) {
+                val downloadManager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                var existingStatus = -1
+                downloadManager.query(DownloadManager.Query().setFilterById(updateDownloadId))?.use {
+                    if (it.moveToFirst()) existingStatus = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                }
+                when (existingStatus) {
+                    DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED -> {
+                        reportAppUpdateStatus("An update download is already active. Android will continue it when the connection is available.")
+                        return true
+                    }
+                    DownloadManager.STATUS_SUCCESSFUL -> {
+                        handleUpdateDownloadStatus(updateDownloadId)
+                        return true
+                    }
+                    DownloadManager.STATUS_FAILED -> clearUpdateDownloadId()
+                }
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
                 runOnUiThread {
                     reportAppUpdateStatus("Allow Vision Craft Studio to install updates, then tap Download and Install again.")
