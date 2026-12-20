@@ -206,3 +206,15 @@ A private, accessible Android editor with a CapCut-inspired workflow. Priorities
 
 ## Engineering rule
 Do not label a feature complete until it is implemented, built, and tested. A successful CI APK build proves compilation only; it does not prove device playback or long-export reliability.
+
+
+## Edit tools implementation (code committed; CI validation pending)
+- [~] Dedicated Edit submenu: Split, Volume, Animation, Speed, Transform, Delete.
+- [~] Playhead-based split with automatic selection of the forward segment; Delete reuses the existing contiguous timeline recalculation for ripple deletion.
+- [~] Per-clip volume and 0.25x-step speed controls, persisted on each scene and routed to preview/export.
+- [~] Transform controls: horizontal/vertical flip, 90-degree rotation, crop scaling. Scenes requiring visual transforms route through browser export rather than silently losing edits in native export.
+- [~] Locked animation allocation: In 33, Out 33, Combo 34, with Documentary/Islamic/Nature category counts. Presets are stored per scene and applied in preview and browser export.
+- [~] Native preview volume bridge added; existing Android Back callback reused for submenu navigation.
+- [~] Signed installable APK/AAB publishing now requires a manual workflow dispatch with `publish_release=true`. Ordinary validation runs no longer assemble or publish APKs. Package ID and stable signing configuration remain unchanged.
+- [ ] Complete JavaScript syntax, Edit contract, lint, unit-test and Kotlin compilation CI checks.
+- [ ] Physical-device TalkBack, preview and export playback validation remain pending.
