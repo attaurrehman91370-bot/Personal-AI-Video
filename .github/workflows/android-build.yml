@@ -362,7 +362,7 @@ jobs:
           missing += [x for x in required_kotlin if x not in kotlin]
           if "android.permission.REQUEST_INSTALL_PACKAGES" not in manifest:
               missing.append("REQUEST_INSTALL_PACKAGES manifest permission")
-          if "uses: softprops/action-gh-release@v2" not in workflow or "github.event_name == 'push'" not in workflow or "contents: write" not in workflow:
+          if "uses: softprops/action-gh-release@v2" not in workflow or "workflow_dispatch" not in workflow or "inputs.publish_release == true" not in workflow or "contents: write" not in workflow:
               missing.append("release must publish only after successful main-branch CI")
           if "Vision-Craft-Studio.apk" not in workflow or "version.json" not in workflow:
               missing.append("release APK and version metadata assets")
