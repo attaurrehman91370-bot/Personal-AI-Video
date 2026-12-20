@@ -2,7 +2,7 @@
 
 ## rnnoise-kmp
 
-The Android audio noise-reduction integration uses [rnnoise-kmp](https://github.com/Enaium/rnnoise-kmp), version 1.0.2.
+The Android audio noise-reduction integration uses [rnnoise-kmp](https://github.com/Enaium/rnnoise-kmp), version 1.0.2-fixed.0.2.0.
 
 Copyright (c) 2026 Enaium
 
