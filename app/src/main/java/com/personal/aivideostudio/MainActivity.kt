@@ -64,6 +64,8 @@ import androidx.media3.ui.PlayerView
 import androidx.media3.ui.AspectRatioFrameLayout
 import org.json.JSONArray
 import org.json.JSONObject
+import cn.enaium.rnnoise.createRnnoise
+import cn.enaium.rnnoise.Rnnoise
 import java.io.OutputStream
 
 @UnstableApi
@@ -87,6 +89,7 @@ class MainActivity : ComponentActivity() {
     private val whisperExecutor = Executors.newSingleThreadExecutor()
     @Volatile private var whisperTranscriptionTask: Future<*>? = null
     @Volatile private var whisperTaskGeneration = 0L
+    private val rnnoiseSessions = HashMap<String, Rnnoise>()
     private val nativeMediaUriByName = HashMap<String, String>()
     private val persistableNativeMediaUriByName = HashMap<String, String>()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -482,6 +485,50 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun getAppVersionName(): String = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        @JavascriptInterface
+        fun createNoiseReductionSession(sessionId: String): Boolean {
+            if (!sessionId.matches(Regex("^[a-zA-Z0-9_-]{1,64}$"))) return false
+            return try {
+                synchronized(rnnoiseSessions) {
+                    rnnoiseSessions.remove(sessionId)?.close()
+                    rnnoiseSessions[sessionId] = createRnnoise()
+                }
+                true
+            } catch (_: Throwable) { false }
+        }
+
+        @JavascriptInterface
+        fun processNoiseReductionChunk(sessionId: String, inputBase64: String): String {
+            if (inputBase64.length > 1_500_000) return ""
+            val denoiser = synchronized(rnnoiseSessions) { rnnoiseSessions[sessionId] } ?: return ""
+            return try {
+                val bytes = Base64.decode(inputBase64, Base64.NO_WRAP)
+                if (bytes.size % 4 != 0) return ""
+                val input = FloatArray(bytes.size / 4)
+                java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(input)
+                val output = FloatArray(input.size)
+                val frameSize = denoiser.frameSize
+                var offset = 0
+                while (offset < input.size) {
+                    val frameIn = FloatArray(frameSize)
+                    val frameOut = FloatArray(frameSize)
+                    val count = minOf(frameSize, input.size - offset)
+                    input.copyInto(frameIn, 0, offset, offset + count)
+                    denoiser.processFrame(frameIn, frameOut)
+                    frameOut.copyInto(output, offset, 0, count)
+                    offset += count
+                }
+                val outBytes = java.nio.ByteBuffer.allocate(output.size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                output.forEach { outBytes.putFloat(it.coerceIn(-1f, 1f)) }
+                Base64.encodeToString(outBytes.array(), Base64.NO_WRAP)
+            } catch (_: Throwable) { "" }
+        }
+
+        @JavascriptInterface
+        fun closeNoiseReductionSession(sessionId: String) {
+            synchronized(rnnoiseSessions) { rnnoiseSessions.remove(sessionId)?.close() }
+        }
+
 
         @JavascriptInterface
         fun startUpdateDownload(downloadUrl: String): Boolean {
