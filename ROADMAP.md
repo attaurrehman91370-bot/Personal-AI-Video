@@ -226,7 +226,7 @@ Do not label a feature complete until it is implemented, built, and tested. A su
 - [x] First implementation pass: simplify dashboard to New Project, Recent Projects and Edit/Recent/Settings navigation; hide Select All and Delete All controls when there are no saved projects; show saved projects in a three-column gallery.
 - [x] First Editor presentation pass: correct top-bar order to Back, resolution/FPS and Export; remove permanent Quick Edit and Previous/Next image controls; keep preview above the lower timeline and fixed horizontal icon+label tool strip.
 - [ ] Verify the branch build with Android CI and resolve any failures.
-- [ ] Inspect the actual six-track timeline implementation and connect/complete its visible six lanes if missing.
+- [x] Inspect the timeline renderer and align the six visible lanes to the approved order: Video, PiP Overlay, Voiceover, Music, SFX, Text. Empty PiP lane stays empty until actual PiP clips are supported; no fake clip is shown.
 - [ ] Compare dashboard and editor screenshots on a physical Android device; visual/device verification is pending.
 - [ ] Continue tool-by-tool only after the shell layout is accepted.
 
