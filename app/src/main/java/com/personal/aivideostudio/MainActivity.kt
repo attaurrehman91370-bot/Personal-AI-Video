@@ -313,7 +313,7 @@ class MainActivity : ComponentActivity() {
             override fun onPageFinished(view: WebView, url: String) {
                 android.util.Log.i("VCS_DASHBOARD", "WebView page finished: " + url)
                 view.evaluateJavascript(
-                    "(function(){return JSON.stringify({ready:document.readyState,title:document.title,home:!!document.getElementById('homeScreen'),newProject:!!document.querySelector('[data-home-action=\\\"new\\\"]'),bodyClass:document.body.className,htmlLength:document.documentElement.outerHTML.length})})()"
+                    """(function(){return 'ready='+document.readyState+';home='+!!document.getElementById('homeScreen')+';newProject='+!!document.querySelector('[data-home-action=new]')+';title='+document.title})()"""
                 ) { result -> android.util.Log.i("VCS_DASHBOARD", "Dashboard DOM status: " + result) }
             }
 
