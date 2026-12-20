@@ -306,6 +306,23 @@ class MainActivity : ComponentActivity() {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
         web.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                android.util.Log.i("VCS_DASHBOARD", "WebView page started: " + url)
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                android.util.Log.i("VCS_DASHBOARD", "WebView page finished: " + url)
+                view.evaluateJavascript(
+                    "(function(){return JSON.stringify({ready:document.readyState,title:document.title,home:!!document.getElementById('homeScreen'),newProject:!!document.querySelector('[data-home-action=\\\"new\\\"]'),bodyClass:document.body.className,htmlLength:document.documentElement.outerHTML.length})})()"
+                ) { result -> android.util.Log.i("VCS_DASHBOARD", "Dashboard DOM status: " + result) }
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (request.isForMainFrame) {
+                    android.util.Log.e("VCS_DASHBOARD", "Main-frame load error " + error.errorCode + ": " + error.description)
+                }
+            }
+
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): android.webkit.WebResourceResponse? =
                 loader.shouldInterceptRequest(r.url)
 
@@ -344,6 +361,16 @@ class MainActivity : ComponentActivity() {
         web.addJavascriptInterface(SaveBridge(), "AndroidSave")
         web.addJavascriptInterface(NativeMediaBridge(), "AndroidMedia")
         web.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: android.webkit.ConsoleMessage): Boolean {
+                val line = "JS " + message.messageLevel() + ": " + message.message() + " (" + message.sourceId() + ":" + message.lineNumber() + ")"
+                if (message.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+                    android.util.Log.e("VCS_DASHBOARD", line)
+                } else {
+                    android.util.Log.d("VCS_DASHBOARD", line)
+                }
+                return true
+            }
+
             override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
                 chooser?.onReceiveValue(null)
                 chooser = cb
