@@ -553,19 +553,37 @@ jobs:
             set -eu
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell pm grant com.personal.aivideostudio android.permission.POST_NOTIFICATIONS || true
+            adb logcat -c
             adb shell am force-stop com.personal.aivideostudio
             adb shell am start -n com.personal.aivideostudio/.MainActivity
-            sleep 12
-            adb shell uiautomator dump /sdcard/vcs-launch-window.xml
-            adb pull /sdcard/vcs-launch-window.xml vcs-launch-window.xml
+            dashboard_ready=false
+            for attempt in $(seq 1 30); do
+              if adb logcat -d -s VCS_DASHBOARD:I VCS_DASHBOARD:E | grep -q 'Dashboard DOM status:.*newProject.*true'; then
+                dashboard_ready=true
+                break
+              fi
+              sleep 2
+            done
+            adb shell uiautomator dump /sdcard/vcs-launch-window.xml || true
+            adb pull /sdcard/vcs-launch-window.xml vcs-launch-window.xml || true
             adb shell screencap -p /sdcard/vcs-launch-screen.png
             adb pull /sdcard/vcs-launch-screen.png vcs-launch-screen.png
-            grep -q 'New Project' vcs-launch-window.xml
+            adb logcat -d -v time > vcs-launch-logcat.txt
+            if [ "$dashboard_ready" != "true" ]; then
+              echo "FAIL: WebView did not report a rendered New Project dashboard within 60 seconds."
+              grep -E 'VCS_DASHBOARD|AndroidRuntime|ANR|not responding|chromium' vcs-launch-logcat.txt | tail -n 160 || true
+              exit 1
+            fi
+            if ! grep -q 'New Project' vcs-launch-window.xml; then
+              echo "FAIL: dashboard DOM rendered, but Android accessibility hierarchy did not expose New Project."
+              grep -E 'VCS_DASHBOARD|AndroidRuntime|ANR|not responding|chromium' vcs-launch-logcat.txt | tail -n 160 || true
+              exit 1
+            fi
             if grep -Eq 'Audio Studio|Privacy note' vcs-launch-window.xml; then
               echo "FAIL: editor controls or privacy footer are visible on the launch screen."
               exit 1
             fi
-            echo "PASS: debug APK launches directly to the Home Dashboard."
+            echo "PASS: debug APK rendered the Home Dashboard and exposed New Project to Android accessibility."
       - name: Build signed update APK and release bundle
         if: steps.signing.outputs.stable == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         env:
@@ -595,19 +613,37 @@ jobs:
             set -euo pipefail
             adb install -r app/build/outputs/apk/release/app-release.apk
             adb shell pm grant com.personal.aivideostudio android.permission.POST_NOTIFICATIONS || true
+            adb logcat -c
             adb shell am force-stop com.personal.aivideostudio
             adb shell am start -n com.personal.aivideostudio/.MainActivity
-            sleep 12
-            adb shell uiautomator dump /sdcard/vcs-launch-window.xml
-            adb pull /sdcard/vcs-launch-window.xml vcs-launch-window.xml
+            dashboard_ready=false
+            for attempt in $(seq 1 30); do
+              if adb logcat -d -s VCS_DASHBOARD:I VCS_DASHBOARD:E | grep -q 'Dashboard DOM status:.*newProject.*true'; then
+                dashboard_ready=true
+                break
+              fi
+              sleep 2
+            done
+            adb shell uiautomator dump /sdcard/vcs-launch-window.xml || true
+            adb pull /sdcard/vcs-launch-window.xml vcs-launch-window.xml || true
             adb shell screencap -p /sdcard/vcs-launch-screen.png
             adb pull /sdcard/vcs-launch-screen.png vcs-launch-screen.png
-            grep -q 'New Project' vcs-launch-window.xml
+            adb logcat -d -v time > vcs-launch-logcat.txt
+            if [ "$dashboard_ready" != "true" ]; then
+              echo "FAIL: WebView did not report a rendered New Project dashboard within 60 seconds."
+              grep -E 'VCS_DASHBOARD|AndroidRuntime|ANR|not responding|chromium' vcs-launch-logcat.txt | tail -n 160 || true
+              exit 1
+            fi
+            if ! grep -q 'New Project' vcs-launch-window.xml; then
+              echo "FAIL: dashboard DOM rendered, but Android accessibility hierarchy did not expose New Project."
+              grep -E 'VCS_DASHBOARD|AndroidRuntime|ANR|not responding|chromium' vcs-launch-logcat.txt | tail -n 160 || true
+              exit 1
+            fi
             if grep -Eq 'Audio Studio|Privacy note' vcs-launch-window.xml; then
               echo "FAIL: editor controls or privacy footer are visible on the launch screen."
               exit 1
             fi
-            echo "PASS: signed APK launches directly to the Home Dashboard."
+            echo "PASS: signed APK rendered the Home Dashboard and exposed New Project to Android accessibility."
       - name: Upload Android emulator launch screenshot
         if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true))
         uses: actions/upload-artifact@v4
