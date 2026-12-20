@@ -550,7 +550,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           script: |
-            set -euo pipefail
+            set -eu
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell pm grant com.personal.aivideostudio android.permission.POST_NOTIFICATIONS || true
             adb shell am force-stop com.personal.aivideostudio
