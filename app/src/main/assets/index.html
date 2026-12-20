@@ -2204,7 +2204,7 @@ function drawVideoExportFrame(ctx,video,width,height,scene=null,elapsed=0,durati
  const fx=readVisualEffects(),vw=video.videoWidth||width,vh=video.videoHeight||height;
  const scale=Math.max(width/vw,height/vh),dw=vw*scale,dh=vh*scale,anim=animationMotionForScene(scene,elapsed,duration)||{zoom:100,rotation:0,posX:0,posY:0,opacity:100};
  ctx.save();ctx.filter=`brightness(${fx.brightness}%) contrast(${fx.contrast}%) saturate(${fx.saturation}%) blur(${fx.blur}px)`;
- ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);ctx.translate(width/2+anim.posX*width/300,height/2+anim.posY*height/300);ctx.rotate((Number(scene?.rotation)||0)+anim.rotation*Math.PI/180);ctx.scale(anim.zoom/100*(Number(scene?.cropScale)||1)*(scene?.flipX?-1:1),anim.zoom/100*(Number(scene?.cropScale)||1)*(scene?.flipY?-1:1));ctx.globalAlpha=anim.opacity/100;ctx.drawImage(video,-dw/2,-dh/2,dw,dh);ctx.restore();
+ ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);ctx.translate(width/2+anim.posX*width/300,height/2+anim.posY*height/300);ctx.rotate(((Number(scene?.rotation)||0)+anim.rotation)*Math.PI/180);ctx.scale(anim.zoom/100*(Number(scene?.cropScale)||1)*(scene?.flipX?-1:1),anim.zoom/100*(Number(scene?.cropScale)||1)*(scene?.flipY?-1:1));ctx.globalAlpha=anim.opacity/100;ctx.drawImage(video,-dw/2,-dh/2,dw,dh);ctx.restore();
  if(fx.warmth>0){ctx.save();ctx.globalAlpha=fx.warmth/100*.22;ctx.fillStyle='#ff9b45';ctx.fillRect(0,0,width,height);ctx.restore()}
  if(fx.vignette>0){ctx.save();const g=ctx.createRadialGradient(width/2,height/2,Math.min(width,height)*.18,width/2,height/2,Math.max(width,height)*.72);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${fx.vignette/100*.82})`);ctx.fillStyle=g;ctx.fillRect(0,0,width,height);ctx.restore()}
 }
