@@ -16,6 +16,25 @@ if [ "$boot_completed" != "true" ]; then
   exit 1
 fi
 
+# sys.boot_completed can become 1 before Android's package and activity
+# services are ready. Wait for both before installing or launching the APK.
+wait_for_android_service() {
+  service_name="$1"
+  for attempt in $(seq 1 150); do
+    if adb shell service check "$service_name" 2>/dev/null | grep -q "found"; then
+      echo "Android service ready: $service_name"
+      return 0
+    fi
+    sleep 2
+  done
+  echo "FAIL: Android service did not become ready: $service_name"
+  adb shell service check "$service_name" 2>&1 || true
+  adb logcat -d -v time | tail -n 200 || true
+  return 1
+}
+wait_for_android_service package
+wait_for_android_service activity
+
 adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
