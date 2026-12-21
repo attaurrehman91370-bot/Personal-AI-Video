@@ -157,42 +157,71 @@ class MainActivity : ComponentActivity() {
     private val microphoneReq = 4104
     private var updateDownloadId = -1L
     private var updateDownloadReceiverRegistered = false
-    private val updateDownloadReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: android.content.Context?, intent: Intent?) {
-            if (intent?.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
-            val completedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
-            if (completedId != updateDownloadId) return
-            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-            val cursor = manager.query(DownloadManager.Query().setFilterById(completedId))
-            cursor?.use {
-                if (!it.moveToFirst()) return
-                val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                if (status == DownloadManager.STATUS_SUCCESSFUL) {
-                    val apkUri = manager.getUriForDownloadedFile(completedId)
-                    if (apkUri != null) {
+    private fun updatePreferences() = getSharedPreferences("vision_craft_update_state", MODE_PRIVATE)
+    private fun persistUpdateDownloadId(id: Long) {
+        updateDownloadId = id
+        updatePreferences().edit().putLong("download_id", id).apply()
+    }
+    private fun clearUpdateDownloadId() {
+        updateDownloadId = -1L
+        updatePreferences().edit().remove("download_id").apply()
+    }
+    private fun handleUpdateDownloadStatus(downloadId: Long) {
+        if (downloadId < 0L || downloadId != updateDownloadId) return
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val cursor = manager.query(DownloadManager.Query().setFilterById(downloadId))
+        if (cursor == null) {
+            reportAppUpdateStatus("Update download status is unavailable. Reopen Settings and retry if needed.")
+            return
+        }
+        cursor.use {
+            if (!it.moveToFirst()) {
+                clearUpdateDownloadId()
+                reportAppUpdateStatus("The saved update download could not be found. Check your connection and retry.")
+                return
+            }
+            when (it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))) {
+                DownloadManager.STATUS_SUCCESSFUL -> {
+                    val apkUri = manager.getUriForDownloadedFile(downloadId)
+                    if (apkUri == null) {
+                        clearUpdateDownloadId()
+                        reportAppUpdateStatus("Update download completed, but the APK file could not be opened.")
+                    } else {
                         reportAppUpdateStatus("Update downloaded. Android installer is opening.")
                         try {
                             startActivity(Intent(Intent.ACTION_VIEW).apply {
                                 setDataAndType(apkUri, "application/vnd.android.package-archive")
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             })
+                            clearUpdateDownloadId()
                         } catch (error: Exception) {
                             reportAppUpdateStatus("APK downloaded, but installer could not open: ${error.message ?: "unknown error"}")
                         }
-                    } else {
-                        reportAppUpdateStatus("Update download completed, but the APK file could not be opened.")
                     }
-                } else if (status == DownloadManager.STATUS_FAILED) {
+                }
+                DownloadManager.STATUS_FAILED -> {
                     val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                    clearUpdateDownloadId()
                     reportAppUpdateStatus("Update download failed (code $reason). Check your internet connection and try again.")
                 }
+                DownloadManager.STATUS_PAUSED -> reportAppUpdateStatus("Update download is paused while waiting for a connection. Android will resume it when internet returns.")
+                DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING -> reportAppUpdateStatus("Update download is continuing in the background.")
             }
+        }
+    }
+    private val updateDownloadReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: Intent?) {
+            if (intent?.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
+            val completedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+            if (completedId != updateDownloadId) return
+            handleUpdateDownloadStatus(completedId)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        updateDownloadId = updatePreferences().getLong("download_id", -1L)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -277,6 +306,23 @@ class MainActivity : ComponentActivity() {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
         web.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                android.util.Log.i("VCS_DASHBOARD", "WebView page started: " + url)
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                android.util.Log.i("VCS_DASHBOARD", "WebView page finished: " + url)
+                view.evaluateJavascript(
+                    """(function(){return 'ready='+document.readyState+';home='+!!document.getElementById('homeScreen')+';newProject='+!!document.querySelector('[data-home-action=new]')+';title='+document.title})()"""
+                ) { result -> android.util.Log.i("VCS_DASHBOARD", "Dashboard DOM status: " + result) }
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (request.isForMainFrame) {
+                    android.util.Log.e("VCS_DASHBOARD", "Main-frame load error " + error.errorCode + ": " + error.description)
+                }
+            }
+
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): android.webkit.WebResourceResponse? =
                 loader.shouldInterceptRequest(r.url)
 
@@ -315,6 +361,16 @@ class MainActivity : ComponentActivity() {
         web.addJavascriptInterface(SaveBridge(), "AndroidSave")
         web.addJavascriptInterface(NativeMediaBridge(), "AndroidMedia")
         web.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: android.webkit.ConsoleMessage): Boolean {
+                val line = "JS " + message.messageLevel() + ": " + message.message() + " (" + message.sourceId() + ":" + message.lineNumber() + ")"
+                if (message.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+                    android.util.Log.e("VCS_DASHBOARD", line)
+                } else {
+                    android.util.Log.d("VCS_DASHBOARD", line)
+                }
+                return true
+            }
+
             override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
                 chooser?.onReceiveValue(null)
                 chooser = cb
@@ -401,6 +457,9 @@ class MainActivity : ComponentActivity() {
         web.clearHistory()
         restorePersistedNativeMediaUris()
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+        if (updateDownloadId >= 0L) mainHandler.postDelayed({
+            if (!isFinishing && !isDestroyed) handleUpdateDownloadStatus(updateDownloadId)
+        }, 1200L)
         if (NativeExportService.isActive()) nativeExportBusy.set(true)
         NativeExportService.takeCompletedOutput(this)?.let { completedFile ->
             nativeExportBusy.set(true)
@@ -613,6 +672,24 @@ class MainActivity : ComponentActivity() {
                 reportAppUpdateStatus("Update link was rejected because it is not a trusted Vision Craft Studio release.")
                 return false
             }
+            if (updateDownloadId >= 0L) {
+                val downloadManager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                var existingStatus = -1
+                downloadManager.query(DownloadManager.Query().setFilterById(updateDownloadId))?.use {
+                    if (it.moveToFirst()) existingStatus = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                }
+                when (existingStatus) {
+                    DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED -> {
+                        reportAppUpdateStatus("An update download is already active. Android will continue it when the connection is available.")
+                        return true
+                    }
+                    DownloadManager.STATUS_SUCCESSFUL -> {
+                        handleUpdateDownloadStatus(updateDownloadId)
+                        return true
+                    }
+                    DownloadManager.STATUS_FAILED -> clearUpdateDownloadId()
+                }
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
                 runOnUiThread {
                     reportAppUpdateStatus("Allow Vision Craft Studio to install updates, then tap Download and Install again.")
@@ -635,8 +712,9 @@ class MainActivity : ComponentActivity() {
                     setAllowedOverRoaming(false)
                     setDestinationInExternalFilesDir(this@MainActivity, Environment.DIRECTORY_DOWNLOADS, "Vision-Craft-Studio-update.apk")
                 }
-                updateDownloadId = (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-                reportAppUpdateStatus("Update download started. Android will show its progress in notifications.")
+                val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                persistUpdateDownloadId(manager.enqueue(request))
+                reportAppUpdateStatus("Update download started. Android will show its progress in notifications. Downloads resume automatically after temporary connection loss.")
                 true
             } catch (error: Exception) {
                 reportAppUpdateStatus("Could not start update download: ${error.message ?: "unknown error"}")

@@ -85,6 +85,7 @@ main{display:block;max-width:980px;padding:12px 12px 18px}
 body.setup-stage{padding-bottom:0!important}
 body.setup-stage .bottom-nav,body.setup-stage .nav-hint{display:none!important}
 body.setup-stage .home-grid{display:none!important}
+footer{display:none!important}body.settings-stage footer{display:block!important}
 body.editing-stage{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
 #continueToEditing{width:100%;min-height:64px!important;background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}
 /* Build 34: clean black-and-white editor UI with green actions and large controls */
@@ -858,7 +859,103 @@ body.editing-stage .bottom-nav{display:none!important}
 @media(max-width:390px){body.editing-stage #page-edit #preview{height:min(36dvh,420px)!important;max-height:36dvh!important;min-height:190px!important}body.editing-stage #page-edit>.editor-timeline-panel{min-height:150px!important}body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button{flex-basis:68px!important;min-width:68px!important}}
 @media(max-height:700px){body.editing-stage #page-edit #preview{height:34dvh!important;max-height:34dvh!important;min-height:170px!important}body.editing-stage #page-edit>.editor-timeline-panel{min-height:145px!important}}
 </style>
-</head>
+
+<style id="vision-craft-ui-reference-v1">
+/* Dashboard rebuilt from the user-approved UI reference archive. */
+body.dashboard-stage{background:#000!important;color:#fff!important;padding:0!important;overflow:hidden!important}
+body.dashboard-stage>.app-header{display:none!important}
+body.dashboard-stage>main{height:calc(100dvh - 66px - env(safe-area-inset-bottom))!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;padding:0 14px 18px!important;margin:0!important;background:#000!important}
+body.dashboard-stage #pageStatus{display:none!important}
+body.dashboard-stage #homeScreen{display:flex!important;flex-direction:column!important;gap:18px!important;min-height:100%!important;padding:0 0 12px!important;margin:0!important;background:#000!important}
+body.dashboard-stage #homeScreen>.home-top-space{height:15vh!important;min-height:76px!important;flex:0 0 auto!important}
+body.dashboard-stage #homeScreen>.home-hero{display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;padding:0!important;margin:0 auto!important;width:100%!important;background:transparent!important;border:0!important;border-radius:0!important}
+body.dashboard-stage #homeScreen .home-new-project{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:min(86%,360px)!important;min-height:68px!important;padding:12px 20px!important;background:#fff!important;color:#000!important;border:1px solid #fff!important;border-radius:15px!important;font-size:1.16rem!important;font-weight:800!important}
+body.dashboard-stage #homeScreen .home-new-project span{font-size:1.8rem!important;line-height:1!important;margin:0!important}
+body.dashboard-stage #homeScreen .home-hero>p{display:none!important}
+body.dashboard-stage #homeScreen .home-projects{margin:8px 0 0!important;padding:0!important;background:transparent!important}
+body.dashboard-stage #homeScreen .home-section-head{display:flex!important;align-items:center!important;justify-content:space-between!important;margin:0 0 12px!important}
+body.dashboard-stage #homeScreen .home-section-head h3{font-size:1.12rem!important;color:#fff!important}
+body.dashboard-stage #homeScreen #selectAllProjects{background:#fff!important;color:#000!important;border:1px solid #fff!important;border-radius:9px!important}
+body.dashboard-stage #homeScreen .recent-project-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;max-height:none!important;overflow:visible!important;padding:0 0 12px!important}
+body.dashboard-stage #homeScreen .recent-project-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;min-width:0!important;padding:7px!important;background:#111!important;border:1px solid #333!important;border-radius:10px!important}
+body.dashboard-stage #homeScreen .recent-project-select{align-self:flex-end!important;order:0!important}
+body.dashboard-stage #homeScreen .recent-project-thumb{width:100%!important;aspect-ratio:4/5!important;overflow:hidden!important;border-radius:7px!important;background:#222!important}
+body.dashboard-stage #homeScreen .recent-project-thumb img{width:100%!important;height:100%!important;object-fit:cover!important}
+body.dashboard-stage #homeScreen .recent-project-open{order:1!important;min-height:0!important;padding:2px!important}
+body.dashboard-stage #homeScreen .recent-project-title{font-size:.75rem!important;white-space:normal!important}
+body.dashboard-stage #homeScreen .recent-project-date{font-size:.66rem!important}
+body.dashboard-stage #homeScreen .recent-project-delete{width:100%!important;min-height:36px!important}
+body.dashboard-stage #homeScreen .home-empty-projects{display:none!important}
+body.dashboard-stage #homeScreen #selectAllProjects[hidden]{display:none!important}
+body.dashboard-stage #homeScreen .recent-project-bottom-bar{bottom:calc(72px + env(safe-area-inset-bottom))!important}
+body.dashboard-stage .bottom-nav{height:auto!important;min-height:64px!important;display:flex!important;justify-content:space-around!important;align-items:center!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom))!important;background:#080808!important;border-top:1px solid #252525!important}
+body.dashboard-stage .bottom-nav .home-bottom-nav{display:flex!important;align-items:center!important;justify-content:center!important;flex:1 1 0!important;min-width:0!important;min-height:50px!important;font-size:.88rem!important;color:#888!important}
+body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]{color:#fff!important;font-weight:800!important}
+body.dashboard-stage .bottom-nav .home-bottom-nav[aria-current=page]::after{width:5px;height:5px;background:#fff}
+
+/* Unified editor: preview, playback, lowered six-track timeline, then fixed tool strip. */
+body.editing-stage>.app-header{height:56px!important;min-height:56px!important;max-height:56px!important;padding:4px 10px!important}
+body.editing-stage #editorTopActions{display:grid!important;grid-template-columns:48px minmax(0,1fr) auto!important;align-items:center!important;gap:8px!important;width:100%!important}
+body.editing-stage #closeEditorButton{grid-column:1!important;grid-row:1!important;justify-self:start!important;font-size:0!important}
+body.editing-stage #closeEditorButton::before{content:"←";font-size:27px!important}
+body.editing-stage #openExportSettings{grid-column:2!important;grid-row:1!important;justify-self:center!important;width:auto!important;min-width:142px!important}
+body.editing-stage #topExportButton{grid-column:3!important;grid-row:1!important;width:auto!important;min-width:76px!important;height:42px!important;min-height:42px!important;border-radius:10px!important;font-size:14px!important}
+body.editing-stage #editorAddMedia,body.editing-stage #topAspectRatio,body.editing-stage .ratio-top-label{display:none!important}
+body.editing-stage>main{height:calc(100dvh - 56px)!important;padding:0 0 calc(78px + env(safe-area-inset-bottom))!important}
+body.editing-stage>main>.tab-page#page-edit{gap:0!important;padding:0 10px 10px!important}
+body.editing-stage #page-edit>.editor-preview-panel{order:1!important;padding:4px 0 0!important}
+body.editing-stage #page-edit .editor-preview-panel>h2,
+body.editing-stage #page-edit .editor-workspace-head,
+body.editing-stage #page-edit #sceneAnnouncement,
+body.editing-stage #page-edit .pro-action-dock,
+body.editing-stage #page-edit #previousImage,
+body.editing-stage #page-edit #nextImage{display:none!important}
+body.editing-stage #page-edit #preview{height:min(34dvh,310px)!important;max-height:34dvh!important;min-height:140px!important;width:auto!important;margin:0 auto!important;aspect-ratio:9/16!important}
+body.editing-stage #page-edit .preview-play-row{padding:5px 0!important}
+body.editing-stage #page-edit #videoPlayToggle{min-width:54px!important;width:54px!important;height:44px!important;min-height:44px!important;border-radius:50%!important;font-size:0!important}
+body.editing-stage #page-edit #videoPlayToggle::after{content:"▶";font-size:19px!important}
+body.editing-stage #page-edit #previewTimeline{margin:0!important;padding:4px 8px!important;background:#090909!important;border:0!important}
+body.editing-stage #page-edit #previewTimelineSeek{display:none!important}
+body.editing-stage #page-edit>.editor-timeline-panel{order:2!important;flex:0 0 auto!important;margin:12px 0 0!important;padding:7px 0!important;max-height:31dvh!important;min-height:150px!important;background:#000!important;border:0!important}
+body.editing-stage #page-edit .editor-timeline-panel>h2,
+body.editing-stage #page-edit .editor-timeline-panel>p.help{display:none!important}
+body.editing-stage #page-edit #masterSixTrackTimeline{margin:0!important;padding:4px 0!important;max-height:29dvh!important;min-height:140px!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-scroll{max-height:28dvh!important;overflow:auto!important}
+body.editing-stage #page-edit #masterSixTrackTimeline .master-track-row{min-height:37px!important}
+body.editing-stage main>section[aria-label="Editing tool categories"]{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1300!important;height:78px!important;min-height:78px!important;padding:4px 8px calc(4px + env(safe-area-inset-bottom))!important;background:#090909!important;border:0!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools{display:flex!important;flex-wrap:nowrap!important;gap:9px!important;height:68px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:2px 0 5px!important;margin:0!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button{display:flex!important;flex:0 0 70px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:70px!important;min-width:70px!important;max-width:70px!important;height:60px!important;min-height:60px!important;padding:4px 2px!important;border:0!important;border-radius:8px!important;background:#191919!important;color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button .tool-icon{font-size:18px!important;color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button .tool-label{font-size:10px!important;color:#fff!important;white-space:nowrap!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true]{background:#fff!important;color:#000!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-icon,
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-label{color:#000!important}
+@media(max-height:700px){body.editing-stage #page-edit #preview{height:29dvh!important;max-height:29dvh!important}body.editing-stage #page-edit>.editor-timeline-panel{max-height:34dvh!important}}
+</style>
+<style id="vision-craft-ui-reference-selector-fix">
+/* Select the actual editor DOM: its preview and timeline are sections inside the active workspace. */
+body.editing-stage #preview-heading{display:none!important}
+body.editing-stage #preview{height:min(34dvh,310px)!important;max-height:34dvh!important;min-height:140px!important;width:auto!important;margin:0 auto!important;aspect-ratio:9/16!important}
+body.editing-stage .preview-play-row{padding:5px 0!important}
+body.editing-stage #videoPlayToggle{min-width:54px!important;width:54px!important;height:44px!important;min-height:44px!important;border-radius:50%!important;font-size:0!important}
+body.editing-stage #videoPlayToggle::after{content:"▶";font-size:19px!important}
+body.editing-stage #previewTimeline{margin:0!important;padding:4px 8px!important;background:#090909!important;border:0!important}
+body.editing-stage #previewTimelineSeek{display:none!important}
+body.editing-stage .pro-action-dock,body.editing-stage #sceneAnnouncement,body.editing-stage #previousImage,body.editing-stage #nextImage{display:none!important}
+body.editing-stage #timeline-heading{display:none!important}
+body.editing-stage section[aria-labelledby="timeline-heading"]{margin-top:12px!important;padding:7px 0!important;max-height:31dvh!important;min-height:145px!important;overflow:auto!important;background:#000!important;border:0!important}
+body.editing-stage #sceneTimeline{margin:0!important;padding:4px 0!important;max-height:29dvh!important;min-height:130px!important;overflow:auto!important}
+body.editing-stage main>section[aria-label="Editing tool categories"]{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:1300!important;height:78px!important;min-height:78px!important;padding:4px 8px calc(4px + env(safe-area-inset-bottom))!important;background:#090909!important;border:0!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools{display:flex!important;flex-wrap:nowrap!important;gap:9px!important;height:68px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:2px 0 5px!important;margin:0!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button{display:flex!important;flex:0 0 70px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:70px!important;min-width:70px!important;max-width:70px!important;height:60px!important;min-height:60px!important;padding:4px 2px!important;border:0!important;border-radius:8px!important;background:#191919!important;color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button .tool-icon{font-size:18px!important;color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button .tool-label{font-size:10px!important;color:#fff!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true]{background:#fff!important;color:#000!important}
+body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-icon,body.editing-stage main>section[aria-label="Editing tool categories"] .editor-tools button[aria-pressed=true] .tool-label{color:#000!important}
+body.dashboard-stage #homeScreen .home-empty-projects:not([hidden]){display:block!important;margin:14px 0!important;padding:18px 12px!important;color:#8e8e93!important;text-align:center!important;font-size:.9rem!important;background:#0c0c0f!important;border-radius:12px!important}
+body.editing-stage #masterSixTrackTimeline .master-track-content{position:relative!important}
+body.editing-stage #masterSixTrackTimeline .master-track-playhead{position:absolute!important;top:24px!important;bottom:4px!important;width:2px!important;z-index:40!important;pointer-events:none!important;background:#fff!important;box-shadow:0 0 2px #fff!important}
+</style></head>
 <body>
 
 <div id="vcsLaunchIntro" role="status" aria-label="Vision Craft Studio is opening" aria-live="polite">
@@ -1224,7 +1321,6 @@ try{
   <button type="button" data-tool="edit" aria-pressed="true" aria-label="Edit tools"><span class="tool-icon" aria-hidden="true">✂</span><span class="tool-label">Edit</span></button>
   <button type="button" data-tool="audio-studio" aria-pressed="false" aria-label="Open Audio Studio"><span class="tool-icon" aria-hidden="true">♫</span><span class="tool-label">Audio Studio</span></button>
   <button type="button" data-tool="split" aria-pressed="false" aria-label="Split clip at playhead"><span class="tool-icon" aria-hidden="true">⌁</span><span class="tool-label">Split</span></button>
-  <button type="button" data-tool="keyframe" aria-pressed="false" aria-label="Open keyframe controls"><span class="tool-icon" aria-hidden="true">◇</span><span class="tool-label">Keyframe</span></button>
   <button type="button" data-tool="audio" aria-pressed="false"><span class="tool-icon" aria-hidden="true">♫</span><span class="tool-label">Audio</span></button>
   <button type="button" data-tool="text" aria-pressed="false"><span class="tool-icon" aria-hidden="true">T</span><span class="tool-label">Text</span></button>
   <button type="button" data-tool="overlay" aria-pressed="false"><span class="tool-icon" aria-hidden="true">▣</span><span class="tool-label">Overlay</span></button>
@@ -1233,24 +1329,31 @@ try{
   <button type="button" data-tool="adjust" aria-pressed="false"><span class="tool-icon" aria-hidden="true">◒</span><span class="tool-label">Adjust</span></button>
   <button type="button" data-tool="ratio" aria-pressed="false"><span class="tool-icon" aria-hidden="true">▤</span><span class="tool-label">Ratio</span></button>
   <button type="button" data-tool="speed" aria-pressed="false"><span class="tool-icon" aria-hidden="true">◷</span><span class="tool-label">Speed</span></button>
- </div><p id="editorToolStatus" class="status editor-tool-status" role="status" aria-live="polite">Edit workspace selected.</p><div class="keyframe-dock"><button type="button" id="openKeyframing" aria-label="Open accessible keyframing controls">◇ Keyframing</button><span>Motion keyframes</span></div></section>`;
+ </div><p id="editorToolStatus" class="status editor-tool-status" role="status" aria-live="polite">Edit workspace selected.</p></section>`;
  main.insertBefore(editToolbar,pages.edit);
- const keyframeDock=editToolbar.querySelector('.keyframe-dock');
  const previewPanel=pages.edit.querySelector('section[aria-labelledby="preview-heading"]');
  let editToolSubmenu=null;
 
  // Keep the keyframe dock inside the Editing Tools section so controls stay grouped.
  let activeEditorPage='home';
  let activeEditTool='edit';
+ function syncEditActionVisibility(){
+  const hasClip=scenePlan.length>0&&!!selectedEditScene();
+  editToolSubmenu?.querySelectorAll('[data-edit-open]').forEach(button=>{button.hidden=!hasClip;});
+  const menu=editToolSubmenu?.querySelector('[data-edit-menu]');
+  if(menu){let empty=menu.querySelector('[data-no-edit-clip]');if(!hasClip&&!empty){empty=document.createElement('p');empty.dataset.noEditClip='true';empty.textContent='Import media and select a clip to show clip actions.';menu.append(empty);}if(empty)empty.hidden=hasClip;}
+ }
  function showEditToolPanel(tool){
   activeEditTool=tool;
+  syncEditActionVisibility();
   pages.edit.querySelectorAll(':scope > section.panel').forEach(section=>{section.hidden=false;});
   const keyframePanel=pages.edit.querySelector('section[aria-labelledby="keyframe-heading"]');
+  if(keyframePanel)keyframePanel.hidden=tool!=='keyframes';
   if(tool==='keyframes'&&keyframePanel){document.body.classList.add('keyframe-sheet-open');keyframePanel.setAttribute('role','dialog');keyframePanel.setAttribute('aria-modal','true');keyframePanel.setAttribute('aria-label','Accessible numeric keyframe controls');}
   else if(keyframePanel){document.body.classList.remove('keyframe-sheet-open');keyframePanel.removeAttribute('aria-modal');keyframePanel.removeAttribute('role');}
   if(editToolbar)editToolbar.hidden=false;
   if(editToolSubmenu){
-   editToolSubmenu.hidden=tool==='edit';
+   editToolSubmenu.hidden=tool==='edit'||tool==='keyframes';
    const menu=editToolSubmenu.querySelector('[data-edit-menu]');
    if(menu)menu.hidden=tool!=='edit-menu';
    editToolSubmenu.querySelectorAll('[data-edit-panel]').forEach(panel=>panel.hidden=panel.dataset.editPanel!==tool);
@@ -1262,7 +1365,7 @@ try{
  editToolSubmenu=document.createElement('div');editToolSubmenu.id='editToolSubmenu';editToolSubmenu.className='edit-tool-submenu';editToolSubmenu.hidden=true;
  editToolSubmenu.innerHTML=`
   <div data-edit-menu class="edit-tool-row" role="toolbar" aria-label="Edit tools">
-   <button type="button" data-edit-open="split">Split</button><button type="button" data-edit-open="volume">Volume</button><button type="button" data-edit-open="animation">Animation</button><button type="button" data-edit-open="speed">Speed</button><button type="button" data-edit-open="transform">Transform</button><button type="button" data-edit-open="delete">Delete</button>
+   <button type="button" data-edit-open="split">Split</button><button type="button" data-edit-open="volume">Volume</button><button type="button" data-edit-open="animation">Animation</button><button type="button" data-edit-open="speed">Speed</button><button type="button" data-edit-open="transform">Transform</button><button type="button" data-edit-open="keyframes">Keyframing</button><button type="button" data-edit-open="delete">Delete</button>
   </div>
   <section data-edit-panel="volume" hidden><h3>Clip Volume</h3><input id="editVolumeSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Selected clip volume percent"><div class="edit-tool-row"><button type="button" id="editVolumeDown">−5%</button><strong id="editVolumeValue" aria-live="polite">100%</strong><button type="button" id="editVolumeUp">+5%</button></div></section>
   <section data-edit-panel="speed" hidden><h3>Clip Speed</h3><input id="editSpeedSlider" type="range" min="0.25" max="4" step="0.25" value="1" aria-label="Selected clip speed"><div class="edit-tool-row"><button type="button" id="editSpeedDown">−0.25×</button><strong id="editSpeedValue" aria-live="polite">1×</strong><button type="button" id="editSpeedUp">+0.25×</button></div></section>
@@ -1292,7 +1395,6 @@ try{
  editToolSubmenu.querySelectorAll('[data-animation-type]').forEach(b=>b.addEventListener('click',()=>{editAnimationType=b.dataset.animationType;renderEditAnimationCatalog()}));
  editToolSubmenu.querySelectorAll('[data-animation-category]').forEach(b=>b.addEventListener('click',()=>{editAnimationCategory=b.dataset.animationCategory;renderEditAnimationCatalog()}));
 
- editToolbar.querySelector('#openKeyframing')?.addEventListener('click',()=>{activate('edit',false);showEditToolPanel('keyframes');document.getElementById('addKeyframe')?.focus({preventScroll:true});});
  const toolTargets={edit:'selectAnimationButton',adjust:'effectBrightness',effects:'effectBlur',filter:'filterPreset',text:'text-story-heading',audio:'audio-page-heading',overlay:'backgroundInfo',ratio:'topAspectRatio',speed:'speed',transition:'transition',captions:'subtitle-heading'};
  editToolbar.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{
   const tool=btn.dataset.tool;editToolbar.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',x===btn?'true':'false'));
@@ -1330,8 +1432,8 @@ try{
     <button type="button" id="audioSilenceApply">Remove silence and create copy</button>
    </div>
    <p class="help">Select an imported extra audio track below before using Split or Delete. Split uses the preview position of that track.</p>
-   <div class="edit-tool-row" role="group" aria-label="Choose audio processing source"><button type="button" id="audioUseVoiceover">Process main voiceover</button><button type="button" id="audioUseMusic">Process background music</button><button type="button" id="audioUseExtraTrack">Process selected extra track</button></div>
-   <div class="controls">
+   <div class="edit-tool-row" id="audioProcessingSourceGroup" role="group" aria-label="Choose audio processing source"><button type="button" id="audioUseVoiceover">Process main voiceover</button><button type="button" id="audioUseMusic">Process background music</button><button type="button" id="audioUseExtraTrack">Process selected extra track</button></div><p id="audioNoSourceHint" class="help" hidden>Audio processing controls appear after you add audio.</p>
+   <div class="controls" id="audioProcessingControls">
     <div><label for="audioNoiseReduction">Background noise reduction</label><input id="audioNoiseReduction" type="range" min="0" max="40" step="1" value="12" aria-label="Background noise reduction intensity"><div class="edit-tool-row"><button type="button" id="audioNoiseDown" aria-label="Reduce noise reduction by one step">−</button><strong id="audioNoiseValue" aria-live="polite">12%</strong><button type="button" id="audioNoiseUp" aria-label="Increase noise reduction by one step">+</button></div></div>
     <div><label for="audioVoicePresence">Voice clarity</label><input id="audioVoicePresence" type="range" min="0" max="100" step="5" value="35" aria-label="Voice clarity adjustment"><div class="edit-tool-row"><button type="button" id="audioVoiceDown" aria-label="Decrease voice clarity by one step">−5</button><strong id="audioVoiceValue" aria-live="polite">35%</strong><button type="button" id="audioVoiceUp" aria-label="Increase voice clarity by one step">+5</button></div></div>
    </div>
@@ -1445,7 +1547,21 @@ const updatePanel=document.createElement('section');updatePanel.className='setti
 let latestUpdateApkUrl=null;let latestUpdateVersionCode=0;
 function setAppUpdateStatus(message){const status=updatePanel.querySelector('#appUpdateStatus');if(status)status.textContent=message;if(/failed|could not|allow vision craft|installer is opening/i.test(String(message||''))){const button=updatePanel.querySelector('#checkAppUpdates');if(button){button.disabled=false;button.textContent=latestUpdateApkUrl?'Download and Install Update':'Check for Updates';}}}
 window.__appUpdateStatus=setAppUpdateStatus;
-async function checkForAppUpdates(){const button=updatePanel.querySelector('#checkAppUpdates');if(latestUpdateApkUrl){if(!window.AndroidMedia?.startUpdateDownload){setAppUpdateStatus('Update installation is available only in the Android app.');return;}button.disabled=true;button.textContent='Starting download…';const started=window.AndroidMedia.startUpdateDownload(latestUpdateApkUrl);if(!started){button.disabled=false;button.textContent='Download and Install Update';}return;}
+async function checkForAppUpdates(){const button=updatePanel.querySelector('#checkAppUpdates');if(latestUpdateApkUrl){if(!window.AndroidMedia?.startUpdateDownload){setAppUpdateStatus('Update installation is available only in the Android app.');return;}button.disabled=true;button.textContent='Saving backup…';setAppUpdateStatus('Saving a recovery copy of the current project before updating…');
+try{
+ const hasProject=hasRecoverableContent(projectData());
+ await writeAutosave();
+ const backupStatus=$('autosaveStatus')?.textContent||'';
+ if(hasProject&&backupStatus.startsWith('Autosave unavailable'))throw new Error(backupStatus);
+}catch(error){
+ button.disabled=false;button.textContent='Download and Install Update';
+ setAppUpdateStatus('Update was not started because the project recovery backup could not be saved: '+(error.message||'storage error'));
+ return;
+}
+button.textContent='Starting download…';setAppUpdateStatus('Recovery copy saved. Starting the update download…');
+const started=window.AndroidMedia.startUpdateDownload(latestUpdateApkUrl);
+if(!started){button.disabled=false;button.textContent='Download and Install Update';}
+return;}
 button.disabled=true;button.textContent='Checking…';setAppUpdateStatus('Connecting to GitHub to check the latest release…');
 try{const response=await fetch('https://api.github.com/repos/attaurrehman91370-bot/Personal-AI-Video/releases/latest',{headers:{Accept:'application/vnd.github+json'}});if(response.status===404){setAppUpdateStatus('No published update is available yet.');return;}if(!response.ok)throw new Error('GitHub returned status '+response.status);const release=await response.json();const assets=Array.isArray(release.assets)?release.assets:[];const apkAsset=assets.find(asset=>asset.name==='Vision-Craft-Studio.apk');const versionMatch=String(release.tag_name||'').match(/^v1\.2\.(\d+)$/);if(!apkAsset||!apkAsset.browser_download_url||!versionMatch)throw new Error('The latest release does not contain a valid app update.');const releaseNumber=Number(versionMatch[1]);const latestCode=releaseNumber;const latestName='1.2.'+releaseNumber;const installedCode=Number(window.AndroidMedia?.getAppVersionCode?.()||0);const installedName=String(window.AndroidMedia?.getAppVersionName?.()||'');if(!Number.isFinite(latestCode)||latestCode<=0)throw new Error('Release version information is invalid.');if(latestCode<=installedCode){latestUpdateApkUrl=null;button.textContent='Check for Updates';setAppUpdateStatus('You are using the latest version ('+(installedName||latestName)+').');return;}latestUpdateApkUrl=apkAsset.browser_download_url;latestUpdateVersionCode=latestCode;button.textContent='Download and Install Update';setAppUpdateStatus('New version '+latestName+' is available. Tap Download and Install Update.');}catch(error){setAppUpdateStatus('Could not check for updates: '+(error.message||'network error')+'. Try again when internet is available.');}finally{button.disabled=false;if(!latestUpdateApkUrl)button.textContent='Check for Updates';}}
 updatePanel.querySelector('#checkAppUpdates').addEventListener('click',checkForAppUpdates);
@@ -1519,13 +1635,14 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
     open.addEventListener('click',()=>{if(longPressTriggered){longPressTriggered=false;return;}activeSavedProjectId=record.id;const input=document.getElementById('projectFile');if(!input)return;const savedFile=new File([JSON.stringify(record.project)],'saved-project.json',{type:'application/json'});const transfer=new DataTransfer();transfer.items.add(savedFile);input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));activate('edit',true,'edit');announce('pageStatus','Project opened. Re-import its original media files if they are not currently linked.');});
     card.append(check,open,remove);grid.append(card);
    });
-   empty.hidden=true;syncRecentProjectSelection();
-  }catch(error){empty.hidden=true;announce('pageStatus','Saved projects could not be loaded: '+(error.message||'storage unavailable'));}
+   if(recentProjectRecords.length===0){empty.textContent='No recent projects yet. Create a new project to get started.';empty.hidden=false;}else{empty.hidden=true;}
+   syncRecentProjectSelection();
+  }catch(error){empty.textContent='Saved projects are temporarily unavailable. Try again.';empty.hidden=false;announce('pageStatus','Saved projects could not be loaded: '+(error.message||'storage unavailable'));}
  }
  function syncRecentProjectSelection(){
   const selectAll=home.querySelector('#selectAllProjects'),bottom=home.querySelector('#recentProjectsBottomBar'),checks=[...home.querySelectorAll('.recent-project-select')];
   const allSelected=checks.length>0&&checks.every(check=>check.checked);
-  if(selectAll){selectAll.textContent=allSelected?'Deselect All':'Select All';selectAll.setAttribute('aria-pressed',String(allSelected));}
+  if(selectAll){selectAll.hidden=checks.length===0;selectAll.textContent=allSelected?'Deselect All':'Select All';selectAll.setAttribute('aria-pressed',String(allSelected));}
   if(bottom)bottom.hidden=selectedRecentProjectIds.size===0;
  }
  home.querySelector('#selectAllProjects').addEventListener('click',()=>{
@@ -1579,8 +1696,8 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
  const editorGroups=sectionGroups.filter(g=>!['media','export','more','timeline'].includes(g.id));
  editorGroups.forEach((g)=>{const b=document.createElement('button');b.type='button';b.id='tab-'+g.id;b.setAttribute('aria-controls',g.id==='timeline'?'page-edit':'page-'+g.id);b.tabIndex=0;b.textContent=g.label;b.addEventListener('click',()=>{if(g.id==='timeline'){activate('edit',true,'timeline');document.getElementById('timeline-heading')?.scrollIntoView({behavior:'auto',block:'start'});return;}activate(g.id,true);});b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const step=e.key==='ArrowRight'?1:-1;const next=(editorGroups.indexOf(g)+step+editorGroups.length)%editorGroups.length;buttons[next].focus({preventScroll:true});if(editorGroups[next].id==='timeline'){activate('edit',false,'timeline');document.getElementById('timeline-heading')?.scrollIntoView({behavior:'auto',block:'start'});}else activate(editorGroups[next].id,false)}});nav.appendChild(b);buttons.push(b)});
  const homeNavButtons=[];
- [['projects','Projects'],['recent','Recent'],['settings','Settings']].forEach(([key,label])=>{const b=document.createElement('button');b.type='button';b.className='home-bottom-nav';b.dataset.homeNav=key;b.textContent=label==='settings'?'Settings':label;b.setAttribute('aria-label',(label==='settings'?'Settings':label)+' tab');b.setAttribute('aria-current',key==='projects'?'page':'false');b.addEventListener('click',()=>{if(key==='settings'){activate('more',true);refreshNativeCacheUsage();return;}showHome(true);if(key==='recent'){document.getElementById('home-projects-title')?.scrollIntoView({behavior:'auto',block:'start'});announce('pageStatus','Recent projects and drafts.');}});nav.appendChild(b);homeNavButtons.push(b)});
- home.querySelectorAll('[data-home-nav="recent"]').forEach(b=>b.addEventListener('click',()=>{showHome(true);announce('pageStatus','Recent projects and drafts.');}));
+ [['projects','Edit'],['recent','Recent'],['settings','Settings']].forEach(([key,label])=>{const b=document.createElement('button');b.type='button';b.className='home-bottom-nav';b.dataset.homeNav=key;b.textContent=label==='settings'?'Settings':label;b.setAttribute('aria-label',(label==='settings'?'Settings':label)+' tab');b.setAttribute('aria-current',key==='projects'?'page':'false');b.addEventListener('click',()=>{if(key==='settings'){showSettings(true);return;}showHome(true,key==='recent'?'recent':'projects');if(key==='recent'){document.getElementById('home-projects-title')?.scrollIntoView({behavior:'auto',block:'start'});}});nav.appendChild(b);homeNavButtons.push(b)});
+ /* Recent navigation is handled once by the primary home-nav listener. */
  const hint=document.createElement('p');hint.className='nav-hint';hint.textContent='Editing tools. Choose a workspace from the navigation.';
  document.body.appendChild(hint);document.body.appendChild(nav);
  const status=document.createElement('p');status.id='pageStatus';status.className='status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent='Dashboard. Start a new project.';main.insertBefore(status,home.nextSibling);
@@ -1588,13 +1705,14 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
  document.getElementById('closeEditorButton')?.addEventListener('click',async()=>{const project=projectData();if(hasRecoverableContent(project))await saveProjectToLibrary(project);await writeAutosave();showHome(true);announce('pageStatus','Editor closed. Draft saved to recovery and Recent Projects.');});
  const addMediaButton=document.getElementById('editorAddMedia');
  addMediaButton?.addEventListener('click',()=>{const picker=document.getElementById('images');if(!picker)return;appendMediaMode=true;picker.value='';announce('pageStatus','Choose additional photos or videos. Existing media and timeline clips will be kept.');picker.click();});
- function setStage(stage){const editing=stage==='editing',dashboard=stage==='dashboard';nav.hidden=!(editing||dashboard);editToolbar.hidden=!editing;buttons.forEach(b=>b.hidden=!editing);homeNavButtons.forEach(b=>b.hidden=!dashboard);hint.hidden=!editing;const actions=document.getElementById('editorTopActions');if(actions)actions.hidden=!editing;if(topExport)topExport.hidden=!editing;document.body.classList.toggle('editing-stage',editing);document.body.classList.toggle('setup-stage',!editing);document.body.classList.toggle('dashboard-stage',dashboard);}
+ function setStage(stage){const editing=stage==='editing',dashboard=stage==='dashboard';nav.hidden=!(editing||dashboard);editToolbar.hidden=!editing;buttons.forEach(b=>b.hidden=!editing);homeNavButtons.forEach(b=>b.hidden=!dashboard);hint.hidden=!editing;const actions=document.getElementById('editorTopActions');if(actions)actions.hidden=!editing;if(topExport)topExport.hidden=!editing;document.body.classList.toggle('editing-stage',editing);document.body.classList.toggle('setup-stage',stage==='media');document.body.classList.toggle('dashboard-stage',dashboard);}
  function selectNav(id){buttons.forEach(b=>{const selected=b.id==='tab-'+id;if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');b.tabIndex=0});homeNavButtons.forEach(b=>{const selected=b.dataset.homeNav===(id==='home'?'projects':id);if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');})}
- function activate(id,shouldAnnounce,navId){const changed=activeEditorPage!==id;activeEditorPage=id;home.hidden=true;sectionGroups.forEach(g=>{pages[g.id].hidden=g.id!==id});selectNav(navId||id);setStage(id==='media'?'import':'editing');if(changed&&pages[id])pages[id].scrollTop=0;if(shouldAnnounce)status.textContent=(sectionGroups.find(g=>g.id===(navId||id))?.label||sectionGroups.find(g=>g.id===id).label)+' tools opened.';}
- function showHome(shouldAnnounce){activeEditorPage='home';activeEditTool='edit';sectionGroups.forEach(g=>{pages[g.id].hidden=true});home.hidden=false;selectNav('home');setStage('dashboard');Promise.resolve().then(renderRecentProjects);if(shouldAnnounce)status.textContent='Dashboard. New Project available.';}
+ function activate(id,shouldAnnounce,navId){document.body.classList.remove('settings-stage');const changed=activeEditorPage!==id;activeEditorPage=id;home.hidden=true;sectionGroups.forEach(g=>{pages[g.id].hidden=g.id!==id});selectNav(navId||id);setStage(id==='media'?'import':'editing');if(changed&&pages[id])pages[id].scrollTop=0;if(shouldAnnounce)status.textContent=(sectionGroups.find(g=>g.id===(navId||id))?.label||sectionGroups.find(g=>g.id===id).label)+' tools opened.';}
+ function showHome(shouldAnnounce,homeTab){document.body.classList.remove('settings-stage');activeEditorPage='home';activeEditTool='edit';sectionGroups.forEach(g=>{pages[g.id].hidden=true});home.hidden=false;selectNav(homeTab||'home');setStage('dashboard');Promise.resolve().then(renderRecentProjects);if(shouldAnnounce)status.textContent=homeTab==='recent'?'Recent projects and drafts.':'Dashboard. New Project available.';}
+ function showSettings(shouldAnnounce){document.body.classList.add('settings-stage');activeEditorPage='more';sectionGroups.forEach(g=>{pages[g.id].hidden=g.id!=='more'});home.hidden=true;selectNav('settings');setStage('dashboard');if(pages.more)pages.more.scrollTop=0;refreshNativeCacheUsage();if(shouldAnnounce)status.textContent='Settings opened.';}
  
  home.querySelectorAll('[data-home-action="new"]').forEach(button=>button.addEventListener('click',()=>{activeSavedProjectId=null;appendMediaMode=false;const picker=document.getElementById('images');if(picker){activate('media',false);picker.value='';status.textContent='Choose one or more photos from your gallery.';picker.click();}}));
- home.querySelector('[data-home-action="settings"]')?.addEventListener('click',()=>{activate('more',true);refreshNativeCacheUsage();});
+ home.querySelector('[data-home-action="settings"]')?.addEventListener('click',()=>showSettings(true));
  home.querySelectorAll('[data-home-tool]').forEach(button=>button.addEventListener('click',()=>{
   const tool=button.dataset.homeTool;
   if(tool==='ratio'){const ratio=document.getElementById('topAspectRatio');activate('edit',true);ratio?.focus({preventScroll:true});announce('pageStatus','Choose the project aspect ratio from the editor toolbar.');return;}
@@ -1612,7 +1730,7 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
    <div class="import-topbar"><button type="button" id="closeMediaImport" aria-label="Back to dashboard">←</button><div><h2>Choose media</h2><p>Photos and videos</p></div><button type="button" id="openMediaPicker" class="import-add">＋ Add</button></div>
    <div class="import-album-row"><label for="mediaAlbum">Album</label><select id="mediaAlbum" aria-label="Media album"><option value="all">All media</option><option value="photos">Photos</option><option value="videos">Videos</option></select></div>
    <div class="import-filter" role="group" aria-label="Filter media"><button type="button" data-media-filter="all" aria-pressed="true">All</button><button type="button" data-media-filter="videos" aria-pressed="false">Videos</button><button type="button" data-media-filter="photos" aria-pressed="false">Photos</button></div>
-   <div class="import-selection-summary"><span id="importSelectedCount" aria-live="polite">No media selected</span><span>Choose multiple items</span></div>`;
+   <div class="import-selection-summary"><span id="importSelectedCount" aria-live="polite">0 selected</span><span>Choose multiple items</span></div>`;
   importMediaSection.prepend(importUI);
   const originalLabel=importMediaSection.querySelector('label[for="images"]');if(originalLabel)originalLabel.classList.add('visually-hidden');
   const imageInput=document.getElementById('images');if(imageInput){imageInput.classList.add('visually-hidden');imageInput.setAttribute('aria-label','Choose photos and videos');}
@@ -1631,14 +1749,14 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
   importUI.querySelectorAll('[data-media-filter]').forEach(b=>b.addEventListener('click',()=>{setMediaFilter(b.dataset.mediaFilter);const album=document.getElementById('mediaAlbum');if(album)album.value=b.dataset.mediaFilter;}));
   importUI.querySelector('#mediaAlbum').addEventListener('change',e=>setMediaFilter(e.target.value));
   const mediaStatus=document.getElementById('mediaStatus');
-  if(mediaStatus){const observer=new MutationObserver(()=>{const p=typeof files!=='undefined'?files.length:0;const v=typeof videoFiles!=='undefined'?videoFiles.length:0;const total=p+v;importUI.querySelector('#importSelectedCount').textContent=total?total+' item'+(total===1?'':'s')+' imported':'No media selected';});observer.observe(mediaStatus,{childList:true,subtree:true,characterData:true});}
+  if(mediaStatus){const observer=new MutationObserver(()=>{const p=typeof files!=='undefined'?files.length:0;const v=typeof videoFiles!=='undefined'?videoFiles.length:0;const total=p+v;importUI.querySelector('#importSelectedCount').textContent=total+' selected';});observer.observe(mediaStatus,{childList:true,subtree:true,characterData:true});}
   setMediaFilter('all');
  }
 
  const continueBtn=document.createElement('button');continueBtn.type='button';continueBtn.id='continueToEditing';continueBtn.className='primary';continueBtn.textContent='Continue to Editing';continueBtn.setAttribute('aria-label','Continue to Editing. Open the editing workspace after selecting media');const mediaSection=main.querySelector('section[aria-labelledby="start-heading"]');if(mediaSection){const actions=document.createElement('div');actions.className='row';actions.appendChild(continueBtn);const gallery=document.getElementById('gallery');if(gallery)gallery.after(actions);else mediaSection.appendChild(actions);}
  continueBtn.addEventListener('click',()=>{if(!files.length&&!videoFiles.length){announce('mediaStatus','Please select at least one photo or video before opening the editor.');document.getElementById('images')?.focus();return;}if(!scenePlan.length&&files.length){const each=Math.max(3,Number(document.getElementById('sceneSeconds')?.value)||5);scenePlan=files.map((f,i)=>({imageIndex:i,imageName:f.name,imageKey:`${f.name}::${f.size}::${f.lastModified}`,imageSize:f.size,duration:each,start:i*each}));if(typeof renderScenePlan==='function')renderScenePlan();}if(!files.length&&videoFiles.length)showVideoClip(0);renderVideoTimeline();activate('edit',true,'timeline');document.getElementById('timeline-heading')?.scrollIntoView({behavior:'auto',block:'start'});announce('pageStatus',`Timeline ready with ${scenePlan.length} clips. Photo duration is ${Number(document.getElementById('sceneSeconds')?.value)||5} seconds by default.`);});
  topExport?.addEventListener('click',()=>{syncTopExportSettings();runVideoExport();});
- window.personalStudioNavigation={activate,showHome};
+ window.personalStudioNavigation={activate,showHome,showSettings};
  window.personalStudioHandleBack=function(){
   const voiceStop=document.getElementById('stopVoiceoverRecording');
   if(typeof voiceRecorder!=='undefined'&&voiceRecorder&&voiceRecorder.state==='recording'&&voiceStop&&!voiceStop.hidden){voiceStop.click();announce('pageStatus','Voiceover recording stopped. Press Back again to leave Audio Studio.');return true;}
@@ -1648,6 +1766,7 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
   if(exportStop&&!exportStop.hidden&&!exportStop.disabled){exportStop.click();announce('pageStatus','Video export cancellation requested. Press Back again after it stops to leave Export.');return true;}
   const exportPanel=document.getElementById('exportSettingsPanel');
   if(exportPanel&&!exportPanel.hidden){exportPanel.hidden=true;document.getElementById('openExportSettings')?.focus();announce('pageStatus','Export settings closed.');return true;}
+  if(activeEditorPage==='more'&&document.body.classList.contains('dashboard-stage')){showHome(true);document.querySelector('[data-home-nav="settings"]')?.focus();announce('pageStatus','Settings closed. Returned to the dashboard.');return true;}
   if(activeEditorPage==='edit'&&activeEditTool!=='edit'){const next=activeEditTool==='edit-menu'?'edit':'edit-menu';showEditToolPanel(next);(document.querySelector('[data-edit-open="split"]')||document.querySelector('.editor-tools button'))?.focus();announce('pageStatus',next==='edit'?'Edit submenu closed.':'Returned to the Edit tools.');return true;}
   if(activeEditorPage!=='edit'&&['audio','timeline','export','subtitles','ai','more'].includes(activeEditorPage)){
    activate('edit',false);showEditToolPanel('edit');(document.getElementById('tab-edit')||document.querySelector('.editor-tools button'))?.focus();announce('pageStatus','Returned to the main Edit workspace. Your project is still open.');return true;
@@ -1660,6 +1779,22 @@ const footer=document.querySelector('footer');if(footer)pages.more.appendChild(f
 let files=[], urls=[], galleryUrls=[], videoGalleryUrls=[], videoFiles=[], currentVideoIndex=0, activePreviewType='image', previewVideoElement=null, videoPreviewUrl=null, nativePreviewActive=false, nativePreviewPlaying=false, nativeTimelineTimer=null, audioFile=null, musicFile=null, sfxTracks=[], current=0, keyframes=[], kfIndex=-1;
 let selectedAudioTrackIndex=-1, audioEnhanceEnabled=false, silenceSensitivity=35, silenceMinimumDuration=0.5, silenceSpeechPadding=0.15;
 let selectedAudioSource='sfx';
+function syncAudioActionVisibility(){
+ const hasVoice=!!audioFile||!!pendingAudioName,hasMusic=!!musicFile||!!pendingMusicName,hasExtra=sfxTracks.length>0;
+ const selectedExtra=selectedAudioTrackIndex>=0&&!!sfxTracks[selectedAudioTrackIndex];
+ const split=$('audioSplitSelected'),remove=$('audioDeleteSelected');
+ if(split)split.hidden=!selectedExtra;
+ if(remove)remove.hidden=!selectedExtra;
+ const voice=$('audioUseVoiceover'),music=$('audioUseMusic'),extra=$('audioUseExtraTrack');
+ if(voice)voice.hidden=!hasVoice;
+ if(music)music.hidden=!hasMusic;
+ if(extra)extra.hidden=!hasExtra;
+ const sourceGroup=$('audioProcessingSourceGroup');if(sourceGroup)sourceGroup.hidden=!(hasVoice||hasMusic||hasExtra);
+ const processTools=$('audioProcessingControls');if(processTools)processTools.hidden=!(hasVoice||hasMusic||hasExtra);
+ const status=$('audioNoSourceHint');if(status)status.hidden=!!(hasVoice||hasMusic||hasExtra);
+}
+document.addEventListener('change',event=>{if(['audio','musicFile'].includes(event.target?.id))Promise.resolve().then(syncAudioActionVisibility);},true);
+
 let replacementBackgroundImage=null, replacementBackgroundUrl=null, replacementBackgroundFileName=null;
 const chromaPreviewCache=new Map();let chromaPreviewSignature='';
 
@@ -1804,7 +1939,7 @@ function renderPreviewTimeline(){
  const nativeDuration=nativePreviewActive&&window.AndroidMedia?Number(window.AndroidMedia.duration?.()||0)/1000:0;
  const total=nativeDuration||(scenePlan.length?scenePlan.reduce((sum,sc)=>sum+Math.max(.1,Number(sc.duration)||5)/(sc.type==='video'?Math.max(.25,Math.min(4,Number(sc.speed)||1)):1),0):(activePreviewType==='video'&&previewVideoElement&&Number.isFinite(previewVideoElement.duration)?previewVideoElement.duration:0));
  const currentTime=activePreviewType==='video'?(nativePreviewActive&&window.AndroidMedia?Number(window.AndroidMedia.currentPosition?.()||0)/1000:(previewVideoElement?.currentTime||0)):(scenePlan.slice(0,selectedTimelineScene).reduce((sum,sc)=>sum+Number(sc.duration||0),0));
- seek.disabled=!(total>0);seek.max='1000';seek.value=String(total>0?Math.round(Math.min(1,currentTime/total)*1000):0);
+ seek.disabled=!(total>0);seek.max='1000';seek.value=String(total>0?Math.round(Math.min(1,currentTime/total)*1000):0);window.updateMasterTimelinePlayhead?.();
  label.textContent=scenePlan.length?scenePlan.length+' timeline clip(s)':'Video playback timeline';
  time.textContent=formatPreviewClock(currentTime)+' / '+formatPreviewClock(total||activeDuration);
  if(scenePlan.length){
@@ -1860,13 +1995,13 @@ function showVideoClip(i){
   const r=$('preview').getBoundingClientRect();window.AndroidMedia.showPlayer(uri,r.left,r.top,r.width,r.height);const previewSpeedScene=scenePlan[selectedTimelineScene]?.type==='video'&&resolveTimelineVideoIndex(scenePlan[selectedTimelineScene])===currentVideoIndex?scenePlan[selectedTimelineScene]:scenePlan.find(s=>s.type==='video'&&resolveTimelineVideoIndex(s)===currentVideoIndex);window.AndroidMedia.setPlaybackSpeed?.(previewSpeedScene?Math.max(.25,Math.min(4,Number(previewSpeedScene.speed)||1)):1);window.AndroidMedia.setPlaybackVolume?.((Number(previewSpeedScene?.audioVolume??100)||0)/100);
   button.disabled=false;button.textContent='▶ Play';button.setAttribute('aria-label','Play video preview');
   renderVideoTimeline();
-  nativeTimelineTimer=setInterval(()=>{if(!nativePreviewActive||!window.AndroidMedia)return;const duration=Number(window.AndroidMedia.duration?.()||0)/1000,position=Number(window.AndroidMedia.currentPosition?.()||0)/1000,seek=$('previewTimelineSeek');if(duration>0&&seek){seek.disabled=false;seek.value=String(Math.round(Math.min(1,position/duration)*1000));$('previewTimelineLabel').textContent='Video playback timeline';$('previewTimelineTime').textContent=formatPreviewClock(position)+' / '+formatPreviewClock(duration)}},250);
+  nativeTimelineTimer=setInterval(()=>{if(!nativePreviewActive||!window.AndroidMedia)return;const duration=Number(window.AndroidMedia.duration?.()||0)/1000,position=Number(window.AndroidMedia.currentPosition?.()||0)/1000,seek=$('previewTimelineSeek');if(duration>0&&seek){seek.disabled=false;seek.value=String(Math.round(Math.min(1,position/duration)*1000));window.updateMasterTimelinePlayhead?.();$('previewTimelineLabel').textContent='Video playback timeline';$('previewTimelineTime').textContent=formatPreviewClock(position)+' / '+formatPreviewClock(duration)}},250);
   announce('sceneAnnouncement','Native video preview loading: '+file.name+'. Use Play to start playback.');return;
  }
  nativePreviewActive=false;window.AndroidMedia?.hidePlayer();
  videoPreviewUrl=URL.createObjectURL(file);
  const v=document.createElement('video');v.src=videoPreviewUrl;v.preload='metadata';v.playsInline=true;v.controls=false;v.style.cssText='width:100%;height:100%;object-fit:contain';v.setAttribute('aria-label','Video preview: '+file.name);
- v.onloadedmetadata=()=>{announce('sceneAnnouncement','Video '+(currentVideoIndex+1)+' of '+videoFiles.length+': '+file.name+'. Duration '+(Number.isFinite(v.duration)?v.duration.toFixed(1)+' seconds':'unknown')+'.');renderPreviewTimeline()};v.ontimeupdate=()=>{const seek=$('previewTimelineSeek');if(seek&&Number.isFinite(v.duration)&&v.duration>0){seek.value=String(Math.round(v.currentTime/v.duration*1000));$('previewTimelineTime').textContent=formatPreviewClock(v.currentTime)+' / '+formatPreviewClock(v.duration)}};
+ v.onloadedmetadata=()=>{announce('sceneAnnouncement','Video '+(currentVideoIndex+1)+' of '+videoFiles.length+': '+file.name+'. Duration '+(Number.isFinite(v.duration)?v.duration.toFixed(1)+' seconds':'unknown')+'.');renderPreviewTimeline()};v.ontimeupdate=()=>{const seek=$('previewTimelineSeek');if(seek&&Number.isFinite(v.duration)&&v.duration>0){seek.value=String(Math.round(v.currentTime/v.duration*1000));window.updateMasterTimelinePlayhead?.();$('previewTimelineTime').textContent=formatPreviewClock(v.currentTime)+' / '+formatPreviewClock(v.duration)}};
  v.onplay=()=>{button.textContent='Ⅱ Pause';button.setAttribute('aria-label','Pause video preview')};v.onpause=()=>{button.textContent='▶ Play';button.setAttribute('aria-label','Play video preview')};v.onended=()=>{button.textContent='▶ Replay'};
  const previewSpeedScene=scenePlan.find(s=>s.type==='video'&&resolveTimelineVideoIndex(s)===currentVideoIndex);v.playbackRate=previewSpeedScene?Math.max(.25,Math.min(4,Number(previewSpeedScene.speed)||1)):1;v.volume=Math.max(0,Math.min(1,Number(previewSpeedScene?.audioVolume??100)/100));
  $('preview').append(v);previewVideoElement=v;button.disabled=false;button.textContent='▶ Play';button.setAttribute('aria-label','Play video preview');
@@ -2162,7 +2297,7 @@ function renderSfxTracks(){
  sfxTracks.forEach((track,i)=>{
   const row=document.createElement('div');row.className='kf';
   row.setAttribute('aria-label',`Audio track ${i+1}`);
-  const selectTrack=document.createElement('button');selectTrack.type='button';selectTrack.textContent=selectedAudioTrackIndex===i?'Selected audio track':'Select audio track';selectTrack.setAttribute('aria-pressed',String(selectedAudioTrackIndex===i));selectTrack.addEventListener('click',()=>{selectedAudioSource='sfx';selectedAudioTrackIndex=i;renderSfxTracks();announce('audioProcessingStatus',`Selected audio track ${i+1}: ${track.file.name}.`)});row.append(selectTrack);
+  const selectTrack=document.createElement('button');selectTrack.type='button';selectTrack.textContent=selectedAudioTrackIndex===i?'Selected audio track':'Select audio track';selectTrack.setAttribute('aria-pressed',String(selectedAudioTrackIndex===i));selectTrack.addEventListener('click',()=>{selectedAudioSource='sfx';selectedAudioTrackIndex=i;renderSfxTracks();syncAudioActionVisibility();announce('audioProcessingStatus',`Selected audio track ${i+1}: ${track.file.name}.`)});row.append(selectTrack);
 
   const title=document.createElement('strong');title.textContent=`${track.kind==='voice'?'Extra voiceover':track.kind==='music'?'Extra music':'Sound effect'} ${i+1}: ${track.file.name}`;row.append(title);const kindLabel=document.createElement('label');kindLabel.textContent='Track type';const kind=document.createElement('select');kind.setAttribute('aria-label',`Audio track ${i+1} type`);[['effect','Sound effect'],['voice','Voiceover'],['music','Background music']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;kind.append(o)});kind.value=track.kind||'effect';kind.addEventListener('change',()=>{track.kind=kind.value;scheduleAutosave();renderAudioTrackOverview();announce('audioStudioStatus',`Audio track ${i+1} type changed to ${kind.selectedOptions[0].text}.`)});kindLabel.append(kind);row.append(kindLabel);const wave=document.createElement('canvas');wave.width=600;wave.height=56;wave.style.cssText='width:100%;height:56px;background:#111827;border-radius:6px;margin:8px 0;touch-action:pan-y';wave.setAttribute('role','slider');wave.tabIndex=0;wave.setAttribute('aria-label',`Seek audio preview for track ${i+1}`);wave.setAttribute('aria-valuemin','0');wave.setAttribute('aria-valuemax','0');wave.setAttribute('aria-valuenow','0');row.append(wave);
   const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=track.url;setupSfxPreviewGraph(audio,track);audio.setAttribute('aria-label',`Preview audio track ${i+1}`);row.append(audio);
@@ -2220,6 +2355,7 @@ function getAudioProcessingSource(){
 }
 function bindAudioStudioTools(){
  bindAudioAdvancedControls();
+ syncAudioActionVisibility();
  $('audioUseVoiceover')?.addEventListener('click',()=>{selectedAudioSource='voice';announce('audioProcessingStatus',audioFile?'Main voiceover selected for processing.':'Import a voiceover first.')});
  $('audioUseMusic')?.addEventListener('click',()=>{selectedAudioSource='music';announce('audioProcessingStatus',musicFile?'Background music selected for processing.':'Import background music first.')});
  $('audioUseExtraTrack')?.addEventListener('click',()=>{selectedAudioSource='sfx';announce('audioProcessingStatus',sfxTracks[selectedAudioTrackIndex]?'Selected extra audio track ready for processing.':'Select an extra audio track first.')});
@@ -2227,7 +2363,7 @@ function bindAudioStudioTools(){
  rangePairs.forEach(([id,valueId,step])=>{const input=$(id),value=$(valueId);if(!input||input.dataset.bound)return;input.dataset.bound='1';const sync=()=>{value.textContent=input.value+'%'};input.addEventListener('input',sync);sync();});
  const adjust=(id,delta,min,max,step,valueId,unit='%')=>{const el=$(id);if(!el)return;el.value=String(Math.max(min,Math.min(max,Number(el.value)+delta)));$(valueId).textContent=el.value+unit;el.dispatchEvent(new Event('input',{bubbles:true}));};
  [['audioNoiseDown','audioNoiseReduction',-1,0,40,1,'audioNoiseValue','%'],['audioNoiseUp','audioNoiseReduction',1,0,40,1,'audioNoiseValue','%'],['audioVoiceDown','audioVoicePresence',-5,0,100,5,'audioVoiceValue','%'],['audioVoiceUp','audioVoicePresence',5,0,100,5,'audioVoiceValue','%']].forEach(([button,id,d,min,max,step,v,u])=>$(button)?.addEventListener('click',()=>adjust(id,d,min,max,step,v,u)));
- const silenceSync=()=>{$('silenceSensitivityValue').textContent=silenceSensitivity+'%';$('silenceDurationValue').textContent=silenceMinimumDuration.toFixed(1)+' seconds';$('silencePaddingValue').textContent=silenceSpeechPadding.toFixed(2)+' seconds'};
+ const silenceSync=()=>{const sensitivity=$('silenceSensitivityValue'),duration=$('silenceDurationValue'),padding=$('silencePaddingValue');if(sensitivity)sensitivity.textContent=silenceSensitivity+'%';if(duration)duration.textContent=silenceMinimumDuration.toFixed(1)+' seconds';if(padding)padding.textContent=silenceSpeechPadding.toFixed(2)+' seconds'};
  [['silenceSensitivityDown',-5,0,100,'sensitivity'],['silenceSensitivityUp',5,0,100,'sensitivity'],['silenceDurationDown',-0.1,0.1,5,'duration'],['silenceDurationUp',0.1,0.1,5,'duration'],['silencePaddingDown',-0.05,0,1,'padding'],['silencePaddingUp',0.05,0,1,'padding']].forEach(([id,delta,min,max,kind])=>$(id)?.addEventListener('click',()=>{if(kind==='sensitivity')silenceSensitivity=Math.max(min,Math.min(max,silenceSensitivity+delta));if(kind==='duration')silenceMinimumDuration=Math.max(min,Math.min(max,Math.round((silenceMinimumDuration+delta)*10)/10));if(kind==='padding')silenceSpeechPadding=Math.max(min,Math.min(max,Math.round((silenceSpeechPadding+delta)*100)/100));silenceSync()}));silenceSync();
  $('audioEnhanceToggle')?.addEventListener('click',async e=>{
  const button=e.currentTarget,track=getAudioProcessingSource();
@@ -2350,7 +2486,7 @@ $('audioSilencePreview')?.addEventListener('click',async()=>{try{const b=await d
 $('audioSilenceApply')?.addEventListener('click',async()=>{try{const track=getAudioProcessingSource();if(!track)throw new Error('Select or import an audio track first.');const b=await decodeSelectedAudio(),ranges=findSilenceRanges(b);if(!ranges.length)throw new Error('No qualifying silence was found. Original audio was not changed.');const channels=makeSilenceTrimCopy(b,ranges),blob=encodeAudioWav(channels,b.sampleRate),file=new File([blob],track.file.name.replace(/\.[^.]+$/,'')+'-silence-removed.wav',{type:'audio/wav'}),url=URL.createObjectURL(file);sfxTracks.push({file,url,kind:track.kind||'voice',start:Number(track.start)||0,duration:channels[0].length/b.sampleRate,volume:Number(track.volume??100),trimIn:0,fadeIn:Number(track.fadeIn)||0,fadeOut:Number(track.fadeOut)||0,speed:1,pitch:0,eqLow:0,eqMid:0,eqHigh:0,loop:false});selectedAudioSource='sfx';selectedAudioTrackIndex=sfxTracks.length-1;renderSfxTracks();renderAudioTrackOverview();scheduleAutosave();announce('audioProcessingStatus',ranges.length+' silent section(s) removed. New WAV copy created. Original remains unchanged.');}catch(e){announce('audioProcessingStatus','Silence removal not applied: '+e.message)}});
 $('audioSilenceRemover')?.addEventListener('click',()=>$('audioSilencePreview')?.click());
  $('audioSplitSelected')?.addEventListener('click',()=>{const i=selectedAudioTrackIndex,t=sfxTracks[i];if(!t){announce('audioProcessingStatus','Select an extra audio track first.');return}const audio=$('sfxList')?.children[i]?.querySelector('audio');if(!audio||!Number.isFinite(audio.currentTime)||audio.currentTime<=Number(t.trimIn||0)+0.05){announce('audioProcessingStatus','Play or seek the selected audio preview to a position after its source start, then split.');return}const cut=audio.currentTime,firstDuration=cut-Number(t.trimIn||0),remaining=Number.isFinite(audio.duration)?Math.max(0,audio.duration-cut):0;if(firstDuration<=0.05||remaining<=0.05){announce('audioProcessingStatus','The playhead must be inside the selected audio clip.');return}if(sfxTracks.length>=32){announce('audioProcessingStatus','The 32-track limit has been reached.');return}recordTimelineEdit();const second={...t,start:Number(t.start||0)+firstDuration,trimIn:cut,duration:remaining, url:t.url};t.duration=firstDuration;sfxTracks.splice(i+1,0,second);selectedAudioTrackIndex=i+1;renderSfxTracks();renderAudioTrackOverview();scheduleAutosave();announce('audioProcessingStatus',`Audio split into two clips. The right-side clip is selected.`)});
- $('audioDeleteSelected')?.addEventListener('click',()=>{if(selectedAudioTrackIndex<0||!sfxTracks[selectedAudioTrackIndex]){announce('audioProcessingStatus','Select an audio clip first.');return}const removed=sfxTracks[selectedAudioTrackIndex],cutDuration=Math.max(0,Number(removed.duration)||Number(removed._waveDuration)||0),cutStart=Math.max(0,Number(removed.start)||0);sfxTracks.splice(selectedAudioTrackIndex,1);if(cutDuration>0)sfxTracks.forEach(t=>{if(Number(t.start)>=cutStart+cutDuration-.001)t.start=Math.max(cutStart,Number(t.start)-cutDuration);else if(Number(t.start)>cutStart)t.start=cutStart});if(removed.url&&!sfxTracks.some(t=>t.url===removed.url))URL.revokeObjectURL(removed.url);selectedAudioTrackIndex=Math.min(selectedAudioTrackIndex,sfxTracks.length-1);renderSfxTracks();renderAudioTrackOverview();scheduleAutosave();announce('audioProcessingStatus','Selected audio segment deleted. Later audio clips moved left to close the gap.')});
+ $('audioDeleteSelected')?.addEventListener('click',()=>{if(selectedAudioTrackIndex<0||!sfxTracks[selectedAudioTrackIndex]){announce('audioProcessingStatus','Select an audio clip first.');return}const removed=sfxTracks[selectedAudioTrackIndex],cutDuration=Math.max(0,Number(removed.duration)||Number(removed._waveDuration)||0),cutStart=Math.max(0,Number(removed.start)||0);sfxTracks.splice(selectedAudioTrackIndex,1);if(cutDuration>0)sfxTracks.forEach(t=>{if(Number(t.start)>=cutStart+cutDuration-.001)t.start=Math.max(cutStart,Number(t.start)-cutDuration);else if(Number(t.start)>cutStart)t.start=cutStart});if(removed.url&&!sfxTracks.some(t=>t.url===removed.url))URL.revokeObjectURL(removed.url);selectedAudioTrackIndex=Math.min(selectedAudioTrackIndex,sfxTracks.length-1);renderSfxTracks();syncAudioActionVisibility();renderAudioTrackOverview();scheduleAutosave();announce('audioProcessingStatus','Selected audio segment deleted. Later audio clips moved left to close the gap.')});
 }
 
 bindAudioStudioTools();
@@ -2815,11 +2951,11 @@ function renderMasterSixTrackTimeline(host){
  const width=Math.max(520,Math.min(12000,total*42));content.style.width=(76+width)+'px';
  const tracks=[
   {name:'Video',kind:'video',items:scenePlan.map((s,i)=>({start:Number(s.start)||0,duration:(Number(s.duration)||5)/(s.type==='video'?Math.max(.25,Math.min(4,Number(s.speed)||1)):1),label:(s.type==='video'?(s.videoName||'Video'):(s.imageName||'Photo'))+' '+(i+1),index:i}))},
-  {name:'Overlay',kind:'overlay',items:replacementBackgroundFileName?[{start:0,duration:total,label:'Background overlay: '+replacementBackgroundFileName}]:[]},
-  {name:'Text',kind:'text',items:[...(String($('titleText')?.value||'').trim()?[{start:Number($('titleStart')?.value)||0,duration:Math.max(.2,(Number($('titleEnd')?.value)||total)-(Number($('titleStart')?.value)||0)),label:'Title: '+String($('titleText').value).slice(0,32)}]:[]),...(Array.isArray(subtitleCues)?subtitleCues.map((c,i)=>({start:Number(c.start)||0,duration:Math.max(.2,(Number(c.end)||0)-(Number(c.start)||0)),label:'Caption '+(i+1)+': '+String(c.text||'').slice(0,24)})):[])]},
-  {name:'FX',kind:'fx',items:(($('filterPreset')?.value&&$('filterPreset').value!=='none')||Number($('effectBrightness')?.value||100)!==100||Number($('effectContrast')?.value||100)!==100||Number($('effectSaturation')?.value||100)!==100||Number($('effectWarmth')?.value||0)>0||Number($('effectBlur')?.value||0)>0||Number($('effectVignette')?.value||0)>0||!!$('chromaEnabled')?.checked)?[{start:0,duration:total,label:'Visual effects'}]:[]},
+  {name:'PiP Overlay',kind:'overlay',items:[]},
+  {name:'Voiceover',kind:'audio',items:[...(audioFile||pendingAudioName?[{start:Number($('voiceStartTime')?.value)||0,duration:Number($('voiceDuration')?.value)||total,label:audioFile?.name||pendingAudioName||'Voiceover'}]:[]),...sfxTracks.filter(t=>t.kind==='voice').map(t=>({start:Number(t.start)||0,duration:Number(t.duration)||total,label:t.file?.name||'Extra voiceover'}))]},
   {name:'Music',kind:'audio',items:[...(musicFile||pendingMusicName?[{start:Number($('musicStartTime')?.value)||0,duration:Number($('musicDuration')?.value)||total,label:musicFile?.name||pendingMusicName||'Background music'}]:[]),...sfxTracks.filter(t=>t.kind==='music').map(t=>({start:Number(t.start)||0,duration:Number(t.duration)||total,label:t.file?.name||'Music'}))]},
-  {name:'SFX / VO',kind:'audio',items:[...(audioFile||pendingAudioName?[{start:Number($('voiceStartTime')?.value)||0,duration:Number($('voiceDuration')?.value)||total,label:audioFile?.name||pendingAudioName||'Voiceover'}]:[]),...sfxTracks.filter(t=>t.kind!=='music').map(t=>({start:Number(t.start)||0,duration:Number(t.duration)||total,label:(t.kind==='voice'?'Voiceover: ':'SFX: ')+(t.file?.name||'Audio')}))]}
+  {name:'SFX',kind:'audio',items:sfxTracks.filter(t=>t.kind!=='music'&&t.kind!=='voice').map(t=>({start:Number(t.start)||0,duration:Number(t.duration)||total,label:t.file?.name||'Sound effect'}))},
+  {name:'Text',kind:'text',items:[...(String($('titleText')?.value||'').trim()?[{start:Number($('titleStart')?.value)||0,duration:Math.max(.2,(Number($('titleEnd')?.value)||total)-(Number($('titleStart')?.value)||0)),label:'Title: '+String($('titleText').value).slice(0,32)}]:[]),...(Array.isArray(subtitleCues)?subtitleCues.map((c,i)=>({start:Number(c.start)||0,duration:Math.max(.2,(Number(c.end)||0)-(Number(c.start)||0)),label:'Caption '+(i+1)+': '+String(c.text||'').slice(0,24)})):[])]}
  ];
  const visibleTracks=tracks;
  root.hidden=false;
@@ -2836,13 +2972,21 @@ function renderMasterSixTrackTimeline(host){
    const button=document.createElement('button');button.type='button';button.className='master-track-clip '+track.kind;const start=Math.max(0,Number(item.start)||0),duration=Math.max(.2,Number(item.duration)||total);
    button.style.left=Math.min(99,start/total*100)+'%';button.style.width=Math.max(5,Math.min(100-start/total*100,duration/total*100))+'%';button.textContent=item.label;button.setAttribute('aria-label',track.name+' clip: '+item.label+'. Starts at '+formatTime(start)+', duration '+formatTime(duration)+'.');
    if(Number.isInteger(item.index)){button.setAttribute('aria-pressed',String(item.index===selectedTimelineScene));button.addEventListener('click',()=>selectTimelineScene(item.index,true));}
-   else button.addEventListener('click',()=>{const target=track.name==='Text'?'subtitle-heading':track.name==='Music'||track.name==='SFX / VO'?'audio-page-heading':'effects-heading';document.getElementById(target)?.scrollIntoView({behavior:'auto',block:'start'});announce('timelineSummary',track.name+' track selected.');});
+   else button.addEventListener('click',()=>{const target=track.name==='Text'?'subtitle-heading':track.name==='Music'||track.name==='SFX'||track.name==='Voiceover'?'audio-page-heading':track.name==='PiP Overlay'?'backgroundInfo':'effects-heading';document.getElementById(target)?.scrollIntoView({behavior:'auto',block:'start'});announce('timelineSummary',track.name+' track selected.');});
    lane.append(button);
   });
   if(!track.items.length){const empty=document.createElement('span');empty.className='master-track-empty';empty.textContent='';empty.setAttribute('aria-hidden','true');lane.append(empty);}
   row.append(label,lane);content.append(row);
  });
  const seek=$('previewTimelineSeek');
+ if(seek){
+  content.style.position='relative';
+  const playhead=document.createElement('div');playhead.className='master-track-playhead';playhead.setAttribute('aria-hidden','true');
+  content.append(playhead);seek._vcsMasterPlayhead=playhead;seek._vcsMasterPlayheadWidth=width;
+  window.updateMasterTimelinePlayhead=()=>{const line=seek._vcsMasterPlayhead;if(!line)return;const maximum=Math.max(1,Number(seek.max)||1000),value=Math.max(0,Math.min(maximum,Number(seek.value)||0)),timelineWidth=Number(seek._vcsMasterPlayheadWidth)||width;line.style.left=(76+value/maximum*timelineWidth)+'px';};
+  if(!seek._vcsMasterPlayheadBound){seek.addEventListener('input',()=>window.updateMasterTimelinePlayhead?.());seek.addEventListener('change',()=>window.updateMasterTimelinePlayhead?.());seek._vcsMasterPlayheadBound=true;}
+  window.updateMasterTimelinePlayhead();
+ }
  if(seek&&!document.getElementById('masterPlayheadControls')){
   const controls=document.createElement('div');controls.id='masterPlayheadControls';controls.className='master-playhead-controls';controls.setAttribute('role','group');controls.setAttribute('aria-label','Accessible playhead movement');
   [[-1,'Move playhead backward 1 second'],[-.1,'Move playhead backward 0.1 seconds'],[.1,'Move playhead forward 0.1 seconds'],[1,'Move playhead forward 1 second']].forEach(([seconds,label])=>{const button=document.createElement('button');button.type='button';button.textContent=(seconds>0?'+':'')+seconds+'s';button.setAttribute('aria-label',label);button.addEventListener('click',()=>{const current=Number(seek.value)||0,maximum=Number(seek.max)||1000,delta=seconds/total*maximum;seek.value=String(Math.max(0,Math.min(maximum,current+delta)));seek.dispatchEvent(new Event('input',{bubbles:true}));seek.dispatchEvent(new Event('change',{bubbles:true}));announce('timelineSummary',label+'. Playhead '+formatTime((Number(seek.value)/maximum)*total)+'.');window.AndroidMedia?.hapticFeedback?.('tick');});controls.append(button);});
@@ -3538,7 +3682,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  panel.dataset.sheetHeaderReady='true';
  panel.addEventListener('keydown',event=>{
   if(!document.body.classList.contains('keyframe-sheet-open'))return;
-  if(event.key==='Escape'){event.preventDefault();document.body.classList.remove('keyframe-sheet-open');panel.removeAttribute('aria-modal');panel.removeAttribute('role');document.querySelector('[data-tool="keyframe"]')?.focus({preventScroll:true});return;}
+  if(event.key==='Escape'){event.preventDefault();document.body.classList.remove('keyframe-sheet-open');panel.removeAttribute('aria-modal');panel.removeAttribute('role');document.querySelector('main>section[aria-label="Editing tool categories"] .editor-tools [data-tool="edit"]')?.focus({preventScroll:true});return;}
   if(event.key!=='Tab')return;
   const focusable=[...panel.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])')].filter(el=>!el.closest('.keyframe-stepper-source'));
   if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];
@@ -3742,7 +3886,51 @@ body.reduce-interface-motion *,body.reduce-interface-motion *:before,body.reduce
  window.setTimeout(finish,1000);
 })();
 </script>
+
+<script id="vision-craft-ui-reference-v1-runtime">
+(function(){
+ const home=document.getElementById('homeScreen');
+ const nav=document.querySelector('.bottom-nav');
+ if(!home||!nav)return;
+ const projectsButton=nav.querySelector('[data-home-nav="projects"]');
+ if(projectsButton)projectsButton.textContent='Edit';
+ /* The main navigation controller owns Recent tab selection and ARIA state. */
+ const observer=new MutationObserver(()=>{
+  const selectAll=home.querySelector('#selectAllProjects');
+  const count=home.querySelectorAll('.recent-project-card').length;
+  if(selectAll)selectAll.hidden=count===0;
+  const deleteBar=home.querySelector('#recentProjectsBottomBar');
+  if(deleteBar&&count===0)deleteBar.hidden=true;
+ });
+ observer.observe(home,{childList:true,subtree:true});
+})();
+</script>
+<script id="vision-craft-startup-dashboard-guard">
+(function(){
+  function restoreDashboardAtLaunch(){
+    try{
+      const navigation=window.personalStudioNavigation;
+      if(navigation&&typeof navigation.showHome==='function'){
+        navigation.showHome(false);
+        window.scrollTo(0,0);
+        return;
+      }
+      const home=document.getElementById('homeScreen');
+      if(!home)return;
+      home.hidden=false;
+      document.querySelectorAll('.tab-page').forEach(page=>{page.hidden=true;});
+      document.body.classList.remove('editing-stage','setup-stage');
+      document.body.classList.add('dashboard-stage');
+      window.scrollTo(0,0);
+    }catch(error){
+      console.error('Vision Craft Studio startup dashboard recovery failed',error);
+    }
+  }
+  if(document.readyState==='complete'){
+    window.setTimeout(restoreDashboardAtLaunch,0);
+  }else{
+    window.addEventListener('load',()=>window.setTimeout(restoreDashboardAtLaunch,0),{once:true});
+  }
+})();
+</script>
 </body></html>
-
-
-
