@@ -582,6 +582,29 @@ jobs:
           gradle --no-daemon :app:assembleRelease :app:bundleRelease \
             -PAPP_VERSION_CODE="$RELEASE_VERSION_CODE" \
             -PAPP_VERSION_NAME="$RELEASE_VERSION_NAME"
+      - name: Build signed test APK even if emulator smoke test fails
+        if: always() && steps.signing.outputs.stable == 'true' && github.event_name == 'pull_request'
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release-signing/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          RELEASE_VERSION_CODE: ${{ github.run_number }}
+          RELEASE_VERSION_NAME: 1.2.${{ github.run_number }}
+        run: |
+          gradle --no-daemon :app:assembleRelease \
+            -PAPP_VERSION_CODE="$RELEASE_VERSION_CODE" \
+            -PAPP_VERSION_NAME="$RELEASE_VERSION_NAME"
+
+      - name: Upload signed test APK for device testing
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vision-Craft-Studio-Signed-Test-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Launch signed APK in Android emulator and verify Home Dashboard
         if: steps.signing.outputs.stable == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
         uses: reactivecircus/android-emulator-runner@v2
