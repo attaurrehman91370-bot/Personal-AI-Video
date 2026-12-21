@@ -19,7 +19,8 @@ fi
 adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+APK_PATH="${1:-app/build/outputs/apk/debug/app-debug.apk}"
+adb install -r "$APK_PATH"
 adb shell pm grant com.personal.aivideostudio android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
 adb shell am force-stop com.personal.aivideostudio
